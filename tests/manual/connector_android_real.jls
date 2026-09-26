@@ -1,0 +1,18 @@
+import #connector
+import #mobile
+
+// Troque pelo endereço e pela porta dinâmica mostrados em
+// Opções do desenvolvedor > Depuração sem fio no Android.
+let connection = #connector.adb("192.168.1.2", 5555, { timeout: 2 seconds })
+show(connection.state())
+show(connection.error())
+
+let phone = #mobile.connect(connection)
+show(phone.brand())
+show(phone.model())
+show(phone.battery())
+show(phone.storage())
+show(phone.memory())
+show(phone.stats())
+
+connection.disconnect()

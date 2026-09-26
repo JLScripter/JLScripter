@@ -1,0 +1,2 @@
+va nome = 'Lucas';
+mostrar(nome);

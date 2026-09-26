@@ -1,0 +1,3 @@
+import #compress como zip
+
+zip.extrair("tests/build/compress-module-malicious.zip", "tests/build/compress-module-safe")

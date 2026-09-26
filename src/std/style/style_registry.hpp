@@ -1,0 +1,16 @@
+#pragma once
+
+#include "style_object.hpp"
+#include <memory>
+#include <string>
+#include <unordered_map>
+
+namespace StyleRegistry
+{
+void reset();
+void setClass(const std::string &name, std::shared_ptr<StyleObject> style);
+void setType(const std::string &name, std::shared_ptr<StyleObject> style);
+void setId(const std::string &name, std::shared_ptr<StyleObject> style);
+std::shared_ptr<StyleObject> resolve(const std::string &type, const std::string &classes, const std::string &id,
+                                     const std::shared_ptr<StyleObject> &direct = nullptr);
+}

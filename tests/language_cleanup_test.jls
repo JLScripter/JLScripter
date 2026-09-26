@@ -1,0 +1,15 @@
+va numeros = [1, 2, 3]
+va config = {
+    base: "https://example.com",
+    headers: { authorization: "token" },
+    info: true,
+    class: "valor normal"
+}
+
+func soma(a, b) {
+    retorne a + b
+}
+
+mostrar(numeros[1])
+mostrar(config.base)
+mostrar(soma(10, 20))

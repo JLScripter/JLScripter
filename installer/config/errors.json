@@ -1,0 +1,85 @@
+{
+  "prefix": "JLI",
+  "errors": [
+    {
+      "code": "JLI0001",
+      "title": "Instalacao incompleta",
+      "description": "Arquivos essenciais da JLScript nao foram encontrados.",
+      "cause": "Instalacao interrompida, pasta movida ou arquivos removidos manualmente.",
+      "resolution": "Execute jls repair ou reinstale pela Release oficial.",
+      "docs": "docs/instalacao.md#repair"
+    },
+    {
+      "code": "JLI0002",
+      "title": "PATH ausente",
+      "description": "A pasta da JLScript nao esta no PATH do usuario.",
+      "cause": "A tarefa de PATH nao foi marcada na instalacao ou foi removida manualmente.",
+      "resolution": "Execute jls repair ou adicione manualmente a pasta de instalacao ao PATH.",
+      "docs": "docs/instalacao.md#path"
+    },
+    {
+      "code": "JLI0003",
+      "title": "Runtime indisponivel",
+      "description": "Python ou componentes da JLS_AI nao foram localizados.",
+      "cause": "Python nao instalado, JLS_AI ausente ou variavel JLS_AI_PATH invalida.",
+      "resolution": "Instale Python 3.10+ e execute jls repair.",
+      "docs": "docs/instalacao.md#runtime"
+    },
+    {
+      "code": "JLI0004",
+      "title": "Permissao insuficiente",
+      "description": "A JLScript nao conseguiu ler ou escrever arquivos necessarios.",
+      "cause": "Permissoes restritas, antivirus ou pasta protegida.",
+      "resolution": "Reinstale em %LOCALAPPDATA%\\Programs\\JLScript ou execute com permissoes adequadas.",
+      "docs": "docs/instalacao.md#permissoes"
+    },
+    {
+      "code": "JLI0005",
+      "title": "Versao incompativel",
+      "description": "A versao instalada nao corresponde ao manifesto local.",
+      "cause": "Atualizacao parcial ou arquivos de versoes diferentes.",
+      "resolution": "Execute jls update ou jls rollback.",
+      "docs": "docs/instalacao.md#rollback"
+    },
+    {
+      "code": "JLI0006",
+      "title": "Integridade comprometida",
+      "description": "Um ou mais arquivos parecem corrompidos.",
+      "cause": "Download incompleto ou alteracao manual de binarios.",
+      "resolution": "Execute jls repair ou baixe novamente o instalador oficial.",
+      "docs": "docs/instalacao.md#integridade"
+    },
+    {
+      "code": "JLI0007",
+      "title": "Rede indisponivel",
+      "description": "Operacao online falhou por falta de conexao.",
+      "cause": "Sem internet ou firewall bloqueando GitHub.",
+      "resolution": "Verifique a conexao. Operacoes offline continuam disponiveis localmente.",
+      "docs": "docs/instalacao.md#offline"
+    },
+    {
+      "code": "JLI0008",
+      "title": "Rollback indisponivel",
+      "description": "Nenhuma versao anterior funcional foi registrada.",
+      "cause": "Primeira instalacao ou historico apagado.",
+      "resolution": "Baixe manualmente a Release anterior no GitHub.",
+      "docs": "docs/instalacao.md#rollback"
+    },
+    {
+      "code": "JLI0009",
+      "title": "Espaco insuficiente",
+      "description": "Nao ha espaco livre suficiente para concluir a operacao.",
+      "cause": "Disco cheio ou quota de usuario excedida.",
+      "resolution": "Libere espaco e execute jls repair.",
+      "docs": "docs/instalacao.md#espaco"
+    },
+    {
+      "code": "JLI0010",
+      "title": "Windows nao suportado",
+      "description": "Esta versao requer Windows 10 ou superior.",
+      "cause": "Sistema operacional abaixo do minimo exigido.",
+      "resolution": "Atualize o Windows ou use uma Release compativel.",
+      "docs": "docs/instalacao.md#windows"
+    }
+  ]
+}

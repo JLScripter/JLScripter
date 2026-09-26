@@ -1,0 +1,164 @@
+{
+  "name": "jlscripter",
+  "displayName": "JLScript Language",
+  "description": "Official language support for JLScript. Syntax highlighting, execution, snippets and developer tools.",
+  "version": "2.3.8",
+  "publisher": "EohLczin",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/eohlczinn/JLScript.git"
+  },
+  "license": "MIT",
+  "icon": "images/jls-file-icon.png",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "keywords": [
+    "jls",
+    "jlscript",
+    "compiler",
+    "interpreter",
+    "language",
+    "syntax",
+    "ast"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onLanguage:jlscript",
+    "onCommand:jls.executar",
+    "onCommand:jls.executarIA",
+    "onCommand:jls.compilar",
+    "onCommand:jls.acompanharIA"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "jlscript",
+        "aliases": [
+          "JLScript",
+          "JLS"
+        ],
+        "extensions": [
+          ".jls"
+        ],
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./images/jls-file-icon.png",
+          "dark": "./images/jls-file-icon.png"
+        }
+      }
+    ],
+    "grammars": [
+      {
+        "language": "jlscript",
+        "scopeName": "source.jls",
+        "path": "./syntaxes/jls.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "jlscript",
+        "path": "./snippets/jls.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "jls.executar",
+        "title": "Executar JLS",
+        "category": "JLScript",
+        "icon": {
+          "light": "./assets/run-jls.png",
+          "dark": "./assets/run-jls.png"
+        }
+      },
+      {
+        "command": "jls.executarIA",
+        "title": "Executar com JLS AI",
+        "category": "JLScript",
+        "icon": {
+          "light": "./assets/run-jlsai.png",
+          "dark": "./assets/run-jlsai.png"
+        }
+      },
+      {
+        "command": "jls.acompanharIA",
+        "title": "JLS_AI: Acompanhar arquivo ao vivo",
+        "category": "JLScript",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "jls.compilar",
+        "title": "Verificar e Executar JLScript",
+        "category": "JLScript"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "jls.executar",
+        "key": "ctrl+\\",
+        "when": "editorLangId == jlscript"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "jls.executar",
+          "when": "editorLangId == jlscript",
+          "group": "navigation@1"
+        },
+        {
+          "command": "jls.executarIA",
+          "when": "editorLangId == jlscript",
+          "group": "navigation@2"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "jls.executar"
+        },
+        {
+          "command": "jls.executarIA"
+        },
+        {
+          "command": "jls.compilar"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "JLScript",
+      "properties": {
+        "jlscript.compilerPath": {
+          "type": "string",
+          "default": "jls.exe",
+          "description": "Path to the JLScript executable."
+        },
+        "jlscript.autoRun": {
+          "type": "boolean",
+          "default": false,
+          "description": "Automatically execute the file after saving."
+        },
+        "jlscript.traceAST": {
+          "type": "boolean",
+          "default": false,
+          "description": "Display the Abstract Syntax Tree during execution."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "test": "node tests/run-modes.test.js && node tests/jlsai-bridge.integration.test.js && node tests/time-language.test.js && node tests/runner-cancel.test.js && node tests/function-language.test.js && node tests/device-language.test.js && node tests/language-cleanup.test.js && node tests/style-language.test.js",
+    "package": "vsce package",
+    "publish": "vsce publish",
+    "publish:patch": "vsce publish patch",
+    "publish:minor": "vsce publish minor",
+    "publish:major": "vsce publish major"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.80.0",
+    "@vscode/vsce": "^3.0.0"
+  }
+}

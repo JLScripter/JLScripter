@@ -1,0 +1,7 @@
+va nome = "JLScript"
+
+func saudacao(valor){
+    retorne "Olá " + valor
+}
+
+mostrar(saudacao(nome))

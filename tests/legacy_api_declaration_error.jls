@@ -1,0 +1,1 @@
+api dados = api("https://example.com")

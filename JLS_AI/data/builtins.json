@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "source": "src/runtime/builtin.cpp",
+  "functions": [
+    {
+      "name": "mostrar",
+      "signature": "mostrar(...valores)",
+      "description": "Mostra valores no console, separados por espaco.",
+      "status": "implemented"
+    },
+    {
+      "name": "show",
+      "signature": "show(...values)",
+      "description": "English alias of mostrar().",
+      "status": "implemented"
+    },
+    {
+      "name": "chat",
+      "signature": "chat([mensagem])",
+      "description": "Cria e guarda um prompt de entrada adiado; a leitura abre quando o valor e passado para mostrar().",
+      "status": "implemented"
+    },
+    {
+      "name": "ler",
+      "signature": "ler([mensagem])",
+      "description": "Mostra um prompt opcional, le imediatamente uma linha e retorna a resposta.",
+      "status": "implemented"
+    },
+    {
+      "name": "limpar",
+      "signature": "limpar()",
+      "description": "Limpa o terminal.",
+      "status": "implemented"
+    },
+    {
+      "name": "esperar",
+      "signature": "esperar(duracao)",
+      "description": "Pausa pelo tempo informado e processa timers pendentes; aceita duracoes como 500 ms e 2 segundos.",
+      "status": "implemented"
+    },
+    {
+      "name": "wait",
+      "signature": "wait(duration)",
+      "description": "English alias of esperar(); accepts values such as 500 ms and 2 seconds.",
+      "status": "implemented"
+    },
+    {
+      "name": "pausar",
+      "signature": "pausar([mensagem])",
+      "description": "Espera Enter.",
+      "status": "implemented"
+    },
+    {
+      "name": "titulo",
+      "signature": "titulo(texto)",
+      "description": "Define o titulo do terminal.",
+      "status": "implemented"
+    },
+    {
+      "name": "mostrarErro",
+      "signature": "mostrarErro(texto)",
+      "description": "Mostra mensagem visual de erro.",
+      "status": "implemented"
+    },
+    {
+      "name": "mostrarAviso",
+      "signature": "mostrarAviso(texto)",
+      "description": "Mostra mensagem visual de aviso.",
+      "status": "implemented"
+    },
+    {
+      "name": "mostrarSucesso",
+      "signature": "mostrarSucesso(texto)",
+      "description": "Mostra mensagem de sucesso.",
+      "status": "implemented"
+    },
+    {
+      "name": "carregando",
+      "signature": "carregando([texto])",
+      "description": "Mostra informacao de carregamento.",
+      "status": "implemented"
+    },
+    {
+      "name": "progresso",
+      "signature": "progresso(atual, total)",
+      "description": "Mostra percentual; total deve ser maior que zero.",
+      "status": "implemented"
+    },
+    {
+      "name": "confirmar",
+      "signature": "confirmar([pergunta])",
+      "description": "Le s/sim/y/yes e retorna booleano.",
+      "status": "implemented"
+    },
+    {
+      "name": "confirm",
+      "signature": "confirm([question])",
+      "description": "Alias de confirmar.",
+      "status": "implemented"
+    },
+    {
+      "name": "senha",
+      "signature": "senha([mensagem])",
+      "description": "Le uma linha; o runtime atual nao mascara a entrada.",
+      "status": "implemented"
+    },
+    {
+      "name": "str",
+      "signature": "str(valor)",
+      "description": "Converte para texto.",
+      "status": "implemented"
+    },
+    {
+      "name": "bool",
+      "signature": "bool(valor)",
+      "description": "Converte pela regra de valor verdadeiro do runtime.",
+      "status": "implemented"
+    },
+    {
+      "name": "int",
+      "signature": "int(valor)",
+      "description": "Converte numero, booleano ou string para inteiro.",
+      "status": "implemented"
+    },
+    {
+      "name": "float",
+      "signature": "float(valor)",
+      "description": "Converte numero, booleano ou string para numero decimal.",
+      "status": "implemented"
+    },
+    {
+      "name": "api",
+      "signature": "api(url)",
+      "description": "Executa GET e retorna objeto com sucesso, status, corpo, conteudo, tempoMs, bytes, erro e cabecalhos.",
+      "status": "implemented"
+    },
+    {
+      "name": "requisitar",
+      "signature": "requisitar(metodo, url[, corpo[, cabecalhos]])",
+      "description": "Executa requisicao HTTP pelo cliente nativo.",
+      "status": "implemented"
+    },
+    {
+      "name": "criarApi",
+      "signature": "criarApi([porta])",
+      "description": "Cria servidor HTTP, porta padrao 3000.",
+      "status": "implemented"
+    }
+  ]
+}

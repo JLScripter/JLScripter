@@ -1,0 +1,13 @@
+import #whatsapp
+
+whatsapp.conectar()
+
+va empresa = whatsapp.adicionar({
+    numero: "+5561994416869",
+})
+
+mostrar(
+    empresa.mensagem.enviar(
+        "Olá! Mensagem enviada pela JLScript."
+    )
+)

@@ -1,0 +1,119 @@
+// Controle de fluxo: for, while, funcoes, retorno, break, continue
+import #math
+
+// FOR basico: somente os numeros (sem logs internos)
+para (va i = 0; i < 10; i++) {
+    mostrar(i)
+}
+
+// FOR em ingles
+for(let i = 0; i < 3; i++) {
+    mostrar(i)
+}
+
+// WHILE: 10..20, para exatamente em n > 20
+va n = 10
+enquanto (n <= 20) {
+    mostrar(n)
+    n++
+}
+
+// WHILE com condicao falsa de inicio: nenhuma saida
+va m = 10
+enquanto (m < 10) {
+    mostrar(999)
+}
+
+// WHILE com == : executa uma vez e para
+va p = 10
+enquanto (p == 10) {
+    mostrar(p)
+    p++
+}
+
+// Funcao sem retorno dentro de mostrar(): nao gera "null" extra
+func test() {
+    mostrar("verdadeiro")
+}
+mostrar(test())
+
+// Funcao sem retorno chamada direta
+func test2() {
+    mostrar("direto")
+}
+test2()
+
+// Funcao com retorno real
+func soma() {
+    retorne 2 + 2
+}
+mostrar(soma())
+
+// retorne interrompe a execucao do corpo
+func interrompe() {
+    retorne 7
+    mostrar(999)
+}
+mostrar(interrompe())
+
+// retorne dentro de loop dentro de funcao
+func procurar() {
+    para (va i = 0; i < 10; i++) {
+        se (i == 4) {
+            retorne i * 10
+        }
+    }
+    retorne -1
+}
+mostrar(procurar())
+
+// null explicito continua sendo null real
+func nula() {
+    retorne null
+}
+mostrar(nula())
+
+// else / else if
+func classificar(n) {
+    se (n > 10) {
+        retorne "grande"
+    } senao se (n > 5) {
+        retorne "medio"
+    } senao {
+        retorne "pequeno"
+    }
+}
+mostrar(classificar(20))
+mostrar(classificar(7))
+mostrar(classificar(2))
+
+// break no while e no for
+va q = 0
+enquanto (q < 100) {
+    mostrar(q)
+    q++
+    se (q == 3) {
+        pare
+    }
+}
+para (va j = 0; j < 10; j++) {
+    mostrar(j)
+    se (j == 2) {
+        pare
+    }
+}
+
+// continue pula a iteracao (for mantem o incremento)
+para (va k = 0; k < 5; k++) {
+    se (k == 2) {
+        continue
+    }
+    mostrar(k)
+}
+
+// variaveis e atribuicao dentro de loops
+va total = 0
+para (va i = 1; i <= 5; i++) {
+    total = total + i
+}
+mostrar(total)

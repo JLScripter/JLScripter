@@ -1,0 +1,13 @@
+criarContador() {
+    va contador = 1
+
+    retorne func() {
+        contador = contador + 3
+        retorne contador
+    }
+}
+
+va contar = criarContador()
+
+mostrar(contar())
+mostrar(contar())

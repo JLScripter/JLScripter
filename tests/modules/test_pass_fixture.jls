@@ -1,0 +1,16 @@
+import #test como teste
+
+teste("soma deve retornar 4", func() {
+    teste.igual(2 + 2, 4)
+    teste.diferente(4, 5)
+    teste.verdadeiro(true)
+    teste.falso(false)
+    teste.maior(5, 4)
+    teste.menor(4, 5)
+    teste.nulo(null)
+    teste.naoNulo("valor")
+    teste.contem([1, 2, 3], 2)
+    teste.erro(func() {
+        mostrar(variavel_que_nao_existe)
+    })
+})

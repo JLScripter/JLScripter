@@ -1,0 +1,9 @@
+import #math como calc
+import [
+    #json como dados,
+    #connector como dispositivo
+]
+
+mostrar(calc.raiz(81))
+mostrar(dados.stringify({ ok: true }))
+mostrar(dispositivo)

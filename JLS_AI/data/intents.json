@@ -1,0 +1,519 @@
+{
+  "schema_version": 1,
+  "description": "Patterns e pesos atuam somente sobre linguagem natural normalizada; codigo e strings sao protegidos pelo normalizer.",
+  "intents": [
+    {
+      "id": "saudacao",
+      "patterns": [
+        "oi",
+        "ola",
+        "iae",
+        "opa",
+        "fala",
+        "bom dia",
+        "boa tarde",
+        "boa noite"
+      ],
+      "keywords": {
+        "beleza": 0.18
+      },
+      "suppress_with_code": true,
+      "priority": 0.02
+    },
+    {
+      "id": "conversa_social",
+      "patterns": [
+        "tudo bem",
+        "como voce esta",
+        "como voce ta",
+        "como vai",
+        "voce esta bem",
+        "voce ta bem",
+        "e voce",
+        "como estao as coisas"
+      ],
+      "keywords": {},
+      "suppress_with_code": true,
+      "priority": 0.03
+    },
+    {
+      "id": "identidade",
+      "patterns": [
+        "quem e voce",
+        "qual e seu nome",
+        "qual seu nome",
+        "se apresente"
+      ],
+      "keywords": {},
+      "suppress_with_code": true,
+      "priority": 0.03
+    },
+    {
+      "id": "capacidades",
+      "patterns": [
+        "o que voce faz",
+        "o que voce sabe fazer",
+        "como voce pode me ajudar",
+        "no que voce pode ajudar",
+        "com o que voce ajuda"
+      ],
+      "keywords": {},
+      "suppress_with_code": true,
+      "priority": 0.03
+    },
+    {
+      "id": "despedida",
+      "patterns": [
+        "tchau",
+        "ate mais",
+        "falou",
+        "fui",
+        "sair"
+      ],
+      "keywords": {
+        "encerrar": 0.18
+      },
+      "suppress_with_code": true
+    },
+    {
+      "id": "agradecimento",
+      "patterns": [
+        "obrigado",
+        "obrigada",
+        "valeu",
+        "agradeco",
+        "muito obrigado"
+      ],
+      "keywords": {
+        "ajudou": 0.15
+      },
+      "suppress_with_code": true
+    },
+    {
+      "id": "duvida",
+      "patterns": [
+        "tenho uma duvida",
+        "por que",
+        "qual a diferenca"
+      ],
+      "keywords": {
+        "duvida": 0.30,
+        "porque": 0.18
+      },
+      "priority": 0.01
+    },
+    {
+      "id": "explicacao",
+      "patterns": [
+        "me explica",
+        "explique",
+        "como funciona",
+        "para que serve",
+        "o que e"
+      ],
+      "keywords": {
+        "explica": 0.25,
+        "funciona": 0.20,
+        "serve": 0.18
+      },
+      "priority": 0.04
+    },
+    {
+      "id": "ajuda",
+      "patterns": [
+        "me ajuda",
+        "preciso de ajuda"
+      ],
+      "keywords": {
+        "ajuda": 0.30,
+        "ajudar": 0.25
+      },
+      "priority": 0.01
+    },
+    {
+      "id": "dica",
+      "patterns": [
+        "me da uma dica",
+        "tem alguma dica",
+        "boa pratica"
+      ],
+      "keywords": {
+        "dica": 0.32,
+        "melhorar": 0.18
+      }
+    },
+    {
+      "id": "ideia",
+      "patterns": [
+        "me da uma ideia",
+        "alguma ideia",
+        "o que posso criar"
+      ],
+      "keywords": {
+        "ideia": 0.32,
+        "sugestao": 0.20
+      }
+    },
+    {
+      "id": "criar_codigo",
+      "patterns": [
+        "como cria",
+        "como criar",
+        "como faco",
+        "como faz",
+        "crie um codigo",
+        "faz um codigo",
+        "gera um exemplo"
+      ],
+      "keywords": {
+        "criar": 0.23,
+        "cria": 0.23,
+        "fazer": 0.17,
+        "faz": 0.17,
+        "exemplo": 0.12
+      },
+      "code_boost": 0.05,
+      "priority": 0.05
+    },
+    {
+      "id": "completar_codigo",
+      "patterns": [
+        "completa esse codigo",
+        "complete o codigo",
+        "continua esse trecho"
+      ],
+      "keywords": {
+        "completar": 0.32,
+        "completa": 0.30,
+        "continuar": 0.18
+      },
+      "code_boost": 0.18,
+      "priority": 0.04
+    },
+    {
+      "id": "corrigir_codigo",
+      "patterns": [
+        "arruma esse codigo",
+        "corrige esse codigo",
+        "corrigir codigo",
+        "conserta isso",
+        "como arrumo isso"
+      ],
+      "keywords": {
+        "arruma": 0.34,
+        "corrige": 0.34,
+        "corrigir": 0.30,
+        "conserta": 0.30
+      },
+      "code_boost": 0.22,
+      "priority": 0.08
+    },
+    {
+      "id": "formatar_codigo",
+      "patterns": [
+        "formata isso",
+        "formata esse codigo",
+        "formatar codigo"
+      ],
+      "keywords": {
+        "formata": 0.38,
+        "formatar": 0.36,
+        "indentacao": 0.20
+      },
+      "code_boost": 0.20,
+      "priority": 0.08
+    },
+    {
+      "id": "explicar_codigo",
+      "patterns": [
+        "explica esse codigo",
+        "explique o trecho",
+        "o que esse codigo faz"
+      ],
+      "keywords": {
+        "trecho": 0.14,
+        "codigo": 0.10
+      },
+      "code_boost": 0.28,
+      "priority": 0.03
+    },
+    {
+      "id": "erro",
+      "patterns": [
+        "me explica esse erro",
+        "por que nao funciona",
+        "nao funciona",
+        "codigo nao funciona",
+        "esta dando erro",
+        "deu erro"
+      ],
+      "keywords": {
+        "erro": 0.34,
+        "falha": 0.26,
+        "funciona": 0.18
+      },
+      "code_boost": 0.12,
+      "priority": 0.04
+    },
+    {
+      "id": "erro_sintaxe",
+      "patterns": [
+        "erro de sintaxe",
+        "sintaxe invalida",
+        "erro no parser"
+      ],
+      "keywords": {
+        "sintaxe": 0.30,
+        "parser": 0.18,
+        "lexer": 0.16
+      },
+      "code_boost": 0.12,
+      "priority": 0.07
+    },
+    {
+      "id": "erro_runtime",
+      "patterns": [
+        "erro de runtime",
+        "erro em execucao",
+        "falha no interpretador"
+      ],
+      "keywords": {
+        "runtime": 0.30,
+        "execucao": 0.18,
+        "interpretador": 0.18
+      },
+      "priority": 0.06
+    },
+    {
+      "id": "erro_api",
+      "patterns": [
+        "erro na api",
+        "api nao funciona",
+        "erro http",
+        "porta em uso"
+      ],
+      "keywords": {
+        "http": 0.20,
+        "porta": 0.18,
+        "endpoint": 0.16
+      },
+      "priority": 0.06
+    },
+    {
+      "id": "variavel",
+      "role": "topic",
+      "patterns": [
+        "variavel",
+        "va",
+        "let",
+        "ins"
+      ],
+      "keywords": {
+        "variavel": 0.30,
+        "declarar": 0.16
+      }
+    },
+    {
+      "id": "funcao",
+      "role": "topic",
+      "patterns": [
+        "funcao",
+        "func",
+        "retorne"
+      ],
+      "keywords": {
+        "funcao": 0.28,
+        "parametro": 0.16
+      }
+    },
+    {
+      "id": "condicional",
+      "role": "topic",
+      "patterns": [
+        "condicional",
+        "if",
+        "se senao",
+        "else if"
+      ],
+      "keywords": {
+        "condicao": 0.24,
+        "condicional": 0.30
+      }
+    },
+    {
+      "id": "for",
+      "role": "topic",
+      "patterns": [
+        "for",
+        "loop for",
+        "laco para"
+      ],
+      "keywords": {
+        "iterar": 0.18,
+        "repetir": 0.16
+      }
+    },
+    {
+      "id": "while",
+      "role": "topic",
+      "patterns": [
+        "while",
+        "enquanto",
+        "loop while"
+      ],
+      "keywords": {
+        "repetir": 0.16
+      }
+    },
+    {
+      "id": "switch",
+      "role": "topic",
+      "patterns": [
+        "switch",
+        "escolha",
+        "case",
+        "caso"
+      ],
+      "keywords": {
+        "multiplos casos": 0.18
+      }
+    },
+    {
+      "id": "import",
+      "role": "topic",
+      "patterns": [
+        "import",
+        "importa",
+        "importe",
+        "usar"
+      ],
+      "keywords": {
+        "importar": 0.28,
+        "modulo": 0.16
+      }
+    },
+    {
+      "id": "biblioteca",
+      "role": "topic",
+      "patterns": [
+        "biblioteca",
+        "biblioteca oficial",
+        "modulo oficial"
+      ],
+      "keywords": {
+        "biblioteca": 0.30,
+        "modulo": 0.18
+      }
+    },
+    {
+      "id": "style",
+      "role": "topic",
+      "patterns": [
+        "style",
+        "estilo",
+        "estilizacao",
+        "style.juntar"
+      ],
+      "keywords": {
+        "tema visual": 0.22,
+        "responsivo": 0.18
+      }
+    },
+    {
+      "id": "api",
+      "role": "topic",
+      "patterns": [
+        "api",
+        "requisicao http",
+        "api get"
+      ],
+      "keywords": {
+        "endpoint": 0.16,
+        "https": 0.16,
+        "requisicao": 0.20
+      }
+    },
+    {
+      "id": "servidor",
+      "role": "topic",
+      "patterns": [
+        "servidor",
+        "servidor http",
+        "criar api"
+      ],
+      "keywords": {
+        "rota": 0.18,
+        "porta": 0.18,
+        "criarapi": 0.25
+      }
+    },
+    {
+      "id": "tempo",
+      "role": "topic",
+      "patterns": [
+        "tempo",
+        "duracao",
+        "esperar",
+        "timer",
+        "time",
+        "wait"
+      ],
+      "keywords": {
+        "segundo": 0.22,
+        "milissegundo": 0.22,
+        "depois": 0.18,
+        "cada": 0.18,
+        "after": 0.18,
+        "every": 0.18
+      }
+    },
+    {
+      "id": "conector_mobile",
+      "role": "topic",
+      "patterns": [
+        "conector",
+        "connector",
+        "conectar android",
+        "celular por usb",
+        "celular por ip",
+        "adb",
+        "mobile"
+      ],
+      "keywords": {
+        "android": 0.28,
+        "usb": 0.24,
+        "bluetooth": 0.24,
+        "dispositivo": 0.18
+      }
+    },
+    {
+      "id": "tipo",
+      "role": "topic",
+      "patterns": [
+        "tipo",
+        "tipos da linguagem",
+        "int float str bool"
+      ],
+      "keywords": {
+        "tipo": 0.28,
+        "numero": 0.12,
+        "texto": 0.12,
+        "booleano": 0.12
+      }
+    },
+    {
+      "id": "operador",
+      "role": "topic",
+      "patterns": [
+        "operador",
+        "operadores",
+        "operacao aritmetica"
+      ],
+      "keywords": {
+        "operador": 0.30,
+        "comparacao": 0.16,
+        "aritmetica": 0.16
+      }
+    }
+  ]
+}

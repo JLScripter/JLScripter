@@ -1,0 +1,20 @@
+{
+  "windows": {
+    "enabled": false,
+    "provider": "code-signing",
+    "certificatePath": "",
+    "timestampUrl": "http://timestamp.digicert.com",
+    "notes": "Configure o certificado Code Signing antes de publicar instaladores assinados."
+  },
+  "apple": {
+    "enabled": false,
+    "provider": "notarization",
+    "teamId": "",
+    "notes": "Notarization sera aplicada aos pacotes macOS quando o certificado estiver disponivel."
+  },
+  "gpg": {
+    "enabled": false,
+    "keyId": "",
+    "notes": "Assinaturas GPG poderao ser anexadas aos checksums das Releases."
+  }
+}

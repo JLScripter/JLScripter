@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "acts": [
+    {"id":"CHANGE_TOPIC","priority":100,"patterns":["agora fala de","agora fale de","now talk about","change topic to"]},
+    {"id":"CORRECT","priority":95,"patterns":["nao foi isso","isso nao foi o que eu quis dizer","that's not what i meant","that is not what i meant"]},
+    {"id":"CLARIFY","priority":94,"patterns":["nao entendi","não entendi","explica de novo","explique de novo","i don't understand","i do not understand","explain again"]},
+    {"id":"REPEAT","priority":90,"patterns":["repete","repita","repeat","say it again"]},
+    {"id":"CONTINUE","priority":89,"patterns":["continua","continue","pode continuar","go on","keep going"]},
+    {"id":"STOP","priority":88,"patterns":["para","pare","espera","pera","stop","wait"]},
+    {"id":"DISAGREE","priority":85,"patterns":["discordo","nao concordo","não concordo","i disagree","not exactly"]},
+    {"id":"DENY","priority":84,"patterns":["nao","não","no","nope"]},
+    {"id":"THANK","priority":80,"patterns":["obrigado","obrigada","valeu","agradeco","thanks","thank you"]},
+    {"id":"ACKNOWLEDGE","priority":78,"patterns":["agora entendi","entendi","tendi","saquei","blz","beleza","faz sentido","got it","understood","i see","makes sense"]},
+    {"id":"CONFIRM","priority":76,"patterns":["isso mesmo","isso msm","exatamente","exactly","that's right","that is right"]},
+    {"id":"AGREE","priority":74,"patterns":["certo","sim","ss","okay","ok","right","yes","yep"]},
+    {"id":"GREETING","priority":70,"patterns":["oi","ola","olá","bom dia","boa tarde","boa noite","hello","hi","hey"]},
+    {"id":"GOODBYE","priority":70,"patterns":["tchau","ate mais","até mais","falou","goodbye","bye","see you"]}
+  ]
+}

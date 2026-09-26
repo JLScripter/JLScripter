@@ -1,0 +1,19 @@
+import [
+    #api,
+    #watch
+]
+
+va respostaApi = api.consultar("https://example.com")
+mostrar(respostaApi.sucesso)
+mostrar(respostaApi.status)
+mostrar(respostaApi.bytes)
+
+va respostaWatch = watch.api({
+    url: "https://example.com",
+    filtro: "Example Domain",
+    limite: 120
+})
+mostrar(respostaWatch.sucesso)
+mostrar(respostaWatch.dados.statusHttp)
+mostrar(respostaWatch.dados.encontrado)
+mostrar(respostaWatch.dados.bytes)

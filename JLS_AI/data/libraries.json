@@ -1,0 +1,169 @@
+{
+  "schema_version": 2,
+  "sources": ["src/modules/module_resolver.cpp", "src/interpreter/interpreter.cpp", "src/std"],
+  "libraries": [
+    {
+      "id": "math",
+      "resolver_names": ["math"],
+      "imports": ["import #math"],
+      "status": "implemented",
+      "members": ["PI", "E", "raiz", "media", "mediana", "maximo", "minimo", "subtrair", "multiplicar", "determinante", "inversa", "aleatorio", "formatar", "exibir"],
+      "source": "src/std/math/math_module.cpp"
+    },
+    {
+      "id": "api",
+      "resolver_names": ["api"],
+      "imports": ["import #api"],
+      "status": "implemented",
+      "members": ["criarApi", "criarServidor", "servidor", "consultar", "obter", "requisitar", "enviar", "enviarJson", "atualizar", "modificar", "remover"],
+      "source": "src/std/api/api_module.cpp"
+    },
+    {
+      "id": "json",
+      "resolver_names": ["json"],
+      "imports": ["import #json"],
+      "status": "implemented",
+      "members": ["parsear", "parse", "stringificar", "stringify", "validar"],
+      "source": "src/std/json/json_module.cpp"
+    },
+    {
+      "id": "system",
+      "resolver_names": ["system"],
+      "imports": ["import #system"],
+      "status": "implemented_partial",
+      "members": ["os", "architecture", "username", "file", "folder"],
+      "source": "src/std/system/system_module.cpp"
+    },
+    {
+      "id": "watch",
+      "resolver_names": ["watch"],
+      "imports": ["import #watch"],
+      "status": "implemented",
+      "members": ["site", "api"],
+      "limitations": "Expõe somente consultas HTTPS reais.",
+      "source": "src/std/watch/watch_module.cpp"
+    },
+    {
+      "id": "whatsapp",
+      "resolver_names": ["whatsapp"],
+      "imports": ["import #whatsapp"],
+      "status": "implemented_partial",
+      "members": ["conectar", "adicionar", "selecionar", "listar", "atual", "remover", "mensagem.enviar"],
+      "limitations": "As operações reais dependem do processo whatsapp-connector; APIs simuladas foram removidas.",
+      "source": "src/std/whatsapp/whatsapp_module.cpp"
+    },
+    {
+      "id": "connector",
+      "resolver_names": ["connector"],
+      "imports": ["import #connector"],
+      "status": "implemented",
+      "members": ["usb", "ip", "adb", "adbPair", "adbDevices", "bluetooth"],
+      "limitations": "connector.ip abre TCP genérico; Android usa connector.adb ou USB com ADB autorizado.",
+      "source": "src/std/connector/connector_module.cpp"
+    },
+    {
+      "id": "mobile", "resolver_names": ["mobile"], "imports": ["import #mobile"],
+      "status": "implemented", "members": ["conectar", "connect", "marca", "modelo", "bateria", "armazenamento", "memoria", "estatisticas"],
+      "limitations": "Exige Android conectado e autorizado via ADB; conexão TCP genérica não identifica celular.",
+      "source": "src/std/mobile/mobile_module.cpp"
+    },
+    {
+      "id": "file", "resolver_names": ["file"], "imports": ["import #file", "import #file como arquivo"],
+      "status": "implemented", "members": ["ler", "escrever", "adicionar", "existe", "copiar", "mover", "excluir", "tamanho", "info", "pasta"],
+      "source": "src/std/file/file_module.cpp"
+    },
+    {
+      "id": "database", "resolver_names": ["database"], "imports": ["import #database como db"],
+      "status": "implemented", "members": ["sqlite", "executar", "buscar", "buscarUm", "iniciar", "confirmar", "cancelar", "ultimoId", "alterados", "fechar"],
+      "limitations": "SQLite é real; MySQL e PostgreSQL não são expostos sem drivers.", "source": "src/std/database/database_module.cpp"
+    },
+    {
+      "id": "crypto", "resolver_names": ["crypto"], "imports": ["import #crypto"],
+      "status": "implemented", "members": ["sha1", "sha256", "sha512", "uuid", "random", "base64", "hmac.sha256", "aes.chave", "aes.criptografar", "aes.descriptografar"],
+      "source": "src/std/crypto/crypto_module.cpp"
+    },
+    {
+      "id": "process", "resolver_names": ["process"], "imports": ["import #process como processo"],
+      "status": "implemented", "members": ["executar", "iniciar", "listar", "existe", "pid", "ativo", "esperar", "encerrar"],
+      "source": "src/std/process/process_module.cpp"
+    },
+    {
+      "id": "env", "resolver_names": ["env"], "imports": ["import #env"],
+      "status": "implemented", "members": ["get", "tem", "set", "remover", "carregar"], "source": "src/std/env/env_module.cpp"
+    },
+    {
+      "id": "net", "resolver_names": ["net"], "imports": ["import #net"],
+      "status": "implemented", "members": ["dns", "ping", "hostname", "ipLocal", "tcp.conectar", "tcp.servidor", "udp.criar"],
+      "limitations": "Rede genérica; dispositivos permanecem em #connector e #mobile.", "source": "src/std/net/net_module.cpp"
+    },
+    {
+      "id": "thread", "resolver_names": ["thread"], "imports": ["import #thread"],
+      "status": "implemented", "members": ["criar", "executar", "iniciar", "esperar", "ativa", "finalizada"],
+      "limitations": "Callbacks usam interpretadores isolados e não compartilham variáveis mutáveis externas.", "source": "src/std/thread/thread_module.cpp"
+    },
+    {
+      "id": "test", "resolver_names": ["test"], "imports": ["import #test como teste"],
+      "status": "implemented", "members": ["igual", "diferente", "verdadeiro", "falso", "maior", "menor", "nulo", "naoNulo", "contem", "erro", "jls test"],
+      "source": "src/std/test/test_module.cpp"
+    },
+    {
+      "id": "log", "resolver_names": ["log"], "imports": ["import #log"],
+      "status": "implemented", "members": ["debug", "info", "aviso", "erro", "arquivo", "nivel", "formato"], "source": "src/std/log/log_module.cpp"
+    },
+    {
+      "id": "compress", "resolver_names": ["compress"], "imports": ["import #compress como zip"],
+      "status": "implemented", "members": ["criar", "extrair", "listar", "gzip", "gunzip"],
+      "limitations": "Extração bloqueia Zip Slip.", "source": "src/std/compress/compress_module.cpp"
+    },
+    {
+      "id": "csv", "resolver_names": ["csv"], "imports": ["import #csv"],
+      "status": "implemented", "members": ["ler", "escrever"], "source": "src/std/csv/csv_module.cpp"
+    },
+    {
+      "id": "xml", "resolver_names": ["xml"], "imports": ["import #xml"],
+      "status": "implemented", "members": ["ler", "parse", "criar", "salvar"],
+      "limitations": "DTD e entidades externas são bloqueados.", "source": "src/std/xml/xml_module.cpp"
+    },
+    {
+      "id": "cli", "resolver_names": ["cli"], "imports": ["import #cli"],
+      "status": "implemented", "members": ["criar", "comando", "arg", "flag", "versao", "executar"], "source": "src/std/cli/cli_module.cpp"
+    },
+    {
+      "id": "email", "resolver_names": ["email"], "imports": ["import #email"],
+      "status": "implemented", "members": ["smtp", "enviar"],
+      "limitations": "TLS e certificados são verificados por padrão; sem TLS apenas em loopback.", "source": "src/std/email/email_module.cpp"
+    },
+    {
+      "id": "image", "resolver_names": ["image"], "imports": ["import #image como imagem"],
+      "status": "implemented", "members": ["abrir", "largura", "altura", "formato", "redimensionar", "cortar", "girar", "espelhar", "salvar"],
+      "limitations": "Formatos iniciais: PNG, JPEG e BMP.", "source": "src/std/image/image_module.cpp"
+    },
+    {
+      "id": "audio", "resolver_names": ["audio"], "imports": ["import #audio"],
+      "status": "implemented", "members": ["abrir", "duracao", "canais", "taxa", "cortar", "volume", "salvar"],
+      "limitations": "WAV PCM real; MP3 não é exposto sem codec.", "source": "src/std/audio/audio_module.cpp"
+    },
+    {
+      "id": "style", "resolver_names": ["style"], "imports": ["import #style"],
+      "status": "implemented", "members": ["__call", "criar", "create", "juntar", "merge", "tema", "theme", "class", "classe", "type", "tipo", "id"],
+      "limitations": "Cascata simples por tipo, classe e id; sem seletores CSS compostos.", "source": "src/std/style/style_module.cpp"
+    },
+    {
+      "id": "compiler", "resolver_names": ["compiler"], "imports": ["import #compiler"],
+      "status": "implemented_partial", "members": ["create", "language", "tokenize", "featureStatus", "Language.build", "Language.feature", "Language.keyword", "Language.operator"],
+      "limitations": "Primeira fatia vertical: variables, expressions, conditions e functions em backend bytecode. Arrays, loops, classes, native, JIT, LSP e self-hosting do compilador permanecem PLANNED.",
+      "source": "src/std/compiler/compiler_module.cpp"
+    },
+    {
+      "id": "compilador", "resolver_names": ["compilador"], "imports": ["import #compilador"],
+      "status": "implemented_partial", "members": ["criar", "linguagem", "tokenize", "featureStatus", "Language.construir", "Language.recurso", "Language.palavraChave", "Language.operador"],
+      "limitations": "Alias português da mesma implementação interna de #compiler; possui exatamente os mesmos limites do LDK atual.",
+      "source": "src/std/compiler/compiler_module.cpp"
+    },
+    {
+      "id": "ui", "resolver_names": ["ui"], "imports": ["import #ui"],
+      "status": "implemented", "members": ["janela", "window", "Window.titulo", "Window.title", "Window.ui", "Window.style", "Window.abrir", "Window.open"],
+      "limitations": "UI declarativa V2 e renderer Win32; eventos de clique permanecem reservados para versão futura.", "source": "src/std/ui/ui_module.cpp"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+import #net
+
+mostrar(net.hostname())
+mostrar(net.ipLocal())
+mostrar(net.dns("localhost"))
+va eco = net.ping("127.0.0.1")
+mostrar(eco.online)
+
+va servidor = net.tcp.servidor(39451)
+mostrar(servidor.porta)
+servidor.on("conexao", func(cliente) {
+    cliente.on("dados", func(dados) {
+        mostrar(dados)
+        cliente.enviar("pong-jls")
+    })
+    cliente.fechar()
+})
+servidor.fechar()
+
+va udp = net.udp.criar()
+mostrar(udp.enviar("127.0.0.1", 39452, "udp-jls"))
+udp.fechar()

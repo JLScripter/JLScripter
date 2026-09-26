@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "responses": {
+    "saudacao": [
+      "Olá! O que você quer fazer em JLScript?",
+      "Oi! Posso ajudar com sintaxe, código, erros e bibliotecas JLScript.",
+      "Opa! Envie sua dúvida ou um trecho `.jls`."
+    ],
+    "conversa_social": [
+      "Tudo bem por aqui! E com você? Está criando alguma coisa em JLScript hoje?",
+      "Estou bem e pronta para ajudar. Como está indo seu projeto em JLScript?",
+      "Tudo certo! E por aí? Em qual parte do JLScript você está trabalhando?"
+    ],
+    "conversa_retorno_positivo": [
+      "Que bom! O que você está desenvolvendo em JLScript hoje?",
+      "Fico contente! Quer me contar em qual parte do seu projeto JLScript está trabalhando?"
+    ],
+    "conversa_retorno_negativo": [
+      "Entendo. Se alguma dificuldade no JLScript estiver atrapalhando, conte o que aconteceu e vamos resolver uma parte de cada vez.",
+      "Poxa. Se quiser, envie o problema do seu projeto JLScript e eu ajudo a organizar o próximo passo."
+    ],
+    "identidade": [
+      "Sou a JLS AI, assistente local especializada em JLScript. Conheço a sintaxe e os recursos catalogados neste projeto e posso explicar código, criar exemplos, analisar diagnósticos e orientar o uso do JLShell.",
+      "Eu sou a JLS AI, o suporte integrado do JLScript. Posso conversar sobre seu projeto e ajudar com código `.jls`, erros, bibliotecas e ferramentas da linguagem."
+    ],
+    "capacidades": [
+      "Posso ensinar sintaxe JLScript, criar exemplos, explicar e formatar código, analisar diagnósticos `JLxxx`, orientar bibliotecas, imports, JLShell, compilador e runtime. O que você está tentando construir?",
+      "Ajudo em todo recurso JLScript confirmado na base do projeto: variáveis, funções, controles de fluxo, bibliotecas, APIs, erros e ferramentas. Também acompanho o contexto curto da conversa. Por onde começamos?"
+    ],
+    "despedida": [
+      "Até mais! Quando precisar, posso ajudar com JLScript.",
+      "Falou! Bons testes com seu código `.jls`."
+    ],
+    "agradecimento": [
+      "Por nada! Se quiser, podemos validar o próximo trecho JLScript.",
+      "Valeu! Estou por aqui para continuar no JLScript."
+    ],
+    "fora_dominio": [
+      "Sou especializada em JLScript. Posso ajudar com código, sintaxe, erros, JLShell e bibliotecas da linguagem.",
+      "Esse assunto está fora do meu domínio. Minha especialidade é JLScript e arquivos `.jls`."
+    ],
+    "fallback": [
+      "Posso ajudar como suporte de JLScript. Diga o que deseja fazer, por exemplo `como criar uma variável?`, ou envie seu código `.jls` ou diagnóstico `JLxxx`.",
+      "Ainda não encontrei uma resposta segura. Envie a dúvida, o código `.jls` ou o diagnóstico completo; vou responder somente com recursos realmente implementados no JLScript."
+    ],
+    "fallback_codigo": [
+      "Reconheci código JLScript, mas não entendi a ação desejada. Posso explicar, formatar ou analisar um diagnóstico desse trecho.",
+      "Há um trecho `.jls` na mensagem. Diga se deseja explicação, formatação ou uma correção baseada em diagnóstico."
+    ]
+  }
+}

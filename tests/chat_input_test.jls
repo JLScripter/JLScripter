@@ -1,0 +1,2 @@
+va nome = chat("qual seu nome: ")
+mostrar(nome)

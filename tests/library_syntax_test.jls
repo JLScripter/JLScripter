@@ -1,0 +1,5 @@
+import #math
+
+va resultado = 10 + 20
+mostrar(resultado)
+mostrar(math.raiz(81))

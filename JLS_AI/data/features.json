@@ -1,0 +1,239 @@
+{
+  "schema_version": 1,
+  "features": [
+    {
+      "id": "FEATURE_AGENT_ENABLED",
+      "key": "agent_enabled",
+      "category": "assistance",
+      "default_enabled": true,
+      "minimum_profile": "basic",
+      "experimental": false,
+      "description_key": "feature.agent_enabled"
+    },
+    {
+      "id": "FEATURE_NATIVE_DIAGNOSTICS",
+      "key": "native_diagnostics",
+      "category": "diagnostics",
+      "default_enabled": true,
+      "minimum_profile": "basic",
+      "experimental": false,
+      "description_key": "feature.native_diagnostics"
+    },
+    {
+      "id": "FEATURE_AI_DIAGNOSTICS",
+      "key": "ai_diagnostics",
+      "category": "diagnostics",
+      "default_enabled": true,
+      "minimum_profile": "basic",
+      "experimental": false,
+      "description_key": "feature.ai_diagnostics"
+    },
+    {
+      "id": "FEATURE_DEBUG",
+      "key": "debug",
+      "category": "developer",
+      "default_enabled": false,
+      "minimum_profile": "developer",
+      "experimental": false,
+      "description_key": "feature.debug"
+    },
+    {
+      "id": "FEATURE_WATCH",
+      "key": "watch",
+      "category": "observation",
+      "default_enabled": true,
+      "minimum_profile": "advanced",
+      "experimental": false,
+      "description_key": "feature.watch"
+    },
+    {
+      "id": "FEATURE_WATCH_CODE",
+      "key": "watch_code",
+      "category": "observation",
+      "default_enabled": true,
+      "minimum_profile": "advanced",
+      "experimental": false,
+      "description_key": "feature.watch_code"
+    },
+    {
+      "id": "FEATURE_WATCH_TERMINAL",
+      "key": "watch_terminal",
+      "category": "observation",
+      "default_enabled": true,
+      "minimum_profile": "advanced",
+      "experimental": false,
+      "description_key": "feature.watch_terminal"
+    },
+    {
+      "id": "FEATURE_WATCH_ERRORS",
+      "key": "watch_errors",
+      "category": "observation",
+      "default_enabled": true,
+      "minimum_profile": "advanced",
+      "experimental": false,
+      "description_key": "feature.watch_errors"
+    },
+    {
+      "id": "FEATURE_WATCH_TESTS",
+      "key": "watch_tests",
+      "category": "observation",
+      "default_enabled": false,
+      "minimum_profile": "advanced",
+      "experimental": false,
+      "description_key": "feature.watch_tests"
+    },
+    {
+      "id": "FEATURE_WATCH_FILES",
+      "key": "watch_files",
+      "category": "observation",
+      "default_enabled": true,
+      "minimum_profile": "advanced",
+      "experimental": false,
+      "description_key": "feature.watch_files"
+    },
+    {
+      "id": "FEATURE_NOTIFICATIONS",
+      "key": "notifications",
+      "category": "observation",
+      "default_enabled": false,
+      "minimum_profile": "advanced",
+      "experimental": false,
+      "description_key": "feature.notifications"
+    },
+    {
+      "id": "FEATURE_NOTIFY_ERRORS",
+      "key": "notify_errors",
+      "category": "observation",
+      "default_enabled": false,
+      "minimum_profile": "advanced",
+      "experimental": false,
+      "description_key": "feature.notify_errors"
+    },
+    {
+      "id": "FEATURE_SUGGESTIONS",
+      "key": "suggestions",
+      "category": "assistance",
+      "default_enabled": true,
+      "minimum_profile": "assisted",
+      "experimental": false,
+      "description_key": "feature.suggestions"
+    },
+    {
+      "id": "FEATURE_AUTO_EXPLAIN",
+      "key": "auto_explain",
+      "category": "assistance",
+      "default_enabled": true,
+      "minimum_profile": "assisted",
+      "experimental": false,
+      "description_key": "feature.auto_explain"
+    },
+    {
+      "id": "FEATURE_AUTOFIX",
+      "key": "auto_fix",
+      "category": "assistance",
+      "default_enabled": false,
+      "minimum_profile": "assisted",
+      "experimental": true,
+      "description_key": "feature.auto_fix"
+    },
+    {
+      "id": "FEATURE_TYPING",
+      "key": "typing_effect",
+      "category": "interface",
+      "default_enabled": true,
+      "minimum_profile": "basic",
+      "experimental": false,
+      "description_key": "feature.typing_effect"
+    },
+    {
+      "id": "FEATURE_SPINNER",
+      "key": "spinner",
+      "category": "interface",
+      "default_enabled": true,
+      "minimum_profile": "basic",
+      "experimental": false,
+      "description_key": "feature.spinner"
+    },
+    {
+      "id": "FEATURE_COLORS",
+      "key": "colors",
+      "category": "interface",
+      "default_enabled": true,
+      "minimum_profile": "basic",
+      "experimental": false,
+      "description_key": "feature.colors"
+    },
+    {
+      "id": "FEATURE_EMOJI",
+      "key": "emoji",
+      "category": "interface",
+      "default_enabled": true,
+      "minimum_profile": "basic",
+      "experimental": false,
+      "description_key": "feature.emoji"
+    },
+    {
+      "id": "FEATURE_ACKNOWLEDGEMENT",
+      "key": "acknowledgement_detection",
+      "category": "conversation",
+      "default_enabled": true,
+      "minimum_profile": "basic",
+      "experimental": false,
+      "description_key": "feature.acknowledgement"
+    },
+    {
+      "id": "FEATURE_FOLLOW_UP",
+      "key": "follow_up_detection",
+      "category": "conversation",
+      "default_enabled": true,
+      "minimum_profile": "basic",
+      "experimental": false,
+      "description_key": "feature.follow_up"
+    },
+    {
+      "id": "FEATURE_CONTEXT",
+      "key": "context_memory",
+      "category": "conversation",
+      "default_enabled": true,
+      "minimum_profile": "basic",
+      "experimental": false,
+      "description_key": "feature.context"
+    },
+    {
+      "id": "FEATURE_ENTITY_MEMORY",
+      "key": "entity_memory",
+      "category": "conversation",
+      "default_enabled": true,
+      "minimum_profile": "assisted",
+      "experimental": false,
+      "description_key": "feature.entity_memory"
+    },
+    {
+      "id": "FEATURE_AVOID_REPETITION",
+      "key": "avoid_repetition",
+      "category": "conversation",
+      "default_enabled": true,
+      "minimum_profile": "basic",
+      "experimental": false,
+      "description_key": "feature.avoid_repetition"
+    },
+    {
+      "id": "FEATURE_RULE_INSPECTOR",
+      "key": "rule_inspector",
+      "category": "developer",
+      "default_enabled": false,
+      "minimum_profile": "developer",
+      "experimental": false,
+      "description_key": "feature.rule_inspector"
+    },
+    {
+      "id": "FEATURE_VERBOSE",
+      "key": "verbose",
+      "category": "developer",
+      "default_enabled": false,
+      "minimum_profile": "advanced",
+      "experimental": false,
+      "description_key": "feature.verbose"
+    }
+  ]
+}

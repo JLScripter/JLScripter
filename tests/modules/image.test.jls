@@ -1,0 +1,29 @@
+import [
+    #image como imagem,
+    #file como arquivo
+]
+
+va img = imagem.abrir("tests/build/image-module/original.bmp")
+mostrar(img.largura)
+mostrar(img.altura)
+mostrar(img.formato)
+img.redimensionar(8, 6)
+img.cortar(1, 1, 4, 3)
+img.girar(90)
+img.espelhar()
+mostrar(img.largura)
+mostrar(img.altura)
+img.salvar("tests/build/image-module/nova.png")
+img.salvar("tests/build/image-module/nova.jpg")
+img.salvar("tests/build/image-module/nova.bmp")
+mostrar(arquivo.existe("tests/build/image-module/nova.png"))
+va png = imagem.abrir("tests/build/image-module/nova.png")
+mostrar(png.largura)
+mostrar(png.altura)
+
+va real = imagem.abrir("tests/assets/jlscript-vscode-real.png")
+mostrar(real.formato)
+mostrar(real.largura)
+mostrar(real.altura)
+real.redimensionar(640, 512)
+real.salvar("tests/artifacts/library-audit/imagem-real-transformada.jpg")

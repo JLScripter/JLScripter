@@ -1,0 +1,3 @@
+import #file
+
+file.ler("tests/build/phase1-modules/nao-existe.txt")

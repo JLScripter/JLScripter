@@ -1,0 +1,10 @@
+node_modules/**
+.vscode/**
+*.vsix
+*.jls
+package-lock.json
+tests/**
+dist/**
+*.tmp
+.jls-cache/**
+.pytest_cache/**

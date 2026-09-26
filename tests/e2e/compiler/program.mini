@@ -1,0 +1,13 @@
+make x = 10
+
+func twice(value) {
+    return value * 2
+}
+
+if x > 5 {
+    show(twice(x) + 10)
+} else {
+    show(0)
+}
+
+show(2 + 3 * 4)

@@ -1,0 +1,2 @@
+// chat() apenas guarda a pergunta; não deve abrir a entrada ainda.
+va nome = chat("qual seu nome: ")

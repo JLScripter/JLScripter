@@ -1,0 +1,5 @@
+import #api como http
+
+va app = criarApi(3000)
+mostrar(http)
+mostrar(app)

@@ -1,0 +1,94 @@
+import [
+    #test como teste,
+    #api,
+    #audio,
+    #cli,
+    #compress,
+    #compiler,
+    #compilador,
+    #connector,
+    #crypto,
+    #csv,
+    #database,
+    #email,
+    #env,
+    #file,
+    #image,
+    #json,
+    #log,
+    #math,
+    #mobile,
+    #net,
+    #process,
+    #style,
+    #ui,
+    #system,
+    #thread,
+    #watch,
+    #whatsapp,
+    #xml
+]
+
+teste("todas as bibliotecas oficiais importam", func() {
+    teste.naoNulo(api)
+    teste.naoNulo(audio)
+    teste.naoNulo(cli)
+    teste.naoNulo(compress)
+    teste.naoNulo(compiler)
+    teste.naoNulo(compilador)
+    teste.igual(compiler.featureStatus("variables"), "READY")
+    teste.igual(compilador.featureStatus("arrays"), "PLANNED")
+    teste.naoNulo(connector)
+    teste.naoNulo(crypto)
+    teste.naoNulo(csv)
+    teste.naoNulo(database)
+    teste.naoNulo(email)
+    teste.naoNulo(env)
+    teste.naoNulo(file)
+    teste.naoNulo(image)
+    teste.naoNulo(json)
+    teste.naoNulo(log)
+    teste.naoNulo(math)
+    teste.naoNulo(mobile)
+    teste.naoNulo(net)
+    teste.naoNulo(process)
+    teste.naoNulo(style)
+    teste.naoNulo(ui)
+    teste.naoNulo(system)
+    teste.naoNulo(thread)
+    teste.naoNulo(watch)
+    teste.naoNulo(whatsapp)
+    teste.naoNulo(xml)
+})
+
+teste("json preserva objeto e tipos", func() {
+    va dado = json.parse("{\"nome\":\"Lucas\",\"ativo\":true,\"idade\":19}")
+    teste.igual(dado.nome, "Lucas")
+    teste.verdadeiro(dado.ativo)
+    teste.igual(dado.idade, 19)
+    teste.verdadeiro(json.validar(json.stringify(dado)))
+    teste.falso(json.validar("{quebrado"))
+})
+
+teste("math calcula valores reais", func() {
+    teste.igual(math.raiz(81), 9)
+    teste.igual(math.media([5, 10, 15, 20]), 12.5)
+    teste.igual(math.determinante([[1, 2], [3, 4]]), -2)
+})
+
+teste("system consulta a plataforma", func() {
+    teste.naoNulo(system.os())
+    teste.naoNulo(system.architecture())
+    teste.naoNulo(system.folder.current())
+})
+
+teste("time retorna data local válida", func() {
+    va agora = time.now()
+    teste.maior(agora.year, 2020)
+    teste.maior(agora.month, 0)
+    teste.menor(agora.month, 13)
+})
+
+teste("whatsapp inicia sem sessão fantasma", func() {
+    teste.igual(whatsapp.listar().tamanho(), 0)
+})

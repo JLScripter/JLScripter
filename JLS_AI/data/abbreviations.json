@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "abbreviations": {
+    "vc": "você",
+    "vcs": "vocês",
+    "pq": "por que",
+    "q": "que",
+    "n": "não",
+    "nn": "não",
+    "tbm": "também",
+    "agr": "agora",
+    "blz": "beleza",
+    "vlw": "valeu",
+    "mn": "mano",
+    "cm": "como",
+    "oq": "o que",
+    "ta": "está",
+    "tá": "está",
+    "pra": "para",
+    "jls": "jlscript",
+    "varivel": "variável",
+    "variveis": "variáveis"
+  }
+}

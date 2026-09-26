@@ -1,0 +1,4 @@
+va valor = 10
+se(valor > 5){
+    mostrar("ok")
+}

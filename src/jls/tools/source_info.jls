@@ -1,0 +1,7 @@
+import [#compiler, #file]
+
+va source = file.ler("src/jls/tools/source_info.jls")
+va tokens = compiler.tokenize(source)
+
+mostrar("SELFHOST_SOURCE_INFO")
+mostrar(tokens.tamanho())

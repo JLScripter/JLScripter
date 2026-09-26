@@ -1,0 +1,5 @@
+import #connector
+import #mobile
+
+let connection = #connector.ip("127.0.0.1", 38472, { timeout: 2 seconds })
+let phone = #mobile.connect(connection)

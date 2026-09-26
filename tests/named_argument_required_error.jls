@@ -1,0 +1,5 @@
+func teste(valor, timeout = 5 seg) {
+    retorne timeout
+}
+
+show(teste(timeout = 2 seg))

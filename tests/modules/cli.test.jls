@@ -1,0 +1,13 @@
+import #cli
+
+va app = cli.criar("meuapp")
+app.versao("1.2.3")
+app.arg("nome", { tipo: str, padrao: "Mundo", descricao: "Nome para saudar" })
+app.arg("porta", { tipo: int, padrao: 3000, descricao: "Porta do servidor" })
+app.flag("debug", { descricao: "Ativa debug" })
+app.comando("ola", func(args) {
+    mostrar("Olá " + args.nome)
+    mostrar(args.porta + 1)
+    mostrar(args.debug)
+})
+app.executar()

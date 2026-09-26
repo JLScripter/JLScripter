@@ -1,0 +1,19 @@
+import #email
+
+va cliente = email.smtp({
+    host: "127.0.0.1",
+    porta: 39461,
+    de: "lucasaguiel5@gmail.com",
+    tls: false
+})
+
+mostrar(cliente.enviar({
+    para: "lucasaguiel5@gmail.com",
+    assunto: "Teste JLScript",
+    texto: "Olá pela JLScript",
+    html: "<h1>Olá</h1>",
+    anexos: [
+        "tests/build/email-module/anexo.txt",
+        "tests/assets/jlscript-vscode-real.png"
+    ]
+}))

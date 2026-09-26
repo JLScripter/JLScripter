@@ -1,0 +1,399 @@
+{
+  "schema_version": 1,
+  "sources": [
+    "src/lexer/token.hpp",
+    "src/lexer/keywords.cpp",
+    "src/lexer/operators.cpp",
+    "src/parser/declarations.cpp",
+    "src/parser/statements.cpp",
+    "src/parser/expressions.cpp",
+    "src/parser/primary.cpp",
+    "src/parser/calls.cpp"
+  ],
+  "keywords": [
+    {
+      "lexeme": "let",
+      "token": "LET",
+      "category": "variable"
+    },
+    {
+      "lexeme": "va",
+      "token": "VA",
+      "category": "variable"
+    },
+    {
+      "lexeme": "ins",
+      "token": "INS",
+      "category": "variable"
+    },
+    {
+      "lexeme": "int",
+      "token": "INT",
+      "category": "conversion"
+    },
+    {
+      "lexeme": "float",
+      "token": "FLOAT",
+      "category": "conversion"
+    },
+    {
+      "lexeme": "str",
+      "token": "STR",
+      "category": "conversion"
+    },
+    {
+      "lexeme": "bool",
+      "token": "BOOL",
+      "category": "conversion"
+    },
+    {
+      "lexeme": "true",
+      "token": "TRUE",
+      "category": "literal"
+    },
+    {
+      "lexeme": "false",
+      "token": "FALSE",
+      "category": "literal"
+    },
+    {
+      "lexeme": "null",
+      "token": "NULL_VALUE",
+      "category": "literal"
+    },
+    {
+      "lexeme": "func",
+      "token": "FUNC",
+      "category": "function"
+    },
+    {
+      "lexeme": "retorne",
+      "token": "RETORNE",
+      "category": "function"
+    },
+    {
+      "lexeme": "if",
+      "token": "IF",
+      "category": "condition"
+    },
+    {
+      "lexeme": "se",
+      "token": "IF",
+      "category": "condition"
+    },
+    {
+      "lexeme": "else",
+      "token": "ELSE",
+      "category": "condition"
+    },
+    {
+      "lexeme": "senao",
+      "token": "ELSE",
+      "category": "condition"
+    },
+    {
+      "lexeme": "switch",
+      "token": "SWITCH",
+      "category": "condition"
+    },
+    {
+      "lexeme": "escolha",
+      "token": "SWITCH",
+      "category": "condition"
+    },
+    {
+      "lexeme": "case",
+      "token": "CASE",
+      "category": "condition"
+    },
+    {
+      "lexeme": "caso",
+      "token": "CASE",
+      "category": "condition"
+    },
+    {
+      "lexeme": "default",
+      "token": "DEFAULT",
+      "category": "condition"
+    },
+    {
+      "lexeme": "padrao",
+      "token": "DEFAULT",
+      "category": "condition"
+    },
+    {
+      "lexeme": "while",
+      "token": "WHILE",
+      "category": "loop"
+    },
+    {
+      "lexeme": "enquanto",
+      "token": "WHILE",
+      "category": "loop"
+    },
+    {
+      "lexeme": "for",
+      "token": "FOR",
+      "category": "loop"
+    },
+    {
+      "lexeme": "para",
+      "token": "FOR",
+      "category": "loop"
+    },
+    {
+      "lexeme": "break",
+      "token": "BREAK",
+      "category": "flow"
+    },
+    {
+      "lexeme": "pare",
+      "token": "BREAK",
+      "category": "flow"
+    },
+    {
+      "lexeme": "continue",
+      "token": "CONTINUE",
+      "category": "flow"
+    },
+    {
+      "lexeme": "continuar",
+      "token": "CONTINUE",
+      "category": "flow"
+    },
+    {
+      "lexeme": "import",
+      "token": "IMPORT",
+      "category": "module"
+    },
+    {
+      "lexeme": "como",
+      "token": "AS",
+      "category": "module"
+    },
+    {
+      "lexeme": "mostrar",
+      "token": "MOSTRAR",
+      "category": "builtin"
+    },
+    {
+      "lexeme": "chat",
+      "token": "CHAT",
+      "category": "builtin"
+    }
+  ],
+  "duration_units": [
+    "milissegundo", "milissegundos", "millisecond", "milliseconds", "ms",
+    "segundo", "segundos", "seg", "second", "seconds", "sec",
+    "minuto", "minutos", "minute", "minutes", "min",
+    "hora", "horas", "hour", "hours", "hr", "hrs",
+    "dia", "dias", "day", "days"
+  ],
+  "operators": [
+    {
+      "lexeme": "+",
+      "status": "implemented",
+      "meaning": "soma numerica ou concatenacao se um operando for string"
+    },
+    {
+      "lexeme": "-",
+      "status": "implemented",
+      "meaning": "subtracao ou negacao unaria"
+    },
+    {
+      "lexeme": "*",
+      "status": "implemented",
+      "meaning": "multiplicacao"
+    },
+    {
+      "lexeme": "/",
+      "status": "implemented",
+      "meaning": "divisao"
+    },
+    {
+      "lexeme": "%",
+      "status": "implemented",
+      "meaning": "resto"
+    },
+    {
+      "lexeme": "++",
+      "status": "implemented",
+      "meaning": "incremento pos-fixado de identificador"
+    },
+    {
+      "lexeme": "--",
+      "status": "implemented",
+      "meaning": "decremento pos-fixado de identificador"
+    },
+    {
+      "lexeme": "=",
+      "status": "implemented",
+      "meaning": "atribuicao"
+    },
+    {
+      "lexeme": "==",
+      "status": "implemented",
+      "meaning": "igualdade"
+    },
+    {
+      "lexeme": "!=",
+      "status": "implemented",
+      "meaning": "diferenca"
+    },
+    {
+      "lexeme": ">",
+      "status": "implemented",
+      "meaning": "maior que"
+    },
+    {
+      "lexeme": "<",
+      "status": "implemented",
+      "meaning": "menor que"
+    },
+    {
+      "lexeme": ">=",
+      "status": "implemented",
+      "meaning": "maior ou igual"
+    },
+    {
+      "lexeme": "<=",
+      "status": "implemented",
+      "meaning": "menor ou igual"
+    },
+    {
+      "lexeme": "&&",
+      "status": "implemented",
+      "meaning": "e logico"
+    },
+    {
+      "lexeme": "||",
+      "status": "implemented",
+      "meaning": "ou logico"
+    },
+    {
+      "lexeme": "!",
+      "status": "implemented",
+      "meaning": "negacao logica"
+    },
+    {
+      "lexeme": "+=",
+      "status": "lexer_only",
+      "meaning": "tokenizado, mas nao consumido pelo parser atual"
+    },
+    {
+      "lexeme": "-=",
+      "status": "lexer_only",
+      "meaning": "tokenizado, mas nao consumido pelo parser atual"
+    },
+    {
+      "lexeme": "*=",
+      "status": "lexer_only",
+      "meaning": "tokenizado, mas nao consumido pelo parser atual"
+    },
+    {
+      "lexeme": "/=",
+      "status": "lexer_only",
+      "meaning": "tokenizado, mas nao consumido pelo parser atual"
+    },
+    {
+      "lexeme": "%=",
+      "status": "lexer_only",
+      "meaning": "tokenizado, mas nao consumido pelo parser atual"
+    },
+    {
+      "lexeme": "&",
+      "status": "lexer_only",
+      "meaning": "tokenizado, sem regra de expressao atual"
+    },
+    {
+      "lexeme": "|",
+      "status": "lexer_only",
+      "meaning": "tokenizado, sem regra de expressao atual"
+    },
+    {
+      "lexeme": "^",
+      "status": "lexer_only",
+      "meaning": "tokenizado, sem regra de expressao atual"
+    },
+    {
+      "lexeme": "<<",
+      "status": "lexer_only",
+      "meaning": "tokenizado, sem regra de expressao atual"
+    },
+    {
+      "lexeme": ">>",
+      "status": "lexer_only",
+      "meaning": "tokenizado, sem regra de expressao atual"
+    }
+  ],
+  "constructs": [
+    {
+      "id": "variable",
+      "syntax": "va nome = valor",
+      "aliases": [
+        "let",
+        "ins"
+      ],
+      "notes": "va, let e ins compartilham o mesmo armazenamento mutavel no runtime atual."
+    },
+    {
+      "id": "function",
+      "syntax": "nome(a, b) { retorne a + b }",
+      "aliases": [
+        "func nome(a, b) { ... }",
+        "func(a, b) { ... }"
+      ],
+      "notes": "A forma nomeada curta e a recomendada. `func nome` gera a mesma declaracao nomeada; `func` sem nome cria uma funcao anonima com closure e pode ser armazenada, passada ou retornada."
+    },
+    {
+      "id": "if",
+      "syntax": "se (condicao) { ... } senao { ... }",
+      "aliases": [
+        "if (...) { ... } else { ... }"
+      ],
+      "notes": "nao misture se/else nem if/senao."
+    },
+    {
+      "id": "for",
+      "syntax": "para (va i = 0; i < 10; i++) { ... }",
+      "aliases": [
+        "for"
+      ],
+      "notes": "forma classica com inicializador, condicao e incremento."
+    },
+    {
+      "id": "while",
+      "syntax": "enquanto (condicao) { ... }",
+      "aliases": [
+        "while"
+      ],
+      "notes": "a condicao e reavaliada no topo."
+    },
+    {
+      "id": "switch",
+      "syntax": "escolha (valor) { caso 1 { ... } padrao { ... } }",
+      "aliases": [
+        "switch",
+        "case",
+        "default"
+      ],
+      "notes": "cada caso usa bloco entre chaves, sem dois-pontos."
+    },
+    {
+      "id": "import",
+      "syntax": "import #math como calc",
+      "aliases": [
+        "import [#math como calc, #json]"
+      ],
+      "notes": "Módulos oficiais exigem #; aliases são declarados na própria importação com 'como'."
+    },
+    {
+      "id": "object",
+      "syntax": "config { porta: 3000 }",
+      "aliases": [
+        "{ chave: valor }"
+      ],
+      "notes": "objetos nomeados e literais sao implementados."
+    }
+  ]
+}

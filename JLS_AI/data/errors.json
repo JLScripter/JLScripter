@@ -1,0 +1,215 @@
+{
+  "schema_version": 1,
+  "sources": [
+    "src/errors/jerror.cpp",
+    "src/ai/jlai_locator.cpp"
+  ],
+  "errors": [
+    {
+      "code": "JL001",
+      "title": "Variável não encontrada",
+      "topic": "variavel",
+      "explanation": "Uma variável foi usada antes de ser declarada no escopo acessível.",
+      "suggestion": "Declare com va/let/ins ou confira a grafia e o escopo.",
+      "source": "src/errors/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
+    },
+    {
+      "code": "JL002",
+      "title": "Biblioteca inexistente",
+      "topic": "biblioteca",
+      "explanation": "O resolvedor não encontrou um módulo oficial ou biblioteca externa.",
+      "suggestion": "Confira o nome; módulos oficiais implementados usam import #nome.",
+      "source": "src/errors/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
+    },
+    {
+      "code": "JL003",
+      "title": "Erro de sintaxe",
+      "topic": "erro_sintaxe",
+      "explanation": "O parser recebeu uma estrutura diferente da gramática implementada.",
+      "suggestion": "Revise parênteses, chaves, aspas e separadores perto da linha informada.",
+      "source": "src/errors/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
+    },
+    {
+      "code": "JL004",
+      "title": "Erro de tipo ou duração",
+      "topic": "tempo",
+      "explanation": "Uma operação recebeu um valor incompatível, incluindo duração negativa, texto ou unidade de tempo desconhecida.",
+      "suggestion": "Use uma quantidade não negativa e uma unidade válida, como 500 ms ou 2 segundos.",
+      "source": "src/errors/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
+    },
+    {
+      "code": "JL005",
+      "title": "Arquivo não encontrado",
+      "topic": "arquivo",
+      "explanation": "O caminho informado não existe ou não pôde ser aberto.",
+      "suggestion": "Confira caminho, extensão .jls e diretório atual.",
+      "source": "src/errors/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
+    },
+    {
+      "code": "JL006",
+      "title": "API não encontrada",
+      "topic": "api",
+      "explanation": "Código reservado para falhas de API não localizada.",
+      "suggestion": "Envie a mensagem completa; o classificador atual não atribui automaticamente esse código.",
+      "source": "src/errors/jerror.cpp",
+      "origin": "jerror",
+      "status": "reserved"
+    },
+    {
+      "code": "JL007",
+      "title": "Erro HTTP",
+      "topic": "api",
+      "explanation": "Código reservado para falhas HTTP.",
+      "suggestion": "Inclua URL, método e mensagem retornada; o classificador atual não o atribui automaticamente.",
+      "source": "src/errors/jerror.cpp",
+      "origin": "jerror",
+      "status": "reserved"
+    },
+    {
+      "code": "JL008",
+      "title": "Import inválido",
+      "topic": "import",
+      "explanation": "Código reservado para importações inválidas.",
+      "suggestion": "Confira se o módulo oficial usa # e se está na lista do ModuleResolver.",
+      "source": "src/errors/jerror.cpp",
+      "origin": "jerror",
+      "status": "reserved"
+    },
+    {
+      "code": "JL009",
+      "title": "Função inexistente",
+      "topic": "funcao",
+      "explanation": "A função, o método ou o membro chamado não foi encontrado no contexto atual.",
+      "suggestion": "Confira a grafia, o import e se a função foi declarada antes da chamada.",
+      "source": "src/errors/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
+    },
+    {
+      "code": "JL010",
+      "title": "Erro interno da linguagem",
+      "topic": "erro_runtime",
+      "explanation": "Fallback do sistema de erros quando nenhuma categoria mais específica é reconhecida.",
+      "suggestion": "Guarde a mensagem completa e o menor trecho que reproduz a falha.",
+      "source": "src/errors/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
+    },
+    {
+      "code": "JL011",
+      "title": "Python não encontrado",
+      "topic": "jls_ai",
+      "explanation": "O localizador da JLS AI não encontrou python, python3 ou py no PATH.",
+      "suggestion": "Instale/configure Python e reabra o terminal.",
+      "source": "src/ai/jlai_locator.cpp",
+      "origin": "locator",
+      "status": "classified"
+    },
+    {
+      "code": "JL012",
+      "title": "JLS AI não encontrada",
+      "topic": "jls_ai",
+      "explanation": "O arquivo JLS_AI/main.py não foi localizado no projeto ou instalação.",
+      "suggestion": "Confirme a instalação ou defina JLS_AI_PATH para o main.py correto.",
+      "source": "src/ai/jlai_locator.cpp",
+      "origin": "locator",
+      "status": "classified"
+    },
+    {
+      "code": "JL601",
+      "title": "Porta indisponível",
+      "topic": "servidor",
+      "explanation": "A porta HTTP é inválida, já está em uso ou não pôde ser vinculada.",
+      "suggestion": "Encerre o processo conflitante ou use outra porta, por exemplo criarApi(3001).",
+      "source": "src/errors/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
+    },
+    {
+      "code": "JL013",
+      "title": "Argumentos inválidos",
+      "topic": "argumentos_nomeados",
+      "explanation": "A chamada usa argumento inexistente, duplicado, fora de ordem ou omite um parâmetro obrigatório.",
+      "suggestion": "Confira os nomes declarados pela função e mantenha argumentos posicionais antes dos nomeados.",
+      "source": "src/errors/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
+    },
+    {
+      "code": "JL701",
+      "title": "Conexão com dispositivo",
+      "topic": "conector_mobile",
+      "explanation": "A conexão USB, IP, Bluetooth ou Android falhou, está indisponível, não foi autorizada ou não suporta a operação solicitada.",
+      "suggestion": "Confira transporte, identificador, pareamento/autorização, Android Platform Tools e disponibilidade do dispositivo.",
+      "source": "src/errors/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
+    },
+    {
+      "code": "JL801",
+      "title": "Propriedade de estilo inválida",
+      "topic": "style",
+      "explanation": "A propriedade não faz parte do esquema oficial de #style; o diagnóstico pode sugerir o nome correto.",
+      "suggestion": "Confira a grafia da propriedade e os aliases em português e inglês de #style.",
+      "source": "src/errors/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
+    },
+    {
+      "code": "JL802",
+      "title": "Valor de estilo inválido",
+      "topic": "style",
+      "explanation": "O valor informado não atende ao tipo, intervalo ou unidade exigidos pela propriedade de #style.",
+      "suggestion": "Siga o valor esperado indicado na mensagem, como opacidade entre 0 e 1.",
+      "source": "src/errors/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
+    },
+    {
+      "code": "JL803", "title": "Unidade de estilo inválida", "topic": "ui",
+      "explanation": "A medida usa uma unidade fora do conjunto visual tipado da JLScript.",
+      "suggestion": "Use px, %, vh, vw, rem ou em.",
+      "source": "src/errors/jerror.cpp", "origin": "jerror", "status": "classified"
+    },
+    {
+      "code": "JL901", "title": "Elemento visual inválido", "topic": "ui",
+      "explanation": "A árvore #ui contém um elemento desconhecido ou um valor incompatível.",
+      "suggestion": "Use div { text = \"...\" button = \"...\" }.",
+      "source": "src/errors/jerror.cpp", "origin": "jerror", "status": "classified"
+    },
+    {
+      "code": "JL902", "title": "Estilo visual inválido", "topic": "ui",
+      "explanation": "A janela nativa V1 não consegue aplicar o estilo informado.",
+      "suggestion": "Use as propriedades e unidades suportadas pelo renderer Win32 V1.",
+      "source": "src/errors/jerror.cpp", "origin": "jerror", "status": "classified"
+    },
+    {
+      "code": "JL903", "title": "Janela inválida", "topic": "ui",
+      "explanation": "A janela não foi configurada antes de abrir ou recebeu argumentos incorretos.",
+      "suggestion": "Crie com ui.janela(), defina ui() e chame abrir().",
+      "source": "src/errors/jerror.cpp", "origin": "jerror", "status": "classified"
+    },
+    {
+      "code": "JL904", "title": "Falha na janela nativa", "topic": "ui",
+      "explanation": "O backend gráfico não conseguiu criar ou operar a janela.",
+      "suggestion": "Execute em uma sessão Windows com desktop disponível.",
+      "source": "src/errors/jerror.cpp", "origin": "jerror", "status": "classified"
+    },
+    {
+      "code": "JL905", "title": "Atributo visual inválido", "topic": "ui",
+      "explanation": "O atributo não existe, possui tipo incorreto ou não pode ser usado nesse elemento.",
+      "suggestion": "Confira os atributos globais e os atributos específicos de formulário.",
+      "source": "src/errors/jerror.cpp", "origin": "jerror", "status": "classified"
+    }
+  ]
+}

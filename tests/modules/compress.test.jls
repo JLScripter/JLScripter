@@ -1,0 +1,21 @@
+import [
+    #file como arquivo,
+    #compress como zip
+]
+
+va raiz = "tests/build/compress-module"
+arquivo.pasta.criar(raiz + "/origem/sub")
+arquivo.escrever(raiz + "/origem/a.txt", "arquivo-a")
+arquivo.escrever(raiz + "/origem/sub/b.txt", "arquivo-b")
+
+zip.criar(raiz + "/origem", raiz + "/projeto.zip")
+va itens = zip.listar(raiz + "/projeto.zip")
+mostrar(itens.tamanho())
+zip.extrair(raiz + "/projeto.zip", raiz + "/extraido")
+mostrar(arquivo.ler(raiz + "/extraido/a.txt"))
+mostrar(arquivo.ler(raiz + "/extraido/sub/b.txt"))
+
+va gzip = zip.gzip(raiz + "/origem/a.txt")
+mostrar(arquivo.existe(gzip))
+va restaurado = zip.gunzip(gzip, raiz + "/restaurado.txt")
+mostrar(arquivo.ler(restaurado))

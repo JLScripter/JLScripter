@@ -1,0 +1,59 @@
+import [
+    #file como arquivo,
+    #env,
+    #log,
+    #csv
+]
+
+va raiz = "tests/build/phase1-modules"
+arquivo.pasta.criar(raiz)
+
+va texto = raiz + "/dados.txt"
+arquivo.escrever(texto, "Olá JLScript")
+arquivo.adicionar(texto, "\nNova linha")
+mostrar(arquivo.ler(texto))
+mostrar(arquivo.tamanho(texto) > 0)
+
+va info = arquivo.info(texto)
+mostrar(info.nome)
+mostrar(info.extensao)
+mostrar(info.existe)
+
+arquivo.copiar(texto, raiz + "/copia.txt")
+arquivo.mover(raiz + "/copia.txt", raiz + "/movido.txt")
+mostrar(arquivo.existe(raiz + "/movido.txt"))
+
+arquivo.pasta.criar(raiz + "/origem")
+arquivo.escrever(raiz + "/origem/item.txt", "item")
+arquivo.pasta.copiar(raiz + "/origem", raiz + "/destino")
+arquivo.pasta.mover(raiz + "/destino", raiz + "/renomeada")
+mostrar(arquivo.pasta.existe(raiz + "/renomeada"))
+mostrar(arquivo.pasta.listar(raiz))
+
+arquivo.escrever(raiz + "/teste.env", "# segredo de teste\nJLS_TEST_KEY=123\nJLS_TEST_NAME=\"Lucas\"")
+mostrar(env.carregar(raiz + "/teste.env"))
+mostrar(env.get("JLS_TEST_KEY"))
+mostrar(env.tem("JLS_TEST_NAME"))
+env.set("JLS_TEST_MODE", "dev")
+mostrar(env.get("JLS_TEST_MODE"))
+env.remover("JLS_TEST_MODE")
+mostrar(env.tem("JLS_TEST_MODE"))
+
+log.arquivo(raiz + "/app.log")
+log.nivel("info")
+mostrar(log.debug("não deve aparecer"))
+log.info("Servidor iniciado", { id: 10, nome: "Lucas" })
+log.formato("json")
+log.aviso("Memória alta")
+mostrar(arquivo.tamanho(raiz + "/app.log") > 0)
+
+va usuarios = [
+    { nome: "Lucas, Silva", idade: 20, nota: "disse \"oi\"" },
+    { nome: "João", idade: 25, nota: "linha 1\nlinha 2" }
+]
+csv.escrever(raiz + "/usuarios.csv", usuarios, { separador: ";" })
+va lidos = csv.ler(raiz + "/usuarios.csv", { separador: ";" })
+mostrar(lidos.tamanho())
+mostrar(lidos[1].nome)
+mostrar(lidos[1].nota)
+mostrar(lidos[2].nome)

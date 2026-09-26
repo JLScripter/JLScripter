@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste API JLScript</title>
+</head>
+
+<body>
+
+    <h1>Teste API JLScript</h1>
+
+    <button id="testar">
+        Testar API
+    </button>
+
+    <pre id="saida">
+Aguardando...
+    </pre>
+
+    <script>
+        const botao =
+            document.getElementById("testar");
+
+        const saida =
+            document.getElementById("saida");
+
+
+        botao.addEventListener(
+            "click",
+
+            async () => {
+
+                saida.textContent =
+                    "Carregando...";
+
+
+                try {
+
+                    const resposta =
+                        await fetch(
+                            "http://localhost:3000/status"
+                        );
+
+
+                    if (!resposta.ok) {
+
+                        throw new Error(
+                            "HTTP " + resposta.status
+                        );
+
+                    }
+
+
+                    const dados =
+                        await resposta.json();
+
+
+                    saida.textContent =
+                        JSON.stringify(
+                            dados,
+                            null,
+                            2
+                        );
+
+                }
+                catch (erro) {
+
+                    saida.textContent =
+                        "Erro: " + erro.message;
+
+                }
+
+            }
+        );
+    </script>
+
+</body>
+
+</html>

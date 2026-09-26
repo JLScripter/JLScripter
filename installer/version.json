@@ -1,0 +1,28 @@
+{
+  "name": "JLScript",
+  "product": "JLScript",
+  "version": "2.3.0",
+  "build": 145,
+  "channel": "stable",
+  "releaseDate": "2026-08-07",
+  "releaseTag": "v2.3.0",
+  "publisher": "JLScript",
+  "repository": "eohlczinn/JLScript",
+  "website": "https://github.com/eohlczinn/JLScript",
+  "documentation": "https://github.com/eohlczinn/JLScript/tree/main/docs",
+  "updateManifest": "https://raw.githubusercontent.com/eohlczinn/JLScript/main/installer/release-assets.json",
+  "windows": {
+    "architecture": "x64",
+    "assetPrefix": "JLScript",
+    "minVersion": "10"
+  },
+  "platforms": {
+    "windows-x64": { "asset": "JLScript", "runtime": "cpp", "minWindows": "10" },
+    "windows-arm64": { "asset": "JLScript-Setup-win-arm64", "runtime": "cpp", "minWindows": "10", "status": "planned" },
+    "linux-x64": { "asset": "jls-linux-x64", "runtime": "cpp", "format": "tar.gz" },
+    "linux-arm64": { "asset": "jls-linux-arm64", "runtime": "cpp", "format": "tar.gz", "status": "planned" },
+    "macos-x64": { "asset": "jls-macos-x64", "runtime": "cpp", "format": "tar.gz" },
+    "macos-arm64": { "asset": "jls-macos-arm64", "runtime": "cpp", "format": "tar.gz" },
+    "termux-arm64": { "asset": "jls-termux-arm64", "runtime": "cpp", "format": "tar.gz", "status": "planned" }
+  }
+}

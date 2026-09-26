@@ -1,0 +1,31 @@
+import [
+    #xml,
+    #file como arquivo
+]
+
+va dados = xml.parse("
+<usuario> 
+<nome>
+Lucas &amp; Joicy
+</nome>
+<idade>
+20
+</idade>
+<papel>
+admin
+</papel>
+<papel>
+editor
+</papel>
+</usuario>")
+mostrar(dados.usuario.nome)
+mostrar(dados.usuario.idade)
+mostrar(dados.usuario.papel.tamanho())
+mostrar(dados.usuario.papel[2])
+
+va texto = xml.criar({ usuario: { nome: "Lucas", idade: 20 } })
+mostrar(texto)
+xml.salvar("tests/build/xml-module/usuario.xml", dados)
+va recarregado = xml.ler("tests/build/xml-module/usuario.xml")
+mostrar(recarregado.usuario.nome)
+mostrar(arquivo.existe("tests/build/xml-module/usuario.xml"))

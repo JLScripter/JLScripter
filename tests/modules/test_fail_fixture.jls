@@ -1,0 +1,5 @@
+import #test como teste
+
+teste("falha mostra esperado e recebido", func() {
+    teste.igual(5, 4)
+})

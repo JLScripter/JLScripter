@@ -1,0 +1,18 @@
+func teste(valor, limite = 100) {
+    retorne limite
+}
+
+func conexao(ip, porta, timeout = 5 seg) {
+    retorne timeout
+}
+
+let limite = 7
+let timeout = 5 seg
+
+show(teste(10))
+show(teste(valor = 10))
+show(teste(10, limite = 200))
+show(teste(valor = 10, limite = 300))
+show(limite)
+show(conexao("192.168.1.2", 38472, timeout = 2 seg))
+show(timeout)

@@ -1,0 +1,6 @@
+﻿name = "Pacote UI"
+entry = "app.jls"
+version = "1.0.0"
+device = "desktop"
+target = "windows"
+orientation = "landscape"

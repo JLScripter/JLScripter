@@ -1,0 +1,3 @@
+func dobro(valor) {
+    retorne valor * 2
+}

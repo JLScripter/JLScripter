@@ -1,0 +1,14 @@
+import #process como processo
+
+va resultado = processo.executar("echo saida-processo & echo erro-processo 1>&2 & exit /b 7")
+mostrar(resultado.saida)
+mostrar(resultado.erro)
+mostrar(resultado.codigo)
+
+va app = processo.iniciar("cmd.exe", ["/D", "/S", "/C", "ping -n 2 127.0.0.1 >nul"])
+mostrar(app.pid > 0)
+mostrar(processo.existe(app.pid))
+mostrar(app.ativo())
+mostrar(app.esperar())
+mostrar(app.ativo())
+mostrar(processo.listar().tamanho() > 0)

@@ -1,0 +1,17 @@
+import #crypto
+
+mostrar(crypto.sha256("JLScript"))
+mostrar(crypto.sha512("JLScript"))
+mostrar(crypto.base64.codificar("JLScript"))
+mostrar(crypto.base64.decodificar("SkxTY3JpcHQ="))
+mostrar(crypto.hmac.sha256("mensagem", "segredo"))
+
+va id1 = crypto.uuid()
+va id2 = crypto.uuid()
+mostrar(id1 != id2)
+mostrar(crypto.random(32) != crypto.random(32))
+
+va chave = crypto.aes.chave()
+va cifrado = crypto.aes.criptografar("mensagem secreta", chave)
+mostrar(cifrado != "mensagem secreta")
+mostrar(crypto.aes.descriptografar(cifrado, chave))

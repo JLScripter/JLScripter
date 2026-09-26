@@ -1,0 +1,11 @@
+import #compiler
+
+va lang = compiler.create({
+    name: "NaoSuportada",
+    extension: ".nope",
+    typing: "dynamic",
+    execution: "bytecode",
+    features: ["arrays"]
+})
+
+lang.build()

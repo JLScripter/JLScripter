@@ -1,0 +1,9 @@
+func interna() {
+    mostrar(valor_inexistente)
+}
+
+func externa() {
+    interna()
+}
+
+externa()

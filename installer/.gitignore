@@ -1,0 +1,16 @@
+logs/*.log
+cache/*
+!cache/.gitkeep
+checksums/*
+!checksums/.gitkeep
+output/*
+!output/.gitkeep
+packages/*
+!packages/.gitkeep
+runtime/*
+!runtime/.gitkeep
+assets/*
+!assets/.gitkeep
+manifest/manifest.json
+manifest/platforms.json
+generated-version.iss

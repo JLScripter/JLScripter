@@ -1,0 +1,12 @@
+import #api;
+
+va app = criarApi(3000);
+
+app.get("/usuario", func(req, res) {
+    res.json({
+        nome: "Lucas",
+        idade: 19
+    });
+});
+
+app.iniciar();

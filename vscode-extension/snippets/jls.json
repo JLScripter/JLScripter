@@ -1,0 +1,651 @@
+{
+    "// ===============================": {},
+    "// VARIÁVEIS": {},
+
+    "Variável": {
+        "prefix": "va",
+        "body": [
+            "va ${1:nome} = ${2:valor};"
+        ],
+        "description": "Declara uma variável mutável."
+    },
+
+    "Variável Local": {
+        "prefix": "let",
+        "body": [
+            "let ${1:nome} = ${2:valor};"
+        ],
+        "description": "Declara uma variável local."
+    },
+
+    "Constante": {
+        "prefix": "ins",
+        "body": [
+            "ins ${1:NOME} = ${2:valor};"
+        ],
+        "description": "Declara uma constante."
+    },
+
+    "// ===============================": {},
+    "// ENTRADA E SAÍDA": {},
+
+    "Mostrar": {
+        "prefix": "mostrar",
+        "body": [
+            "mostrar(${1:valor});"
+        ],
+        "description": "Exibe um valor no console."
+    },
+
+    "Ler": {
+        "prefix": "ler",
+        "body": [
+            "va ${1:valor} = ler();"
+        ],
+        "description": "Lê um valor informado pelo usuário."
+    },
+
+    "Esperar duração": {
+        "prefix": "esperar",
+        "body": [
+            "esperar(${1:1} ${2|ms,segundo,segundos,minuto,minutos,hora,horas,dia,dias|});"
+        ],
+        "description": "Pausa a execução usando uma duração nativa."
+    },
+
+    "Executar depois": {
+        "prefix": "tempo.depois",
+        "body": [
+            "tempo.depois(${1:100} ${2:ms}, func() {",
+            "\t$0",
+            "});"
+        ],
+        "description": "Executa uma callback uma vez após a duração."
+    },
+
+    "Executar a cada intervalo": {
+        "prefix": "tempo.cada",
+        "body": [
+            "va ${1:timer} = tempo.cada(${2:1} ${3:segundo}, func() {",
+            "\t$0",
+            "});"
+        ],
+        "description": "Cria um timer repetitivo cancelável."
+    },
+
+    "// ===============================": {},
+    "// FUNÇÕES": {},
+
+    "Função": {
+        "prefix": "funcao",
+        "body": [
+            "${1:nome}(${2:parametros}) {",
+            "\t$0",
+            "}"
+        ],
+        "description": "Declara uma função nomeada na forma padrão da JLScript."
+    },
+
+    "Função explícita": {
+        "prefix": "func",
+        "body": [
+            "func ${1:nome}(${2:parametros}) {",
+            "\t$0",
+            "}"
+        ],
+        "description": "Declara explicitamente uma função nomeada com func."
+    },
+
+    "Função anônima": {
+        "prefix": "callback",
+        "body": [
+            "func(${1:parametros}) {",
+            "\t$0",
+            "}"
+        ],
+        "description": "Cria uma função anônima para callbacks ou valores."
+    },
+
+    "Função com Retorno": {
+        "prefix": "funcret",
+        "body": [
+            "${1:nome}(${2:parametros}) {",
+            "\tretorne ${3:valor};",
+            "}"
+        ],
+        "description": "Declara uma função nomeada que retorna um valor."
+    },
+
+    "Retornar": {
+        "prefix": "retorne",
+        "body": [
+            "retorne ${1:valor};"
+        ],
+        "description": "Retorna um valor da função."
+    },
+
+    "// ===============================": {},
+    "// CONDIÇÕES": {},
+
+    "Se": {
+        "prefix": "if",
+        "body": [
+            "if (${1:condicao}) {",
+            "\t$0",
+            "}"
+        ],
+        "description": "Estrutura condicional."
+    },
+
+    "Se / Senão": {
+        "prefix": "ifelse",
+        "body": [
+            "if (${1:condicao}) {",
+            "\t${2}",
+            "} else {",
+            "\t$0",
+            "}"
+        ],
+        "description": "Estrutura condicional completa."
+    },
+
+    "Se / Senão Se / Senão": {
+        "prefix": "ifel",
+        "body": [
+            "if (${1:condicao}) {",
+            "\t${2}",
+            "} else if (${3:condicao}) {",
+            "\t${4}",
+            "} else {",
+            "\t$0",
+            "}"
+        ],
+        "description": "Estrutura condicional com múltiplos testes."
+    },
+
+    "Senão Se": {
+        "prefix": "elseif",
+        "body": [
+            "else if (${1:condicao}) {",
+            "\t$0",
+            "}"
+        ],
+        "description": "Bloco else if."
+    },
+
+    "Switch": {
+        "prefix": "switch",
+        "body": [
+            "switch (${1:valor}) {",
+            "\tcaso ${2:1}:",
+            "\t\t$0",
+            "\t\tquebra;",
+            "",
+            "\tpadrao:",
+            "\t\tquebra;",
+            "}"
+        ],
+        "description": "Estrutura switch."
+    },
+
+    "// ===============================": {},
+    "// LAÇOS": {},
+
+    "Para": {
+        "prefix": "for",
+        "body": [
+            "for (va ${1:i}=0; ${1:i}<${2:10}; ${1:i}++) {",
+            "\t$0",
+            "}"
+        ],
+        "description": "Laço for."
+    },
+
+    "Para Cada": {
+        "prefix": "foreach",
+        "body": [
+            "for (va ${1:item} in ${2:lista}) {",
+            "\t$0",
+            "}"
+        ],
+        "description": "Laço foreach."
+    },
+
+    "Enquanto": {
+        "prefix": "while",
+        "body": [
+            "while (${1:condicao}) {",
+            "\t$0",
+            "}"
+        ],
+        "description": "Laço while."
+    },
+
+    "Faça Enquanto": {
+        "prefix": "dowhile",
+        "body": [
+            "do {",
+            "\t$0",
+            "} while (${1:condicao});"
+        ],
+        "description": "Laço do while."
+    },
+
+    "Repita": {
+        "prefix": "repita",
+        "body": [
+            "repita ${1:10} vezes {",
+            "\t$0",
+            "}"
+        ],
+        "description": "Executa um bloco várias vezes."
+    },
+
+    "Interromper": {
+        "prefix": "break",
+        "body": [
+            "quebra;"
+        ],
+        "description": "Interrompe o laço."
+    },
+
+    "Continuar": {
+        "prefix": "continue",
+        "body": [
+            "continue;"
+        ],
+        "description": "Pula para a próxima iteração."
+    },
+
+    "// ===============================": {},
+    "// TIPOS": {},
+
+    "Array": {
+        "prefix": "array",
+        "body": [
+            "va ${1:nome} = [${2}];"
+        ],
+        "description": "Declara um array."
+    },
+
+    "Objeto": {
+        "prefix": "obj",
+        "body": [
+            "va ${1:nome} = {",
+            "\t${2:chave}: ${3:valor}",
+            "};"
+        ],
+        "description": "Declara um objeto."
+    },
+
+    "Classe": {
+        "prefix": "classe",
+        "body": [
+            "classe ${1:Nome} {",
+            "\tfunc construtor(${2:parametros}) {",
+            "\t\t$0",
+            "\t}",
+            "}"
+        ],
+        "description": "Declara uma classe."
+    },
+
+    "// ===============================": {},
+    "// EXCEÇÕES": {},
+
+    "Tentar / Capturar": {
+        "prefix": "try",
+        "body": [
+            "tentar {",
+            "\t${1}",
+            "} capturar (${2:erro}) {",
+            "\t$0",
+            "}"
+        ],
+        "description": "Tratamento de exceções."
+    },
+
+    "// ===============================": {},
+    "// COMENTÁRIOS": {},
+
+    "Comentário": {
+        "prefix": "//",
+        "body": [
+            "// ${1:comentário}"
+        ],
+        "description": "Comentário de linha."
+    },
+
+    "Comentário em Bloco": {
+        "prefix": "/*",
+        "body": [
+            "/*",
+            " * ${1:comentário}",
+            " */"
+        ],
+        "description": "Comentário em bloco."
+    },
+
+    "// ===============================": {},
+    "// PROGRAMA": {},
+
+    "Programa": {
+        "prefix": "main",
+        "body": [
+            "func inicio() {",
+            "\t$0",
+            "}",
+            "",
+            "inicio();"
+        ],
+        "description": "Estrutura principal do programa."
+    },
+
+    "API JLScript": {
+        "prefix": "api",
+        "body": [
+            "import #api;",
+            "",
+            "va ${1:app} = criarApi(${2:3000});",
+            "",
+            "${1:app}.get(\"${3:/}\", func(req, res) {",
+            "\tres.enviar(\"${4:Servidor JLScript Online}\");",
+            "});",
+            "",
+            "${1:app}.iniciar();"
+        ],
+        "description": "Cria um servidor HTTP com o módulo oficial #api."
+    },
+
+    "Importar módulo com alias": {
+        "prefix": "importcomo",
+        "body": [
+            "import #${1:math} como ${2:calc}",
+            "$0"
+        ],
+        "description": "Importa um módulo oficial com alias local."
+    },
+
+    "API oficial cliente": {
+        "prefix": "apicliente",
+        "body": [
+            "import #api",
+            "va ${1:base} = \"${2:https://api.exemplo.com}\"",
+            "va ${3:resposta} = api.obter(${1:base} + \"/${4:recurso}\")",
+            "mostrar(${3:resposta})",
+            "$0"
+        ],
+        "description": "Cria um cliente HTTP usando valores normais da linguagem."
+    },
+
+    "Importar módulo": {
+        "prefix": "import",
+        "body": [
+            "import #${1:math}"
+        ],
+        "description": "Importa um módulo oficial."
+    },
+
+    "Pacote oficial": {
+        "prefix": "pacote",
+        "body": [
+            "import[",
+            "    #${1:math} como ${2:calc}",
+            "]",
+            "",
+            "va ${3:valor} = ${2:calc}.raiz(81)",
+            "mostrar(${3:valor})",
+            "${0}"
+        ],
+        "description": "Arquivo principal de pacote; metadados ficam no jls.json."
+    },
+
+    "Rota GET": {
+        "prefix": "get",
+        "body": [
+            "${1:app}.get(\"${2:/}\", func(req, res) {",
+            "\t${0:res.enviar(\"Olá\");}",
+            "});"
+        ],
+        "description": "Cria uma rota GET."
+    },
+
+    "GET nativo": {
+        "prefix": "apiget",
+        "body": [
+            "va ${1:resposta} = api(\"${2:https://api.exemplo.com}\");",
+            "$0"
+        ],
+        "description": "Faz uma requisição GET nativa."
+    },
+
+    "Bloco async": {
+        "prefix": "async",
+        "body": [
+            "async {",
+            "\t$0",
+            "}"
+        ],
+        "description": "Cria um bloco assíncrono dentro de uma função."
+    },
+
+    "Função promess": {
+        "prefix": "promess",
+        "body": [
+            "promess ${1:nome}(${2:parametros}) {",
+            "\t$0",
+            "}"
+        ],
+        "description": "Declara uma função que retorna uma promessa."
+    },
+
+    "POST API": {
+        "prefix": "apipost",
+        "body": [
+            "async {",
+            "\tva ${1:resposta} = api.post(\"${2:https://api.exemplo.com}\", {",
+            "\t\t${3:campo}: ${4:valor}",
+            "\t});",
+            "\t$0",
+            "}"
+        ],
+        "description": "Faz uma requisição POST em um bloco async."
+    },
+
+    "Await": {
+        "prefix": "await",
+        "body": [
+            "va ${1:resultado} = await ${2:promessa}();",
+            "$0"
+        ],
+        "description": "Aguarda o resultado de uma promessa."
+    },
+
+    "Conectar Android por USB": {
+        "prefix": "conector.usb",
+        "body": [
+            "import #connector;",
+            "import #mobile;",
+            "",
+            "va ${1:conexao} = connector.usb(${2});",
+            "va ${3:celular} = mobile.conectar(${1:conexao});",
+            "mostrar(${3:celular}.estatisticas());"
+        ],
+        "description": "Conecta a um Android autorizado pelo ADB via USB."
+    },
+
+    "Conectar Android por ADB": {
+        "prefix": "connector.adb",
+        "body": [
+            "import #connector;",
+            "import #mobile;",
+            "",
+            "let ${1:connection} = connector.adb(\"${2:192.168.1.25}\", ${3:37641}, timeout = ${4:5} seconds);",
+            "show(${1:connection}.state());",
+            "let ${5:phone} = mobile.connect(${1:connection});",
+            "show(${5:phone}.stats());"
+        ],
+        "description": "Conecta a um Android real pela porta dinâmica da Depuração sem fio."
+    },
+
+    "Parear Android por IP": {
+        "prefix": "connector.adbPair",
+        "body": [
+            "import #connector;",
+            "import #mobile;",
+            "",
+            "show(connector.adbPair(\"${1:192.168.1.2}\", ${2:37123}, \"${3:123456}\", { timeout: ${4:10} seconds }));",
+            "let ${5:connection} = connector.adb(\"${1:192.168.1.2}\", ${6:39857}, timeout = ${4:10} seconds);",
+            "show(${5:connection}.state());",
+            "show(${5:connection}.error());"
+        ],
+        "description": "Pareia e conecta ao Android moderno usando as portas exibidas em Depuração sem fio."
+    },
+
+    "Conexão TCP genérica": {
+        "prefix": "connector.ip",
+        "body": [
+            "import #connector;",
+            "",
+            "let ${1:connection} = connector.ip(\"${2:127.0.0.1}\", ${3:8080}, timeout = ${4:2} seconds);",
+            "show(${1:connection}.state());"
+        ],
+        "description": "Abre um socket TCP real; não presume que o destino seja Android."
+    },
+
+    "Listar dispositivos ADB": {
+        "prefix": "connector.adbDevices",
+        "body": [
+            "import #connector;",
+            "show(connector.adbDevices());"
+        ],
+        "description": "Lista dispositivos reais retornados por adb devices -l."
+    },
+
+    "Listar dispositivos": {
+        "prefix": "connector.listar",
+        "body": [
+            "import #connector;",
+            "mostrar(connector.${1|usb,bluetooth|}.listar());"
+        ],
+        "description": "Lista dispositivos reais disponíveis para um transporte."
+    },
+
+    "Require": {
+        "prefix": "require",
+        "body": [
+            "require(\"${1:./arquivo.jls}\");",
+            "$0"
+        ],
+        "description": "Carrega um arquivo JLScript local."
+    },
+
+    "SQLite oficial": {
+        "prefix": "jls-sqlite",
+        "body": [
+            "import #database como db",
+            "va ${1:banco} = db.sqlite(\"${2:app.db}\")",
+            "${1:banco}.executar(\"${3:CREATE TABLE itens (id INTEGER PRIMARY KEY, nome TEXT)}\")",
+            "$0"
+        ],
+        "description": "Abre e usa um banco SQLite real com #database."
+    },
+
+    "Teste oficial": {
+        "prefix": "jls-test",
+        "body": [
+            "import #test como teste",
+            "",
+            "teste(\"${1:comportamento esperado}\", func() {",
+            "\tteste.igual(${2:resultado}, ${3:esperado})",
+            "})"
+        ],
+        "description": "Cria um caso executável por jls test."
+    },
+
+    "Aplicativo CLI": {
+        "prefix": "jls-cli",
+        "body": [
+            "import #cli",
+            "va app = cli.criar(\"${1:meuapp}\")",
+            "app.versao(\"${2:1.0.0}\")",
+            "app.comando(\"${3:ola}\", func(args) {",
+            "\tmostrar(\"Olá \" + args.${4:nome})",
+            "})",
+            "app.arg(\"${4:nome}\", { tipo: str, padrao: \"Mundo\", descricao: \"Nome\" })",
+            "app.executar()"
+        ],
+        "description": "Cria programa de terminal com ajuda e versão automáticas."
+    },
+
+    "Manipular imagem": {
+        "prefix": "jls-image",
+        "body": [
+            "import #image como imagem",
+            "va img = imagem.abrir(\"${1:foto.png}\")",
+            "img.redimensionar(${2:500}, ${3:500})",
+            "img.salvar(\"${4:nova.png}\")"
+        ],
+        "description": "Abre, redimensiona e salva PNG/JPEG/BMP real."
+    },
+
+    "Janela UI nativa": {
+        "prefix": "jls-ui",
+        "body": [
+            "import [#ui, #style]",
+            "",
+            "va ${1:app} = ui.janela()",
+            "${1:app}.nome(\"${2:Meu App}\")",
+            "${1:app}.dispositivo(\"mobile\", sistema=\"windows\", largura=390, altura=844)",
+            "${1:app}.titulo(\"${3:Login}\")",
+            "${1:app}.ui({",
+            "\tmain(class=\"app\") {",
+            "\t\th1(\"${4:Bem-vindo}\")",
+            "\t\tp(\"Entre na sua conta\")",
+            "\t\tinput(type=\"email\", placeholder=\"Email\", required)",
+            "\t\tbtn(class=\"entrar\") { text = \"${5:Entrar}\" }",
+            "\t}",
+            "})",
+            "${1:app}.style({ background(\"${6:#101010}\"), color(\"#ffffff\"), width: ${7:800px}, height: ${8:600px} })",
+            "style.class(\"entrar\", { width: 100%, height: 48px, background(\"#ff0000\") })",
+            "${1:app}.abrir()",
+            "$0"
+        ],
+        "description": "Cria uma UI declarativa nativa com device metadata, unidades tipadas e estilo por classe."
+    },
+
+    "Language Development Kit": {
+        "prefix": "jls-compiler-language",
+        "body": [
+            "import #compiler",
+            "",
+            "va ${1:lang} = compiler.create({",
+            "\tname: \"${2:Mini}\",",
+            "\textension: \".${3:mini}\",",
+            "\ttyping: \"dynamic\",",
+            "\texecution: \"bytecode\",",
+            "\tfeatures: [\"variables\", \"expressions\", \"conditions\", \"functions\"]",
+            "})",
+            "${1:lang}.build()",
+            "$0"
+        ],
+        "description": "Constrói uma linguagem mínima real com lexer, parser, AST, bytecode e VM."
+    },
+
+    "Estilo estruturado": {
+        "prefix": "jls-style",
+        "body": [
+            "import #style",
+            "",
+            "va ${1:estilo} = style({",
+            "\tlargura: ${2:320},",
+            "\tfundo: \"${3:#18181b}\",",
+            "\tpadding: [${4:8}, ${5:16}],",
+            "\traio: \"${6:8px}\",",
+            "\thover: { escala: ${7:1.02} }",
+            "})",
+            "$0"
+        ],
+        "description": "Cria um estilo nativo, validado e independente de CSS com #style."
+    }
+}

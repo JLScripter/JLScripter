@@ -1,0 +1,246 @@
+{
+    "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+
+    "name": "JLScript",
+    "scopeName": "source.jls",
+
+    "patterns": [
+        { "include": "#strings" },
+        { "include": "#comments" },
+        { "include": "#imports" },
+        { "include": "#nativeModules" },
+        { "include": "#asyncApi" },
+        { "include": "#numbers" },
+        { "include": "#keywords" },
+        { "include": "#constants" },
+        { "include": "#functions" },
+        { "include": "#variables" },
+        { "include": "#operators" },
+        { "include": "#punctuation" }
+    ],
+
+    "repository": {
+
+        "imports": {
+            "patterns": [
+                {
+                    "match": "\\b(import|como)\\b",
+                    "name": "keyword.control.import.jls"
+                },
+                {
+                    "match": "(?<=#)[A-Za-z_][A-Za-z0-9_]*",
+                    "name": "entity.name.namespace.jls"
+                }
+            ]
+        },
+
+        "asyncApi": {
+            "patterns": [
+                {
+                    "match": "\\b(promess|async|await)\\b",
+                    "name": "keyword.control.async.jls"
+                },
+                {
+                    "match": "\\b(then|catch|finally)\\b",
+                    "name": "support.function.promise.jls"
+                },
+                {
+                    "match": "\\bapi(?=\\s*\\()|(?<=\\.)\\b(post|put|patch|delete)\\b",
+                    "name": "support.function.api.jls"
+                }
+            ]
+        },
+
+        "keywords": {
+            "patterns": [
+                {
+                    "match": "\\b(va|let|ins|if|else|se|senao|func|retorne|returne|for|para|while|enquanto|switch|escolha|caso|padrao|break|pare|continue|continuar|import|como)\\b",
+                    "name": "keyword.control.jls"
+                }
+            ]
+        },
+
+        "constants": {
+            "patterns": [
+                {
+                    "match": "\\b(true|false)\\b",
+                    "name": "constant.language.boolean.jls"
+                },
+                {
+                    "match": "\\bnull\\b",
+                    "name": "constant.language.null.jls"
+                }
+            ]
+        },
+
+        "nativeModules": {
+            "patterns": [
+                {
+                    "match": "\\b(tempo|time|api|math|json|system|watch|whatsapp|connector|mobile)\\b",
+                    "name": "support.module.jls"
+                },
+                {
+                    "match": "\\b(milissegundo|milissegundos|millisecond|milliseconds|ms|segundo|segundos|seg|second|seconds|sec|minuto|minutos|minute|minutes|min|hora|horas|hour|hours|hr|hrs|dia|dias|day|days)\\b",
+                    "name": "constant.other.duration.jls"
+                },
+                {
+                    "match": "#[A-Za-z_][A-Za-z0-9_]*",
+                    "name": "support.module.jls"
+                }
+            ]
+        },
+
+        "numbers": {
+            "patterns": [
+                {
+                    "match": "\\b0[xX][0-9A-Fa-f]+\\b",
+                    "name": "constant.numeric.hex.jls"
+                },
+                {
+                    "match": "\\b0[bB][01]+\\b",
+                    "name": "constant.numeric.binary.jls"
+                },
+                {
+                    "match": "\\b\\d+(\\.\\d+)?\\b",
+                    "name": "constant.numeric.jls"
+                }
+            ]
+        },
+
+        "strings": {
+            "patterns": [
+                {
+                    "begin": "\"",
+                    "end": "\"",
+                    "name": "string.quoted.double.jls",
+                    "patterns": [
+                        {
+                            "match": "\\\\.",
+                            "name": "constant.character.escape.jls"
+                        }
+                    ]
+                },
+                {
+                    "begin": "'",
+                    "end": "'",
+                    "name": "string.quoted.single.jls",
+                    "patterns": [
+                        {
+                            "match": "\\\\.",
+                            "name": "constant.character.escape.jls"
+                        }
+                    ]
+                },
+                {
+                    "begin": "`",
+                    "end": "`",
+                    "name": "string.template.jls",
+                    "patterns": [
+                        {
+                            "match": "\\\\.",
+                            "name": "constant.character.escape.jls"
+                        }
+                    ]
+                }
+            ]
+        },
+
+        "comments": {
+            "patterns": [
+                {
+                    "match": "//.*$",
+                    "name": "comment.line.double-slash.jls"
+                },
+                {
+                    "begin": "/\\*",
+                    "end": "\\*/",
+                    "name": "comment.block.jls"
+                }
+            ]
+        },
+
+        "functions": {
+            "patterns": [
+                {
+                    "match": "\\b(mostrar|show|ler|senha|confirmar|escolher|mostrarErro|mostrarAviso|mostrarSucesso|limpar|titulo|esperar|wait|pausar|carregando|progresso|int|float|bool|str)\\b(?=\\s*\\()",
+                    "name": "support.function.builtin.jls"
+                },
+                {
+                    "match": "\\b[a-zA-Z_][A-Za-z0-9_]*(?=\\s*\\()",
+                    "name": "entity.name.function.jls"
+                }
+            ]
+        },
+
+        "variables": {
+            "patterns": [
+                {
+                    "match": "\\b(va|let|ins)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+                    "captures": {
+                        "1": { "name": "storage.type.jls" },
+                        "2": { "name": "variable.other.readwrite.jls" }
+                    }
+                },
+                {
+                    "match": "(?<=\\.)[A-Za-z_][A-Za-z0-9_]*(?=\\s*(?:\\(|[.]))",
+                    "name": "variable.other.property.jls"
+                },
+                {
+                    "match": "\\b[A-Za-z_][A-Za-z0-9_]*(?=\\s*:)",
+                    "name": "variable.other.property.jls"
+                },
+                {
+                    "match": "\\$[a-zA-Z_][A-Za-z0-9_]*",
+                    "name": "variable.other.jls"
+                },
+                {
+                    "match": "@[a-zA-Z_][A-Za-z0-9_]*",
+                    "name": "storage.modifier.annotation.jls"
+                }
+            ]
+        },
+
+        "operators": {
+            "patterns": [
+                {
+                    "match": "\\+\\+|--|\\+=|-=|\\*=|/=|%=|==|!=|<=|>=|&&|\\|\\||=>|=|<|>|\\+|-|\\*|/|%|!",
+                    "name": "keyword.operator.jls"
+                }
+            ]
+        },
+
+        "punctuation": {
+            "patterns": [
+                {
+                    "match": "\\{",
+                    "name": "punctuation.section.block.begin.jls"
+                },
+                {
+                    "match": "\\}",
+                    "name": "punctuation.section.block.end.jls"
+                },
+                {
+                    "match": "\\(",
+                    "name": "punctuation.section.parens.begin.jls"
+                },
+                {
+                    "match": "\\)",
+                    "name": "punctuation.section.parens.end.jls"
+                },
+                {
+                    "match": "\\[",
+                    "name": "punctuation.section.brackets.begin.jls"
+                },
+                {
+                    "match": "\\]",
+                    "name": "punctuation.section.brackets.end.jls"
+                },
+                {
+                    "match": ";|,|\\.",
+                    "name": "punctuation.separator.jls"
+                }
+            ]
+        }
+
+    }
+}

@@ -1,0 +1,107 @@
+name: Publicar Release JLScript
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-x64
+            os: windows-latest
+            platform: windows-x64
+          - name: linux-x64
+            os: ubuntu-latest
+            platform: linux-x64
+          - name: macos-intel
+            os: macos-13
+            platform: macos-x64
+          - name: macos-arm64
+            os: macos-14
+            platform: macos-arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configurar CMake
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Compilar CLI
+        run: cmake --build build --config Release
+      - name: Testes (sem hardware Android externo)
+        run: ctest --test-dir build -C Release --output-on-failure -E "connector_adb_(devices|refused)_real"
+      - name: Verificar ausencia de segredos versionados
+        shell: pwsh
+        run: ./scripts/Test-RepositorySecrets.ps1
+      - name: Instalar Inno Setup
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: choco install innosetup --yes --no-progress
+      - name: Gerar instalador Windows e metadados
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $iscc = Get-ChildItem 'C:\Program Files*\Inno Setup*\ISCC.exe' -Recurse | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $iscc) { throw 'ISCC.exe nao encontrado.' }
+          if (-not $env:JLS_SIGNING_PFX_BASE64 -or -not $env:JLS_SIGNING_PFX_PASSWORD) { throw 'Secrets de assinatura ausentes; release sem assinatura e bloqueada.' }
+          $pfx = Join-Path $env:RUNNER_TEMP 'jls-signing.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:JLS_SIGNING_PFX_BASE64))
+          $password = ConvertTo-SecureString $env:JLS_SIGNING_PFX_PASSWORD -AsPlainText -Force
+          $certificate = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $password
+          try {
+            ./installer/scripts/Build-WindowsInstaller.ps1 -IsccPath $iscc -CertificateThumbprint $certificate.Thumbprint -RequireSignature
+            ./scripts/Build-Portable.ps1
+            ./scripts/Generate-Sbom.ps1
+            ./installer/scripts/Sync-ReleaseMetadata.ps1 -RequireWindowsInstaller
+            ./scripts/Verify-Release.ps1 -RequireSignature
+            New-Item -ItemType Directory -Path dist -Force | Out-Null
+            Copy-Item installer/output/* dist/
+          } finally {
+            Remove-Item "Cert:\CurrentUser\My\$($certificate.Thumbprint)" -Force -ErrorAction SilentlyContinue
+            Remove-Item $pfx -Force -ErrorAction SilentlyContinue
+          }
+        env:
+          JLS_SIGNING_PFX_BASE64: ${{ secrets.JLS_SIGNING_PFX_BASE64 }}
+          JLS_SIGNING_PFX_PASSWORD: ${{ secrets.JLS_SIGNING_PFX_PASSWORD }}
+      - name: Empacotar runtime Unix
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/runtime
+          cp build/jls dist/runtime/jls
+          cp -R JLS_AI dist/runtime/JLS_AI
+          tar -czf "dist/jls-${{ matrix.platform }}.tar.gz" -C dist/runtime jls JLS_AI
+          rm -rf dist/runtime
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Gerar manifesto e checksums verificaveis
+        shell: pwsh
+        run: |
+          ./installer/scripts/Sync-ReleaseMetadata.ps1 -AssetDirectory dist
+          Copy-Item installer/release-assets.json dist/release-assets.json
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: dist/*

@@ -1,0 +1,25 @@
+import #thread
+
+va tarefa = thread.criar(func() {
+    esperar(80 ms)
+    retorne "isolada-ok"
+})
+mostrar(tarefa.ativa)
+tarefa.iniciar()
+mostrar(tarefa.ativa)
+mostrar(tarefa.esperar())
+mostrar(tarefa.finalizada)
+
+va t1 = thread.criar(func() {
+    esperar(1000 ms)
+    retorne "t1"
+})
+va t2 = thread.criar(func() {
+    esperar(1000 ms)
+    retorne "t2"
+})
+va resultados = thread.executar([t1, t2])
+mostrar(resultados[1])
+mostrar(resultados[2])
+mostrar(t1.finalizada)
+mostrar(t2.finalizada)

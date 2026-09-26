@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "typing_effect": true,
+  "typing_speed": "normal",
+  "typing_delays_ms": {"fast": 1, "normal": 4, "slow": 10},
+  "spinner": true,
+  "colors": true,
+  "emoji": true,
+  "max_recent_examples": 50,
+  "max_recent_responses": 12,
+  "max_recent_openings": 8
+}

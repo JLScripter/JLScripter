@@ -1,0 +1,13 @@
+import #compiler
+
+va lang = compiler.create({
+    name: "Mini",
+    extension: ".mini",
+    syntax: "brace",
+    typing: "dynamic",
+    execution: "bytecode",
+    features: ["variables", "expressions", "conditions", "functions"]
+})
+
+mostrar(lang.featureStatus("variables"))
+mostrar(lang.build())

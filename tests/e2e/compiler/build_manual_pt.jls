@@ -1,0 +1,10 @@
+import #compilador
+
+va linguagem = compilador.linguagem("ManualPT")
+linguagem.extensao(".mpt")
+linguagem.versao("1.0.0")
+linguagem.recurso("variables", { keywords: ["crie"] })
+linguagem.recurso("expressions")
+
+mostrar(linguagem.estadoRecurso("variables"))
+mostrar(linguagem.construir())

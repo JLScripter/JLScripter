@@ -1,0 +1,11 @@
+import #api
+
+va app = criarApi(39200)
+
+app.get("/status", func(req, res) {
+    res.json({
+        status: "online"
+    })
+})
+
+app.iniciar()

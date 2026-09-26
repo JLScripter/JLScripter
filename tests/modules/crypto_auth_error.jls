@@ -1,0 +1,6 @@
+import #crypto
+
+va chave1 = crypto.aes.chave()
+va chave2 = crypto.aes.chave()
+va cifrado = crypto.aes.criptografar("segredo", chave1)
+crypto.aes.descriptografar(cifrado, chave2)
