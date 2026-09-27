@@ -68,3 +68,6 @@ vcpkg_installed/
 Testing/
 .cache/
 .jls-cache/
+
+# JLScript executable
+!/jls.exe
