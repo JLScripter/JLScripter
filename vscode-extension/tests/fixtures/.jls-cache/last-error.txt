@@ -1,0 +1,9 @@
+codigo=JL003
+mensagem=String nao finalizada no fim da entrada.
+explicacao=A estrutura do código não corresponde à sintaxe esperada pela JLScript.
+sugestao=Verifique parênteses, chaves, aspas e separadores próximos ao marcador.
+arquivo=D:\JLScripter\vscode-extension\tests\fixtures\error.jls
+linha=0
+coluna=0
+--- fonte ---
+mostrar('oi);

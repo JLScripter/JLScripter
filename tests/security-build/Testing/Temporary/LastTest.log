@@ -1,0 +1,51 @@
+Start testing: Sep 13 13:05 Hora oficial do Brasil
+----------------------------------------------------------
+48/50 Testing: security_parser_limits
+48/50 Test: security_parser_limits
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/security/run_parser_limits.ps1" "-Jls" "D:/JLScripter/tests/security-build/jls.exe"
+Directory: D:/JLScripter/tests/security-build
+"security_parser_limits" start time: Sep 13 13:05 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+[ok] limites de tamanho e profundidade do parser
+<end of output>
+Test time =   1.14 sec
+----------------------------------------------------------
+Test Passed.
+"security_parser_limits" end time: Sep 13 13:05 Hora oficial do Brasil
+"security_parser_limits" time elapsed: 00:00:01
+----------------------------------------------------------
+
+49/50 Testing: security_bytecode_validation
+49/50 Test: security_bytecode_validation
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/security/run_bytecode_validation.ps1" "-Jls" "D:/JLScripter/tests/security-build/jls.exe"
+Directory: D:/JLScripter/tests/security-build
+"security_bytecode_validation" start time: Sep 13 13:05 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+[ok] bytecode valido, adulterado e truncado
+<end of output>
+Test time =   0.85 sec
+----------------------------------------------------------
+Test Passed.
+"security_bytecode_validation" end time: Sep 13 13:05 Hora oficial do Brasil
+"security_bytecode_validation" time elapsed: 00:00:00
+----------------------------------------------------------
+
+50/50 Testing: security_update_manifest
+50/50 Test: security_update_manifest
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/security/run_update_manifest_validation.ps1" "-Jls" "D:/JLScripter/tests/security-build/jls.exe"
+Directory: D:/JLScripter/tests/security-build
+"security_update_manifest" start time: Sep 13 13:05 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+[ok] updater rejeitou HTTP/hash invalido/manifesto incompleto
+<end of output>
+Test time =   0.68 sec
+----------------------------------------------------------
+Test Passed.
+"security_update_manifest" end time: Sep 13 13:05 Hora oficial do Brasil
+"security_update_manifest" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Sep 13 13:05 Hora oficial do Brasil

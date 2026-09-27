@@ -1,0 +1,23 @@
+﻿[0/2] Re-checking globbed directories...
+[1/23] Building CXX object CMakeFiles/jls.dir/src/std/mobile/mobile_device.cpp.obj
+[2/23] Building CXX object CMakeFiles/jls.dir/src/std/mobile/mobile_module.cpp.obj
+[3/23] Building CXX object CMakeFiles/jls.dir/src/std/email/smtp_client.cpp.obj
+[4/23] Building CXX object CMakeFiles/jls.dir/src/std/connector/tcp_connection.cpp.obj
+[5/23] Building CXX object CMakeFiles/jls.dir/src/std/mobile/android_device.cpp.obj
+[6/23] Building CXX object CMakeFiles/jls.dir/src/std/connector/connector_module.cpp.obj
+[7/23] Building CXX object CMakeFiles/jls.dir/src/std/net/net_module.cpp.obj
+[8/23] Building CXX object CMakeFiles/jls.dir/src/std/process/process_handle.cpp.obj
+[9/23] Building CXX object CMakeFiles/jls.dir/src/std/net/net_transport.cpp.obj
+[10/23] Building CXX object CMakeFiles/jls.dir/src/std/style/style_object.cpp.obj
+[11/23] Building CXX object CMakeFiles/jls.dir/src/std/style/style_module.cpp.obj
+[12/23] Building CXX object CMakeFiles/jls.dir/src/std/process/process_module.cpp.obj
+[13/23] Building CXX object CMakeFiles/jls.dir/src/std/thread/thread_module.cpp.obj
+[14/23] Building CXX object CMakeFiles/jls.dir/src/std/thread/thread_task.cpp.obj
+[15/23] Building CXX object CMakeFiles/jls.dir/src/std/test/test_module.cpp.obj
+[16/23] Building CXX object CMakeFiles/jls.dir/src/std/time/time_module.cpp.obj
+[17/23] Building CXX object CMakeFiles/jls.dir/src/std/time/time_runtime.cpp.obj
+[18/23] Building CXX object CMakeFiles/jls.dir/src/std/image/image_object.cpp.obj
+[19/23] Building CXX object CMakeFiles/jls.dir/src/update/update_notifier.cpp.obj
+[20/23] Building CXX object CMakeFiles/jls.dir/src/std/style/style_schema.cpp.obj
+[21/23] Building CXX object CMakeFiles/jls.dir/src/update/updater.cpp.obj
+[22/23] Linking CXX executable jls.exe

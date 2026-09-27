@@ -1,0 +1,3 @@
+build/
+.jls-cache/
+*.exe

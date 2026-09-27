@@ -1,0 +1,1518 @@
+Start testing: Sep 18 19:26 Hora oficial do Brasil
+----------------------------------------------------------
+3/55 Testing: connector_tcp_refused
+3/55 Test: connector_tcp_refused
+Command: "D:/JLScripter/tests/style-build/jls.exe" "run" "D:/JLScripter/tests/connector_tcp_refused_test.jls"
+Directory: D:/JLScripter/tests/style-build
+"connector_tcp_refused" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+timeout
+tcp
+127.0.0.1
+9
+Connection timed out after 300 ms
+<end of output>
+Test time =   0.97 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[tcp]
+"connector_tcp_refused" end time: Sep 18 19:26 Hora oficial do Brasil
+"connector_tcp_refused" time elapsed: 00:00:00
+----------------------------------------------------------
+
+1/55 Testing: connector_tcp_loopback_real
+1/55 Test: connector_tcp_loopback_real
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_tcp_integration.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/internal_connector_tcp_loopback_test.jls" "-Port" "38471" "-Expected" "connected[\s\S]*tcp[\s\S]*127\.0\.0\.1[\s\S]*38471[\s\S]*true[\s\S]*disconnected"
+Directory: D:/JLScripter/tests/style-build
+"connector_tcp_loopback_real" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+connected
+tcp
+127.0.0.1
+38471
+true
+disconnected
+<end of output>
+Test time =   1.18 sec
+----------------------------------------------------------
+Test Passed.
+"connector_tcp_loopback_real" end time: Sep 18 19:26 Hora oficial do Brasil
+"connector_tcp_loopback_real" time elapsed: 00:00:01
+----------------------------------------------------------
+
+2/55 Testing: mobile_rejects_generic_tcp
+2/55 Test: mobile_rejects_generic_tcp
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_tcp_integration.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/internal_mobile_tcp_incompatible_error.jls" "-Port" "38472" "-Expected" "TCP gen[\s\S]*identifica um celular"
+Directory: D:/JLScripter/tests/style-build
+"mobile_rejects_generic_tcp" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+jls.exe : 
+No D:\JLScripter\tests\run_tcp_integration.ps1:12 caractere:16
++     $output = (& $Jls run $Fixture 2>&1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+✗ JL701 — Não foi possível conectar ao dispositivo
+Motivo: #mobile exige uma conexão Android criada por connector.adb() ou connector.usb(); uma conexão TCP genérica não 
+identifica um celular.
+Dica: verifique o IP/porta, ative a depuração USB ou sem fio e aceite a autorização no Android.
+<end of output>
+Test time =   1.31 sec
+----------------------------------------------------------
+Test Passed.
+"mobile_rejects_generic_tcp" end time: Sep 18 19:26 Hora oficial do Brasil
+"mobile_rejects_generic_tcp" time elapsed: 00:00:01
+----------------------------------------------------------
+
+6/55 Testing: connector_adb_missing
+6/55 Test: connector_adb_missing
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/connector_adb_missing_error.jls" "-AdbPath" "D:/JLScripter/tests/adb-does-not-exist.exe" "-Expected" "ADB não encontrado"
+Directory: D:/JLScripter/tests/style-build
+"connector_adb_missing" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+jls.exe : 
+No D:\JLScripter\tests\run_expected_failure.ps1:11 caractere:16
++     $output = (& $Jls run $Fixture 2>&1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+✗ JL701 — Não foi possível conectar ao dispositivo
+Motivo: ADB não encontrado. Instale o Android Platform Tools ou configure JLS_ADB_PATH.
+Dica: verifique o IP/porta, ative a depuração USB ou sem fio e aceite a autorização no Android.
+<end of output>
+Test time =   0.83 sec
+----------------------------------------------------------
+Test Passed.
+"connector_adb_missing" end time: Sep 18 19:26 Hora oficial do Brasil
+"connector_adb_missing" time elapsed: 00:00:00
+----------------------------------------------------------
+
+7/55 Testing: connector_adb_validation
+7/55 Test: connector_adb_validation
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/connector_adb_validation_error.jls" "-Expected" "IPv4 inválido"
+Directory: D:/JLScripter/tests/style-build
+"connector_adb_validation" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+jls.exe : 
+No D:\JLScripter\tests\run_expected_failure.ps1:11 caractere:16
++     $output = (& $Jls run $Fixture 2>&1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+✗ JL701 — Não foi possível conectar ao dispositivo
+Motivo: Endereço IPv4 inválido: 999.1.1.1.
+Dica: verifique o IP/porta, ative a depuração USB ou sem fio e aceite a autorização no Android.
+<end of output>
+Test time =   1.00 sec
+----------------------------------------------------------
+Test Passed.
+"connector_adb_validation" end time: Sep 18 19:26 Hora oficial do Brasil
+"connector_adb_validation" time elapsed: 00:00:01
+----------------------------------------------------------
+
+8/55 Testing: connector_adb_pair_validation
+8/55 Test: connector_adb_pair_validation
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/connector_adb_pair_validation_error.jls" "-Expected" "6 dígitos"
+Directory: D:/JLScripter/tests/style-build
+"connector_adb_pair_validation" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+jls.exe : 
+No D:\JLScripter\tests\run_expected_failure.ps1:11 caractere:16
++     $output = (& $Jls run $Fixture 2>&1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+✗ JL701 — Não foi possível conectar ao dispositivo
+Motivo: O código de pareamento ADB deve conter exatamente 6 dígitos.
+Dica: verifique o IP/porta, ative a depuração USB ou sem fio e aceite a autorização no Android.
+<end of output>
+Test time =   0.97 sec
+----------------------------------------------------------
+Test Passed.
+"connector_adb_pair_validation" end time: Sep 18 19:26 Hora oficial do Brasil
+"connector_adb_pair_validation" time elapsed: 00:00:00
+----------------------------------------------------------
+
+10/55 Testing: named_arguments_runtime
+10/55 Test: named_arguments_runtime
+Command: "D:/JLScripter/tests/style-build/jls.exe" "run" "D:/JLScripter/tests/named_arguments_test.jls"
+Directory: D:/JLScripter/tests/style-build
+"named_arguments_runtime" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+100
+100
+200
+300
+7
+2000 ms
+5000 ms
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[2000 ms]
+"named_arguments_runtime" end time: Sep 18 19:26 Hora oficial do Brasil
+"named_arguments_runtime" time elapsed: 00:00:00
+----------------------------------------------------------
+
+5/55 Testing: connector_adb_refused_real
+5/55 Test: connector_adb_refused_real
+Command: "D:/JLScripter/tests/style-build/jls.exe" "run" "D:/JLScripter/tests/connector_adb_refused_test.jls"
+Directory: D:/JLScripter/tests/style-build
+"connector_adb_refused_real" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+timeout
+adb
+127.0.0.1
+9
+Processo externo excedeu o timeout de 500 ms.
+timeout
+<end of output>
+Test time =   2.21 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[timeout|error]
+"connector_adb_refused_real" end time: Sep 18 19:26 Hora oficial do Brasil
+"connector_adb_refused_real" time elapsed: 00:00:02
+----------------------------------------------------------
+
+11/55 Testing: connector_named_timeout_real
+11/55 Test: connector_named_timeout_real
+Command: "D:/JLScripter/tests/style-build/jls.exe" "run" "D:/JLScripter/tests/connector_named_timeout_test.jls"
+Directory: D:/JLScripter/tests/style-build
+"connector_named_timeout_real" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+adb
+timeout
+Processo externo excedeu o timeout de 200 ms.
+<end of output>
+Test time =   0.35 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[adb]
+"connector_named_timeout_real" end time: Sep 18 19:26 Hora oficial do Brasil
+"connector_named_timeout_real" time elapsed: 00:00:00
+----------------------------------------------------------
+
+12/55 Testing: connector_all_named_real
+12/55 Test: connector_all_named_real
+Command: "D:/JLScripter/tests/style-build/jls.exe" "run" "D:/JLScripter/tests/connector_named_all_test.jls"
+Directory: D:/JLScripter/tests/style-build
+"connector_all_named_real" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+adb
+127.0.0.1
+9
+timeout
+<end of output>
+Test time =   0.35 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[127.0.0.1]
+"connector_all_named_real" end time: Sep 18 19:26 Hora oficial do Brasil
+"connector_all_named_real" time elapsed: 00:00:00
+----------------------------------------------------------
+
+13/55 Testing: named_argument_duplicate
+13/55 Test: named_argument_duplicate
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/named_argument_duplicate_error.jls" "-Expected" "ArgumentError"
+Directory: D:/JLScripter/tests/style-build
+"named_argument_duplicate" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+jls.exe : 
+No D:\JLScripter\tests\run_expected_failure.ps1:11 caractere:16
++     $output = (& $Jls run $Fixture 2>&1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                   JL013 - Argumentos inválidos                    |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:\JLScripter\tests\named_argument_duplicate_error.jls    |
+     |                                                                    |
+     | Mensagem: ArgumentError: o argumento 'timeout' foi informado mais  |
+     | de uma vez.                                                        |
+     | Explicacao: Os argumentos da chamada não correspondem aos         |
+     | parâmetros declarados pela função.                              |
+     | Sugestao: Confira nomes, ordem, duplicidade e parâmetros          |
+     | obrigatórios da chamada.                                          |
+     | Documentacao: https://jlscript.dev/errors/JL013                    |
+     +--------------------------------------------------------------------+
+
+Dica: use 'jls ai error' para explicar este erro.
+<end of output>
+Test time =   0.90 sec
+----------------------------------------------------------
+Test Passed.
+"named_argument_duplicate" end time: Sep 18 19:26 Hora oficial do Brasil
+"named_argument_duplicate" time elapsed: 00:00:00
+----------------------------------------------------------
+
+14/55 Testing: named_argument_after_named
+14/55 Test: named_argument_after_named
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/named_argument_after_named_error.jls" "-Expected" "ArgumentError"
+Directory: D:/JLScripter/tests/style-build
+"named_argument_after_named" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+jls.exe : 
+No D:\JLScripter\tests\run_expected_failure.ps1:11 caractere:16
++     $output = (& $Jls run $Fixture 2>&1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                   JL013 - Argumentos inválidos                    |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:\JLScripter\tests\named_argument_after_named_error.jls  |
+     |                                                                    |
+     | Mensagem: ArgumentError: argumentos posicionais não podem         |
+     | aparecer depois de argumentos nomeados.                            |
+     | Explicacao: Os argumentos da chamada não correspondem aos         |
+     | parâmetros declarados pela função.                              |
+     | Sugestao: Confira nomes, ordem, duplicidade e parâmetros          |
+     | obrigatórios da chamada.                                          |
+     | Documentacao: https://jlscript.dev/errors/JL013                    |
+     +--------------------------------------------------------------------+
+
+Dica: use 'jls ai error' para explicar este erro.
+<end of output>
+Test time =   0.87 sec
+----------------------------------------------------------
+Test Passed.
+"named_argument_after_named" end time: Sep 18 19:26 Hora oficial do Brasil
+"named_argument_after_named" time elapsed: 00:00:00
+----------------------------------------------------------
+
+15/55 Testing: named_argument_unknown
+15/55 Test: named_argument_unknown
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/named_argument_unknown_error.jls" "-Expected" "ArgumentError"
+Directory: D:/JLScripter/tests/style-build
+"named_argument_unknown" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+jls.exe : 
+No D:\JLScripter\tests\run_expected_failure.ps1:11 caractere:16
++     $output = (& $Jls run $Fixture 2>&1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                   JL013 - Argumentos inválidos                    |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:\JLScripter\tests\named_argument_unknown_error.jls      |
+     |                                                                    |
+     | Mensagem: ArgumentError: o argumento 'desconhecido' não existe em |
+     | 'teste'.                                                           |
+     |   em teste()                                                       |
+     | Explicacao: Os argumentos da chamada não correspondem aos         |
+     | parâmetros declarados pela função.                              |
+     | Sugestao: Confira nomes, ordem, duplicidade e parâmetros          |
+     | obrigatórios da chamada.                                          |
+     | Documentacao: https://jlscript.dev/errors/JL013                    |
+     +--------------------------------------------------------------------+
+
+Dica: use 'jls ai error' para explicar este erro.
+<end of output>
+Test time =   0.94 sec
+----------------------------------------------------------
+Test Passed.
+"named_argument_unknown" end time: Sep 18 19:26 Hora oficial do Brasil
+"named_argument_unknown" time elapsed: 00:00:00
+----------------------------------------------------------
+
+16/55 Testing: named_argument_twice
+16/55 Test: named_argument_twice
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/named_argument_twice_error.jls" "-Expected" "ArgumentError"
+Directory: D:/JLScripter/tests/style-build
+"named_argument_twice" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+jls.exe : 
+No D:\JLScripter\tests\run_expected_failure.ps1:11 caractere:16
++     $output = (& $Jls run $Fixture 2>&1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                   JL013 - Argumentos inválidos                    |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:\JLScripter\tests\named_argument_twice_error.jls        |
+     |                                                                    |
+     | Mensagem: ArgumentError: o argumento 'timeout' foi informado como  |
+     | posicional e também por nome.                                     |
+     |   em teste()                                                       |
+     | Explicacao: Os argumentos da chamada não correspondem aos         |
+     | parâmetros declarados pela função.                              |
+     | Sugestao: Confira nomes, ordem, duplicidade e parâmetros          |
+     | obrigatórios da chamada.                                          |
+     | Documentacao: https://jlscript.dev/errors/JL013                    |
+     +--------------------------------------------------------------------+
+
+Dica: use 'jls ai error' para explicar este erro.
+<end of output>
+Test time =   0.92 sec
+----------------------------------------------------------
+Test Passed.
+"named_argument_twice" end time: Sep 18 19:26 Hora oficial do Brasil
+"named_argument_twice" time elapsed: 00:00:00
+----------------------------------------------------------
+
+18/55 Testing: language_cleanup_runtime
+18/55 Test: language_cleanup_runtime
+Command: "D:/JLScripter/tests/style-build/jls.exe" "run" "D:/JLScripter/tests/language_cleanup_test.jls"
+Directory: D:/JLScripter/tests/style-build
+"language_cleanup_runtime" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+1
+https://example.com
+30
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[https://example.com]
+"language_cleanup_runtime" end time: Sep 18 19:26 Hora oficial do Brasil
+"language_cleanup_runtime" time elapsed: 00:00:00
+----------------------------------------------------------
+
+19/55 Testing: import_alias_runtime
+19/55 Test: import_alias_runtime
+Command: "D:/JLScripter/tests/style-build/jls.exe" "run" "D:/JLScripter/tests/import_alias_test.jls"
+Directory: D:/JLScripter/tests/style-build
+"import_alias_runtime" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+9
+{"ok":true}
+[Module]
+<end of output>
+Test time =   0.06 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[9]
+"import_alias_runtime" end time: Sep 18 19:26 Hora oficial do Brasil
+"import_alias_runtime" time elapsed: 00:00:00
+----------------------------------------------------------
+
+9/55 Testing: connector_bluetooth_discovery
+9/55 Test: connector_bluetooth_discovery
+Command: "D:/JLScripter/tests/style-build/jls.exe" "run" "D:/JLScripter/tests/connector_bluetooth_list_test.jls"
+Directory: D:/JLScripter/tests/style-build
+"connector_bluetooth_discovery" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+[]
+<end of output>
+Test time =   3.21 sec
+----------------------------------------------------------
+Test Passed.
+"connector_bluetooth_discovery" end time: Sep 18 19:26 Hora oficial do Brasil
+"connector_bluetooth_discovery" time elapsed: 00:00:03
+----------------------------------------------------------
+
+17/55 Testing: named_argument_required
+17/55 Test: named_argument_required
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/named_argument_required_error.jls" "-Expected" "ArgumentError"
+Directory: D:/JLScripter/tests/style-build
+"named_argument_required" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+jls.exe : 
+No D:\JLScripter\tests\run_expected_failure.ps1:11 caractere:16
++     $output = (& $Jls run $Fixture 2>&1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                   JL013 - Argumentos inválidos                    |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:\JLScripter\tests\named_argument_required_error.jls     |
+     |                                                                    |
+     | Mensagem: ArgumentError: o argumento obrigatório 'valor' não foi |
+     | informado em 'teste'.                                              |
+     |   em teste()                                                       |
+     | Explicacao: Os argumentos da chamada não correspondem aos         |
+     | parâmetros declarados pela função.                              |
+     | Sugestao: Confira nomes, ordem, duplicidade e parâmetros          |
+     | obrigatórios da chamada.                                          |
+     | Documentacao: https://jlscript.dev/errors/JL013                    |
+     +--------------------------------------------------------------------+
+
+Dica: use 'jls ai error' para explicar este erro.
+<end of output>
+Test time =   1.03 sec
+----------------------------------------------------------
+Test Passed.
+"named_argument_required" end time: Sep 18 19:26 Hora oficial do Brasil
+"named_argument_required" time elapsed: 00:00:01
+----------------------------------------------------------
+
+21/55 Testing: http_server_lifecycle
+21/55 Test: http_server_lifecycle
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_http_lifetime_test.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/http_lifetime_shutdown_server.jls" "-Port" "39201"
+Directory: D:/JLScripter/tests/style-build
+"http_server_lifecycle" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+HTTP status=online; shutdown=stopping; processo encerrado
+<end of output>
+Test time =   1.34 sec
+----------------------------------------------------------
+Test Passed.
+"http_server_lifecycle" end time: Sep 18 19:26 Hora oficial do Brasil
+"http_server_lifecycle" time elapsed: 00:00:01
+----------------------------------------------------------
+
+22/55 Testing: phase1_official_modules
+22/55 Test: phase1_official_modules
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_phase1_modules.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/modules/phase1.test.jls" "-ProjectRoot" "D:/JLScripter"
+Directory: D:/JLScripter/tests/style-build
+"phase1_official_modules" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+Olá JLScript
+Nova linha
+true
+dados.txt
+.txt
+true
+true
+true
+[dados.txt, movido.txt, origem, renomeada]
+2
+123
+true
+dev
+false
+false
+[2026-09-18T19:26:33] [info] Servidor iniciado {"id":10,"nome":"Lucas"}
+{"nivel":"aviso","mensagem":"Memória alta","tempo":"2026-09-18T19:26:33"}
+true
+2
+Lucas, Silva
+disse "oi"
+João
+<end of output>
+Test time =   1.21 sec
+----------------------------------------------------------
+Test Passed.
+"phase1_official_modules" end time: Sep 18 19:26 Hora oficial do Brasil
+"phase1_official_modules" time elapsed: 00:00:01
+----------------------------------------------------------
+
+20/55 Testing: package_external_manifest
+20/55 Test: package_external_manifest
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_package_manifest_test.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-WorkDir" "D:/JLScripter/tests/style-build/package-test"
+Directory: D:/JLScripter/tests/style-build
+"package_external_manifest" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+✓ Projeto criado em D:\JLScripter\tests\style-build\package-test\CleanupPackage
+[erro] errors: ausentes nos dados: JL801, JL802
+{
+  "intents": 34,
+  "knowledge_entries": 42,
+  "examples": 170,
+  "errors": 15,
+  "builtins": 24,
+[aviso] A base da JLS_AI nao foi atualizada automaticamente. Use: jls ai update
+  "libraries": 24,
+  "semantic_tokens": 65,
+  "rules": 23,
+  "topics": 42,
+  "example_concepts": 17,
+  "commands": 38,
+  "command_aliases": 71,
+  "features": 26,
+  "conversation_acts": 14,
+  "issues": 1
+}
+✓ pacote.json atualizado em D:\JLScripter\tests\style-build\package-test\CleanupPackage\pacote.json
+<end of output>
+Test time =   3.50 sec
+----------------------------------------------------------
+Test Passed.
+"package_external_manifest" end time: Sep 18 19:26 Hora oficial do Brasil
+"package_external_manifest" time elapsed: 00:00:03
+----------------------------------------------------------
+
+25/55 Testing: crypto_real
+25/55 Test: crypto_real
+Command: "D:/JLScripter/tests/style-build/jls.exe" "--no-color" "run" "D:/JLScripter/tests/modules/crypto.test.jls"
+Directory: D:/JLScripter/tests/style-build
+"crypto_real" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+abed27b9655ce8663ffd772a4aa6b7a3bf4bb66a81109253568caa2c190b1148
+985d3a4b1083344e9678adf4db5cbe6f8e769a7d2861fba42a766b4c8901b49c261deca93258de4ac1d5302ecc726b607c2ad90f7eaa6ca926216313a4593b4b
+SkxTY3JpcHQ=
+JLScript
+07f6a694a51e3bc9fc4b600096d7b5c620d1aabd804d4a8cf33dbadd71ea3d38
+true
+true
+true
+mensagem secreta
+<end of output>
+Test time =   0.07 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[abed27b9655ce8663ffd772a4aa6b7a3bf4bb66a81109253568caa2c190b1148]
+"crypto_real" end time: Sep 18 19:26 Hora oficial do Brasil
+"crypto_real" time elapsed: 00:00:00
+----------------------------------------------------------
+
+23/55 Testing: file_missing_diagnostic
+23/55 Test: file_missing_diagnostic
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/modules/file_missing_error.jls" "-Expected" "JL005"
+Directory: D:/JLScripter/tests/style-build
+"file_missing_diagnostic" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+jls.exe : 
+No D:\JLScripter\tests\run_expected_failure.ps1:11 caractere:16
++     $output = (& $Jls run $Fixture 2>&1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                  JL005 - Arquivo não encontrado                   |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:\JLScripter\tests\modules\file_missing_error.jls        |
+     |                                                                    |
+     | Mensagem: Arquivo nao encontrado:                                  |
+     | tests/build/phase1-modules/nao-existe.txt (#file.ler)              |
+     | Explicacao: O arquivo informado não existe ou não pode ser       |
+     | aberto.                                                            |
+     | Sugestao: Confira o caminho e o nome do arquivo .jls.              |
+     | Documentacao: https://jlscript.dev/errors/JL005                    |
+     +--------------------------------------------------------------------+
+
+Dica: use 'jls ai error' para explicar este erro.
+<end of output>
+Test time =   2.32 sec
+----------------------------------------------------------
+Test Passed.
+"file_missing_diagnostic" end time: Sep 18 19:26 Hora oficial do Brasil
+"file_missing_diagnostic" time elapsed: 00:00:02
+----------------------------------------------------------
+
+24/55 Testing: database_sqlite_real
+24/55 Test: database_sqlite_real
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_database_module.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/modules/database.test.jls" "-ProjectRoot" "D:/JLScripter"
+Directory: D:/JLScripter/tests/style-build
+"database_sqlite_real" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+1
+1
+1
+Lucas
+20
+1
+21
+1
+<end of output>
+Test time =   2.39 sec
+----------------------------------------------------------
+Test Passed.
+"database_sqlite_real" end time: Sep 18 19:26 Hora oficial do Brasil
+"database_sqlite_real" time elapsed: 00:00:02
+----------------------------------------------------------
+
+26/55 Testing: crypto_aes_authentication
+26/55 Test: crypto_aes_authentication
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/modules/crypto_auth_error.jls" "-Expected" "JL010"
+Directory: D:/JLScripter/tests/style-build
+"crypto_aes_authentication" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+jls.exe : 
+No D:\JLScripter\tests\run_expected_failure.ps1:11 caractere:16
++     $output = (& $Jls run $Fixture 2>&1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                 JL010 - Erro interno da linguagem                  |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:\JLScripter\tests\modules\crypto_auth_error.jls         |
+     |                                                                    |
+     | Mensagem: #crypto.aes.descriptografar rejeitou chave ou dados      |
+     | adulterados.                                                       |
+     | Explicacao: A execucao foi interrompida antes de concluir o        |
+     | programa.                                                          |
+     | Sugestao: Revise o trecho indicado e tente novamente.              |
+     | Documentacao: https://jlscript.dev/errors/JL010                    |
+     +--------------------------------------------------------------------+
+
+Dica: use 'jls ai error' para explicar este erro.
+<end of output>
+Test time =   1.11 sec
+----------------------------------------------------------
+Test Passed.
+"crypto_aes_authentication" end time: Sep 18 19:26 Hora oficial do Brasil
+"crypto_aes_authentication" time elapsed: 00:00:01
+----------------------------------------------------------
+
+27/55 Testing: compress_real_and_zip_slip
+27/55 Test: compress_real_and_zip_slip
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_compress_module.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/modules/compress.test.jls" "-MaliciousFixture" "D:/JLScripter/tests/modules/compress_zip_slip_error.jls" "-ProjectRoot" "D:/JLScripter"
+Directory: D:/JLScripter/tests/style-build
+"compress_real_and_zip_slip" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+Não é possível converter o valor "-1577123840" para o tipo "System.UInt32". Erro: "Valor era muito grande ou muito 
+pequeno para UInt32."
+No D:\JLScripter\tests\run_compress_module.ps1:57 caractere:17
++                 $entry.ExternalAttributes = [int][uint32]0xA1FF0000
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [], RuntimeException
+    + FullyQualifiedErrorId : InvalidCastIConvertible
+ 
+<end of output>
+Test time =   1.67 sec
+----------------------------------------------------------
+Test Passed.
+"compress_real_and_zip_slip" end time: Sep 18 19:26 Hora oficial do Brasil
+"compress_real_and_zip_slip" time elapsed: 00:00:01
+----------------------------------------------------------
+
+28/55 Testing: xml_real_and_xxe_protection
+28/55 Test: xml_real_and_xxe_protection
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_xml_module.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/modules/xml.test.jls" "-UnsafeFixture" "D:/JLScripter/tests/modules/xml_xxe_error.jls" "-ProjectRoot" "D:/JLScripter"
+Directory: D:/JLScripter/tests/style-build
+"xml_real_and_xxe_protection" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+SaÃ­da ausente: Lucas & Ana
+Lucas & Joicy
+20
+2
+editor
+<usuario>
+  <nome>Lucas</nome>
+  <idade>20</idade>
+</usuario>
+Lucas & Joicy
+true
+No D:\JLScripter\tests\run_xml_module.ps1:20 caractere:65
++ ... x]::Escape($expected)) { throw "SaÃ­da ausente: $expected`n$output" }
++                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (SaÃ­da ausente:...& Joicy
+true
+:String) [], RuntimeException
+    + FullyQualifiedErrorId : SaÃ­da ausente: Lucas & Ana
+Lucas & Joicy
+20
+2
+editor
+<usuario>
+  <nome>Lucas</nome>
+  <idade>20</idade>
+</usuario>
+Lucas & Joicy
+true
+ 
+<end of output>
+Test time =   1.14 sec
+----------------------------------------------------------
+Test Failed.
+"xml_real_and_xxe_protection" end time: Sep 18 19:26 Hora oficial do Brasil
+"xml_real_and_xxe_protection" time elapsed: 00:00:01
+----------------------------------------------------------
+
+29/55 Testing: process_real
+29/55 Test: process_real
+Command: "D:/JLScripter/tests/style-build/jls.exe" "--no-color" "run" "D:/JLScripter/tests/modules/process.test.jls"
+Directory: D:/JLScripter/tests/style-build
+"process_real" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+saida-processo 
+
+erro-processo  
+
+7
+true
+true
+true
+0
+false
+true
+<end of output>
+Test time =   1.45 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[erro-processo]
+"process_real" end time: Sep 18 19:26 Hora oficial do Brasil
+"process_real" time elapsed: 00:00:01
+----------------------------------------------------------
+
+32/55 Testing: test_module_and_cli_real
+32/55 Test: test_module_and_cli_real
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_test_module_cli.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-PassFixture" "D:/JLScripter/tests/modules/test_pass_fixture.jls" "-FailFixture" "D:/JLScripter/tests/modules/test_fail_fixture.jls" "-ProjectRoot" "D:/JLScripter"
+Directory: D:/JLScripter/tests/style-build
+"test_module_and_cli_real" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+✓ soma deve retornar 4
+
+1 teste passou
+0 falharam
+✗ falha mostra esperado e recebido
+
+TestAssertionError: Esperado: 4
+Recebido: 5
+  em <anonima>()
+✓ soma deve retornar 4
+
+1 teste passou
+1 falhou
+<end of output>
+Test time =   0.96 sec
+----------------------------------------------------------
+Test Passed.
+"test_module_and_cli_real" end time: Sep 18 19:26 Hora oficial do Brasil
+"test_module_and_cli_real" time elapsed: 00:00:00
+----------------------------------------------------------
+
+30/55 Testing: net_tcp_loopback_real
+30/55 Test: net_tcp_loopback_real
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_net_module.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/modules/net_server.test.jls" "-Port" "39451"
+Directory: D:/JLScripter/tests/style-build
+"net_tcp_loopback_real" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+Dev
+fe80::5631:55c9:b2b6:5f13
+::1
+true
+39451
+ping-jls
+7
+<end of output>
+Test time =   1.93 sec
+----------------------------------------------------------
+Test Passed.
+"net_tcp_loopback_real" end time: Sep 18 19:26 Hora oficial do Brasil
+"net_tcp_loopback_real" time elapsed: 00:00:01
+----------------------------------------------------------
+
+31/55 Testing: thread_isolated_parallel_real
+31/55 Test: thread_isolated_parallel_real
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_thread_module.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/modules/thread.test.jls"
+Directory: D:/JLScripter/tests/style-build
+"thread_isolated_parallel_real" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+false
+true
+isolada-ok
+true
+t1
+t2
+true
+true
+paralelo-ms=1449
+<end of output>
+Test time =   2.52 sec
+----------------------------------------------------------
+Test Passed.
+"thread_isolated_parallel_real" end time: Sep 18 19:26 Hora oficial do Brasil
+"thread_isolated_parallel_real" time elapsed: 00:00:02
+----------------------------------------------------------
+
+33/55 Testing: cli_application_real
+33/55 Test: cli_application_real
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_cli_module.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/modules/cli.test.jls"
+Directory: D:/JLScripter/tests/style-build
+"cli_application_real" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+Olá Lucas
+4568
+true
+meuapp 1.2.3
+
+Uso: meuapp <comando> [opções]
+
+Comandos:
+  ola
+
+Opções:
+  --nome <str>  Nome para saudar
+  --porta <int>  Porta do servidor
+  --debug  Ativa debug
+  --help
+  --version
+1.2.3
+<end of output>
+Test time =   1.76 sec
+----------------------------------------------------------
+Test Passed.
+"cli_application_real" end time: Sep 18 19:26 Hora oficial do Brasil
+"cli_application_real" time elapsed: 00:00:01
+----------------------------------------------------------
+
+35/55 Testing: image_png_jpeg_bmp_real
+35/55 Test: image_png_jpeg_bmp_real
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_image_module.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/modules/image.test.jls" "-ProjectRoot" "D:/JLScripter"
+Directory: D:/JLScripter/tests/style-build
+"image_png_jpeg_bmp_real" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+4
+3
+bmp
+3
+4
+true
+3
+4
+png
+1280
+1024
+<end of output>
+Test time =   1.80 sec
+----------------------------------------------------------
+Test Passed.
+"image_png_jpeg_bmp_real" end time: Sep 18 19:26 Hora oficial do Brasil
+"image_png_jpeg_bmp_real" time elapsed: 00:00:01
+----------------------------------------------------------
+
+34/55 Testing: email_smtp_local_real
+34/55 Test: email_smtp_local_real
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_email_module.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/modules/email.test.jls" "-ServerScript" "D:/JLScripter/tests/helpers/smtp_test_server.ps1" "-ProjectRoot" "D:/JLScripter" "-Port" "39461"
+Directory: D:/JLScripter/tests/style-build
+"email_smtp_local_real" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+true
+smtp-local-mime-imagem-real-ok
+<end of output>
+Test time =   2.85 sec
+----------------------------------------------------------
+Test Passed.
+"email_smtp_local_real" end time: Sep 18 19:26 Hora oficial do Brasil
+"email_smtp_local_real" time elapsed: 00:00:02
+----------------------------------------------------------
+
+38/55 Testing: style_runtime
+38/55 Test: style_runtime
+Command: "D:/JLScripter/tests/style-build/jls.exe" "--no-color" "run" "D:/JLScripter/tests/modules/style.test.jls"
+Directory: D:/JLScripter/tests/style-build
+"style_runtime" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+✓ style cria objeto estruturado e aliases
+✓ style compoe sem alterar a base
+✓ style cria tema com tokens livres
+STYLE_OK
+<end of output>
+Test time =   0.09 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[STYLE_OK]
+"style_runtime" end time: Sep 18 19:26 Hora oficial do Brasil
+"style_runtime" time elapsed: 00:00:00
+----------------------------------------------------------
+
+36/55 Testing: audio_wav_pcm_real
+36/55 Test: audio_wav_pcm_real
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_audio_module.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/modules/audio.test.jls" "-ProjectRoot" "D:/JLScripter"
+Directory: D:/JLScripter/tests/style-build
+"audio_wav_pcm_real" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+5572 ms
+2
+22050
+true
+true
+500 ms
+2
+22050
+<end of output>
+Test time =   1.54 sec
+----------------------------------------------------------
+Test Passed.
+"audio_wav_pcm_real" end time: Sep 18 19:26 Hora oficial do Brasil
+"audio_wav_pcm_real" time elapsed: 00:00:01
+----------------------------------------------------------
+
+37/55 Testing: official_all_libraries_smoke
+37/55 Test: official_all_libraries_smoke
+Command: "D:/JLScripter/tests/style-build/jls.exe" "--no-color" "test"
+Directory: D:/JLScripter
+"official_all_libraries_smoke" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+✓ style cria objeto estruturado e aliases
+✓ style compoe sem alterar a base
+✓ style cria tema com tokens livres
+STYLE_OK
+✓ todas as bibliotecas oficiais importam
+✓ json preserva objeto e tipos
+✓ math calcula valores reais
+✓ system consulta a plataforma
+✓ time retorna data local válida
+✓ whatsapp inicia sem sessão fantasma
+
+9 testes passaram
+0 falharam
+<end of output>
+Test time =   0.94 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[9 testes passaram[
+]+0 falharam]
+"official_all_libraries_smoke" end time: Sep 18 19:26 Hora oficial do Brasil
+"official_all_libraries_smoke" time elapsed: 00:00:00
+----------------------------------------------------------
+
+39/55 Testing: style_invalid_property
+39/55 Test: style_invalid_property
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/modules/style_invalid_property.jls" "-Expected" "JL801"
+Directory: D:/JLScripter/tests/style-build
+"style_invalid_property" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+jls.exe : 
+No D:\JLScripter\tests\run_expected_failure.ps1:11 caractere:16
++     $output = (& $Jls run $Fixture 2>&1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |              JL801 - Propriedade de estilo inválida               |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:\JLScripter\tests\modules\style_invalid_property.jls    |
+     |                                                                    |
+     | Mensagem: StylePropertyError: propriedade de estilo desconhecida   |
+     | 'largurra'. Você quis dizer 'largura'?                            |
+     | Explicacao: A propriedade informada não faz parte do esquema      |
+     | oficial de estilos da JLScript.                                    |
+     | Sugestao: Use a sugestão apresentada ou consulte a documentação |
+     | de #style.                                                         |
+     | Documentacao: https://jlscript.dev/errors/JL801                    |
+     +--------------------------------------------------------------------+
+
+Dica: use 'jls ai error' para explicar este erro.
+<end of output>
+Test time =   1.50 sec
+----------------------------------------------------------
+Test Passed.
+"style_invalid_property" end time: Sep 18 19:26 Hora oficial do Brasil
+"style_invalid_property" time elapsed: 00:00:01
+----------------------------------------------------------
+
+40/55 Testing: style_invalid_value
+40/55 Test: style_invalid_value
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/modules/style_invalid_value.jls" "-Expected" "JL802"
+Directory: D:/JLScripter/tests/style-build
+"style_invalid_value" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+jls.exe : 
+No D:\JLScripter\tests\run_expected_failure.ps1:11 caractere:16
++     $output = (& $Jls run $Fixture 2>&1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                 JL802 - Valor de estilo inválido                  |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:\JLScripter\tests\modules\style_invalid_value.jls       |
+     |                                                                    |
+     | Mensagem: StyleValueError: valor inválido para 'opacidade'.       |
+     | Recebido: 500. Esperado: número entre 0 e 1.                      |
+     | Explicacao: O valor não é válido para essa propriedade de       |
+     | estilo.                                                            |
+     | Sugestao: Use o tipo, intervalo ou unidade indicado na mensagem.   |
+     | Documentacao: https://jlscript.dev/errors/JL802                    |
+     +--------------------------------------------------------------------+
+
+Dica: use 'jls ai error' para explicar este erro.
+<end of output>
+Test time =   1.58 sec
+----------------------------------------------------------
+Test Passed.
+"style_invalid_value" end time: Sep 18 19:26 Hora oficial do Brasil
+"style_invalid_value" time elapsed: 00:00:01
+----------------------------------------------------------
+
+42/55 Testing: legacy_importa_rejected
+42/55 Test: legacy_importa_rejected
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/legacy_importa_error.jls" "-Expected" "JL003|JL002"
+Directory: D:/JLScripter/tests/style-build
+"legacy_importa_rejected" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+jls.exe : 
+No D:\JLScripter\tests\run_expected_failure.ps1:11 caractere:16
++     $output = (& $Jls run $Fixture 2>&1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                      JL003 - Erro de sintaxe                       |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:\JLScripter\tests\legacy_importa_error.jls              |
+     |                                                                    |
+     | Mensagem: Sintaxe removida: 'importa'. Use 'import #modulo' e      |
+     | 'import #modulo como alias'.                                       |
+     | Explicacao: A estrutura do código não corresponde à sintaxe     |
+     | esperada pela JLScript.                                            |
+     | Sugestao: Verifique parênteses, chaves, aspas e separadores       |
+     | próximos ao marcador.                                             |
+     | Documentacao: https://jlscript.dev/errors/JL003                    |
+     +--------------------------------------------------------------------+
+
+Dica: use 'jls ai error' para explicar este erro.
+<end of output>
+Test time =   1.68 sec
+----------------------------------------------------------
+Test Passed.
+"legacy_importa_rejected" end time: Sep 18 19:26 Hora oficial do Brasil
+"legacy_importa_rejected" time elapsed: 00:00:01
+----------------------------------------------------------
+
+43/55 Testing: legacy_importe_rejected
+43/55 Test: legacy_importe_rejected
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/legacy_importe_error.jls" "-Expected" "JL003|JL002"
+Directory: D:/JLScripter/tests/style-build
+"legacy_importe_rejected" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+jls.exe : 
+No D:\JLScripter\tests\run_expected_failure.ps1:11 caractere:16
++     $output = (& $Jls run $Fixture 2>&1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                      JL003 - Erro de sintaxe                       |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:\JLScripter\tests\legacy_importe_error.jls              |
+     |                                                                    |
+     | Mensagem: Sintaxe removida: 'importe'. Use 'import #modulo' e      |
+     | 'import #modulo como alias'.                                       |
+     | Explicacao: A estrutura do código não corresponde à sintaxe     |
+     | esperada pela JLScript.                                            |
+     | Sugestao: Verifique parênteses, chaves, aspas e separadores       |
+     | próximos ao marcador.                                             |
+     | Documentacao: https://jlscript.dev/errors/JL003                    |
+     +--------------------------------------------------------------------+
+
+Dica: use 'jls ai error' para explicar este erro.
+<end of output>
+Test time =   1.68 sec
+----------------------------------------------------------
+Test Passed.
+"legacy_importe_rejected" end time: Sep 18 19:26 Hora oficial do Brasil
+"legacy_importe_rejected" time elapsed: 00:00:01
+----------------------------------------------------------
+
+44/55 Testing: legacy_usar_rejected
+44/55 Test: legacy_usar_rejected
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/legacy_usar_error.jls" "-Expected" "JL003|JL002"
+Directory: D:/JLScripter/tests/style-build
+"legacy_usar_rejected" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+jls.exe : 
+No D:\JLScripter\tests\run_expected_failure.ps1:11 caractere:16
++     $output = (& $Jls run $Fixture 2>&1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                      JL003 - Erro de sintaxe                       |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:\JLScripter\tests\legacy_usar_error.jls                 |
+     |                                                                    |
+     | Mensagem: Sintaxe removida: 'usar'. Use 'import #modulo' e 'import |
+     | #modulo como alias'.                                               |
+     | Explicacao: A estrutura do código não corresponde à sintaxe     |
+     | esperada pela JLScript.                                            |
+     | Sugestao: Verifique parênteses, chaves, aspas e separadores       |
+     | próximos ao marcador.                                             |
+     | Documentacao: https://jlscript.dev/errors/JL003                    |
+     +--------------------------------------------------------------------+
+
+Dica: use 'jls ai error' para explicar este erro.
+<end of output>
+Test time =   2.55 sec
+----------------------------------------------------------
+Test Passed.
+"legacy_usar_rejected" end time: Sep 18 19:26 Hora oficial do Brasil
+"legacy_usar_rejected" time elapsed: 00:00:02
+----------------------------------------------------------
+
+45/55 Testing: legacy_apelido_rejected
+45/55 Test: legacy_apelido_rejected
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/legacy_apelido_error.jls" "-Expected" "JL003|JL002"
+Directory: D:/JLScripter/tests/style-build
+"legacy_apelido_rejected" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+jls.exe : 
+No D:\JLScripter\tests\run_expected_failure.ps1:11 caractere:16
++     $output = (& $Jls run $Fixture 2>&1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                      JL003 - Erro de sintaxe                       |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:\JLScripter\tests\legacy_apelido_error.jls              |
+     |                                                                    |
+     | Mensagem: Sintaxe removida: 'apelido'. Use 'import #modulo' e      |
+     | 'import #modulo como alias'.                                       |
+     | Explicacao: A estrutura do código não corresponde à sintaxe     |
+     | esperada pela JLScript.                                            |
+     | Sugestao: Verifique parênteses, chaves, aspas e separadores       |
+     | próximos ao marcador.                                             |
+     | Documentacao: https://jlscript.dev/errors/JL003                    |
+     +--------------------------------------------------------------------+
+
+Dica: use 'jls ai error' para explicar este erro.
+<end of output>
+Test time =   2.60 sec
+----------------------------------------------------------
+Test Passed.
+"legacy_apelido_rejected" end time: Sep 18 19:26 Hora oficial do Brasil
+"legacy_apelido_rejected" time elapsed: 00:00:02
+----------------------------------------------------------
+
+46/55 Testing: legacy_api_declaration_rejected
+46/55 Test: legacy_api_declaration_rejected
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/legacy_api_declaration_error.jls" "-Expected" "JL003|JL002"
+Directory: D:/JLScripter/tests/style-build
+"legacy_api_declaration_rejected" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+jls.exe : 
+No D:\JLScripter\tests\run_expected_failure.ps1:11 caractere:16
++     $output = (& $Jls run $Fixture 2>&1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                      JL003 - Erro de sintaxe                       |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:\JLScripter\tests\legacy_api_declaration_error.jls      |
+     |                                                                    |
+     | Mensagem: Sintaxe removida: declaração tipada com 'api'. Declare |
+     | valores com 'va', 'let' ou 'ins'.                                  |
+     | Explicacao: A estrutura do código não corresponde à sintaxe     |
+     | esperada pela JLScript.                                            |
+     | Sugestao: Verifique parênteses, chaves, aspas e separadores       |
+     | próximos ao marcador.                                             |
+     | Documentacao: https://jlscript.dev/errors/JL003                    |
+     +--------------------------------------------------------------------+
+
+Dica: use 'jls ai error' para explicar este erro.
+<end of output>
+Test time =   1.41 sec
+----------------------------------------------------------
+Test Passed.
+"legacy_api_declaration_rejected" end time: Sep 18 19:26 Hora oficial do Brasil
+"legacy_api_declaration_rejected" time elapsed: 00:00:01
+----------------------------------------------------------
+
+47/55 Testing: legacy_lista_declaration_rejected
+47/55 Test: legacy_lista_declaration_rejected
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/legacy_lista_declaration_error.jls" "-Expected" "JL003|JL002"
+Directory: D:/JLScripter/tests/style-build
+"legacy_lista_declaration_rejected" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+jls.exe : 
+No D:\JLScripter\tests\run_expected_failure.ps1:11 caractere:16
++     $output = (& $Jls run $Fixture 2>&1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                      JL003 - Erro de sintaxe                       |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:\JLScripter\tests\legacy_lista_declaration_error.jls    |
+     |                                                                    |
+     | Mensagem: Sintaxe removida: declaração tipada com 'lista'.       |
+     | Declare valores com 'va', 'let' ou 'ins'.                          |
+     | Explicacao: A estrutura do código não corresponde à sintaxe     |
+     | esperada pela JLScript.                                            |
+     | Sugestao: Verifique parênteses, chaves, aspas e separadores       |
+     | próximos ao marcador.                                             |
+     | Documentacao: https://jlscript.dev/errors/JL003                    |
+     +--------------------------------------------------------------------+
+
+Dica: use 'jls ai error' para explicar este erro.
+<end of output>
+Test time =   1.26 sec
+----------------------------------------------------------
+Test Passed.
+"legacy_lista_declaration_rejected" end time: Sep 18 19:26 Hora oficial do Brasil
+"legacy_lista_declaration_rejected" time elapsed: 00:00:01
+----------------------------------------------------------
+
+41/55 Testing: compiler_and_bytecode_modes
+41/55 Test: compiler_and_bytecode_modes
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_build_modes.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-SimpleFixture" "D:/JLScripter/tests/modules/native_build_simple.jls" "-ModuleFixture" "D:/JLScripter/tests/modules/audio.test.jls" "-ProjectRoot" "D:/JLScripter"
+Directory: D:/JLScripter/tests/style-build
+"compiler_and_bytecode_modes" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+native-build-ok
+module-build-rejected-safely
+bytecode-imports-ok
+<end of output>
+Test time =   7.56 sec
+----------------------------------------------------------
+Test Passed.
+"compiler_and_bytecode_modes" end time: Sep 18 19:26 Hora oficial do Brasil
+"compiler_and_bytecode_modes" time elapsed: 00:00:07
+----------------------------------------------------------
+
+48/55 Testing: legacy_info_dsl_rejected
+48/55 Test: legacy_info_dsl_rejected
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/legacy_info_dsl_error.jls" "-Expected" "JL003|JL002"
+Directory: D:/JLScripter/tests/style-build
+"legacy_info_dsl_rejected" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+jls.exe : 
+No D:\JLScripter\tests\run_expected_failure.ps1:11 caractere:16
++     $output = (& $Jls run $Fixture 2>&1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                      JL003 - Erro de sintaxe                       |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:\JLScripter\tests\legacy_info_dsl_error.jls             |
+     |                                                                    |
+     | Mensagem: Sintaxe removida: 'info {}'. Use o manifesto externo     |
+     | jls.json.                                                          |
+     | Explicacao: A estrutura do código não corresponde à sintaxe     |
+     | esperada pela JLScript.                                            |
+     | Sugestao: Verifique parênteses, chaves, aspas e separadores       |
+     | próximos ao marcador.                                             |
+     | Documentacao: https://jlscript.dev/errors/JL003                    |
+     +--------------------------------------------------------------------+
+
+Dica: use 'jls ai error' para explicar este erro.
+<end of output>
+Test time =   1.58 sec
+----------------------------------------------------------
+Test Passed.
+"legacy_info_dsl_rejected" end time: Sep 18 19:26 Hora oficial do Brasil
+"legacy_info_dsl_rejected" time elapsed: 00:00:01
+----------------------------------------------------------
+
+49/55 Testing: legacy_class_pack_rejected
+49/55 Test: legacy_class_pack_rejected
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/legacy_class_pack_error.jls" "-Expected" "JL003|JL002"
+Directory: D:/JLScripter/tests/style-build
+"legacy_class_pack_rejected" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+jls.exe : 
+No D:\JLScripter\tests\run_expected_failure.ps1:11 caractere:16
++     $output = (& $Jls run $Fixture 2>&1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                      JL003 - Erro de sintaxe                       |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:\JLScripter\tests\legacy_class_pack_error.jls           |
+     |                                                                    |
+     | Mensagem: Sintaxe removida: 'class'. Use 'import #modulo' e        |
+     | 'import #modulo como alias'.                                       |
+     | Explicacao: A estrutura do código não corresponde à sintaxe     |
+     | esperada pela JLScript.                                            |
+     | Sugestao: Verifique parênteses, chaves, aspas e separadores       |
+     | próximos ao marcador.                                             |
+     | Documentacao: https://jlscript.dev/errors/JL003                    |
+     +--------------------------------------------------------------------+
+
+Dica: use 'jls ai error' para explicar este erro.
+<end of output>
+Test time =   1.51 sec
+----------------------------------------------------------
+Test Passed.
+"legacy_class_pack_rejected" end time: Sep 18 19:26 Hora oficial do Brasil
+"legacy_class_pack_rejected" time elapsed: 00:00:01
+----------------------------------------------------------
+
+50/55 Testing: legacy_module_alias_rejected
+50/55 Test: legacy_module_alias_rejected
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/legacy_module_alias_error.jls" "-Expected" "JL003|JL002"
+Directory: D:/JLScripter/tests/style-build
+"legacy_module_alias_rejected" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+jls.exe : 
+No D:\JLScripter\tests\run_expected_failure.ps1:11 caractere:16
++     $output = (& $Jls run $Fixture 2>&1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                   JL002 - Biblioteca inexistente                   |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:\JLScripter\tests\legacy_module_alias_error.jls         |
+     |                                                                    |
+     | Mensagem: Modulo oficial inexistente: #matematica                  |
+     | Explicacao: A biblioteca solicitada não está disponível para    |
+     | este projeto.                                                      |
+     | Sugestao: Confira o nome da biblioteca. Exemplo: '#http', e não   |
+     | '#htpp'.                                                           |
+     | Documentacao: https://jlscript.dev/errors/JL002                    |
+     +--------------------------------------------------------------------+
+
+Dica: use 'jls ai error' para explicar este erro.
+<end of output>
+Test time =   1.12 sec
+----------------------------------------------------------
+Test Passed.
+"legacy_module_alias_rejected" end time: Sep 18 19:26 Hora oficial do Brasil
+"legacy_module_alias_rejected" time elapsed: 00:00:01
+----------------------------------------------------------
+
+52/55 Testing: security_bytecode_validation
+52/55 Test: security_bytecode_validation
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/security/run_bytecode_validation.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe"
+Directory: D:/JLScripter/tests/style-build
+"security_bytecode_validation" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+[ok] bytecode valido, adulterado e truncado
+<end of output>
+Test time =   1.24 sec
+----------------------------------------------------------
+Test Passed.
+"security_bytecode_validation" end time: Sep 18 19:26 Hora oficial do Brasil
+"security_bytecode_validation" time elapsed: 00:00:01
+----------------------------------------------------------
+
+51/55 Testing: security_parser_limits
+51/55 Test: security_parser_limits
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/security/run_parser_limits.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe"
+Directory: D:/JLScripter/tests/style-build
+"security_parser_limits" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+[ok] limites de tamanho e profundidade do parser
+<end of output>
+Test time =   1.36 sec
+----------------------------------------------------------
+Test Passed.
+"security_parser_limits" end time: Sep 18 19:26 Hora oficial do Brasil
+"security_parser_limits" time elapsed: 00:00:01
+----------------------------------------------------------
+
+53/55 Testing: security_update_manifest
+53/55 Test: security_update_manifest
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/security/run_update_manifest_validation.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe"
+Directory: D:/JLScripter/tests/style-build
+"security_update_manifest" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+[ok] updater rejeitou HTTP/hash invalido/manifesto incompleto
+<end of output>
+Test time =   0.99 sec
+----------------------------------------------------------
+Test Passed.
+"security_update_manifest" end time: Sep 18 19:26 Hora oficial do Brasil
+"security_update_manifest" time elapsed: 00:00:00
+----------------------------------------------------------
+
+55/55 Testing: cli_cmd_unicode_path
+55/55 Test: cli_cmd_unicode_path
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/cli/run_cmd_compat.ps1" "-Batch" "D:/JLScripter/tests/cli/run_cmd_compat.cmd" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/cli/fixtures/projeto com espaço ação/main.jls"
+Directory: D:/JLScripter/tests/style-build
+"cli_cmd_unicode_path" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+unicode-cmd-ok
+<end of output>
+Test time =   0.61 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[unicode-cmd-ok]
+"cli_cmd_unicode_path" end time: Sep 18 19:26 Hora oficial do Brasil
+"cli_cmd_unicode_path" time elapsed: 00:00:00
+----------------------------------------------------------
+
+54/55 Testing: professional_cli_and_repl
+54/55 Test: professional_cli_and_repl
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/cli/run_professional_cli.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-ProjectRoot" "D:/JLScripter" "-WorkDir" "D:/JLScripter/tests/style-build/professional-cli-test"
+Directory: D:/JLScripter/tests/style-build
+"professional_cli_and_repl" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+professional-cli-ok
+<end of output>
+Test time =   2.32 sec
+----------------------------------------------------------
+Test Passed.
+"professional_cli_and_repl" end time: Sep 18 19:26 Hora oficial do Brasil
+"professional_cli_and_repl" time elapsed: 00:00:02
+----------------------------------------------------------
+
+4/55 Testing: connector_adb_devices_real
+4/55 Test: connector_adb_devices_real
+Command: "D:/JLScripter/tests/style-build/jls.exe" "run" "D:/JLScripter/tests/connector_adb_devices_test.jls"
+Directory: D:/JLScripter/tests/style-build
+"connector_adb_devices_real" start time: Sep 18 19:26 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+[]
+<end of output>
+Test time = 1499.46 sec
+----------------------------------------------------------
+Test Fail Reason:
+Required regular expression found. Regex=[\[]
+"connector_adb_devices_real" end time: Sep 18 19:51 Hora oficial do Brasil
+"connector_adb_devices_real" time elapsed: 00:24:59
+----------------------------------------------------------
+
+End testing: Sep 18 19:51 Hora oficial do Brasil

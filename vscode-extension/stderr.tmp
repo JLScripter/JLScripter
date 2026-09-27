@@ -1,0 +1,14 @@
+
+     +--------------------------------------------------------------------+
+     |                 JL010 - Erro interno da linguagem                  |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:\JLScripter\vscode-extension\tests\fixtures\error.jls   |
+     |                                                                    |
+     | Mensagem: String nao finalizada no fim da entrada.                 |
+     | Explicacao: A execucao foi interrompida antes de concluir o        |
+     | programa.                                                          |
+     | Sugestao: Revise o trecho indicado e tente novamente.              |
+     | Documentacao: https://jlscript.dev/errors/JL010                    |
+     +--------------------------------------------------------------------+
+
+Dica: use 'jls ai error' para explicar este erro.

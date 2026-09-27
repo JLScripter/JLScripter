@@ -1,0 +1,99 @@
+Start testing: Sep 18 15:20 Hora oficial do Brasil
+----------------------------------------------------------
+19/52 Testing: import_alias_runtime
+19/52 Test: import_alias_runtime
+Command: "D:/JLScripter/tests/cli-release-final2/jls.exe" "run" "D:/JLScripter/tests/import_alias_test.jls"
+Directory: D:/JLScripter/tests/cli-release-final2
+"import_alias_runtime" start time: Sep 18 15:20 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+9
+{"ok":true}
+[Module]
+<end of output>
+Test time =   1.50 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[9]
+"import_alias_runtime" end time: Sep 18 15:20 Hora oficial do Brasil
+"import_alias_runtime" time elapsed: 00:00:01
+----------------------------------------------------------
+
+37/52 Testing: official_all_libraries_smoke
+37/52 Test: official_all_libraries_smoke
+Command: "D:/JLScripter/tests/cli-release-final2/jls.exe" "--no-color" "test"
+Directory: D:/JLScripter
+"official_all_libraries_smoke" start time: Sep 18 15:20 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+✓ todas as bibliotecas oficiais importam
+✓ json preserva objeto e tipos
+✓ math calcula valores reais
+✓ system consulta a plataforma
+✓ time retorna data local válida
+✓ whatsapp inicia sem sessão fantasma
+
+6 testes passaram
+0 falharam
+<end of output>
+Test time =   0.45 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[6 testes passaram[
+]+0 falharam]
+"official_all_libraries_smoke" end time: Sep 18 15:20 Hora oficial do Brasil
+"official_all_libraries_smoke" time elapsed: 00:00:00
+----------------------------------------------------------
+
+38/52 Testing: compiler_and_bytecode_modes
+38/52 Test: compiler_and_bytecode_modes
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_build_modes.ps1" "-Jls" "D:/JLScripter/tests/cli-release-final2/jls.exe" "-SimpleFixture" "D:/JLScripter/tests/modules/native_build_simple.jls" "-ModuleFixture" "D:/JLScripter/tests/modules/audio.test.jls" "-ProjectRoot" "D:/JLScripter"
+Directory: D:/JLScripter/tests/cli-release-final2
+"compiler_and_bytecode_modes" start time: Sep 18 15:20 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+native-build-ok
+module-build-rejected-safely
+bytecode-imports-ok
+<end of output>
+Test time =   3.24 sec
+----------------------------------------------------------
+Test Passed.
+"compiler_and_bytecode_modes" end time: Sep 18 15:20 Hora oficial do Brasil
+"compiler_and_bytecode_modes" time elapsed: 00:00:03
+----------------------------------------------------------
+
+51/52 Testing: professional_cli_and_repl
+51/52 Test: professional_cli_and_repl
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/cli/run_professional_cli.ps1" "-Jls" "D:/JLScripter/tests/cli-release-final2/jls.exe" "-ProjectRoot" "D:/JLScripter" "-WorkDir" "D:/JLScripter/tests/cli-release-final2/professional-cli-test"
+Directory: D:/JLScripter/tests/cli-release-final2
+"professional_cli_and_repl" start time: Sep 18 15:20 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+professional-cli-ok
+<end of output>
+Test time =   1.59 sec
+----------------------------------------------------------
+Test Passed.
+"professional_cli_and_repl" end time: Sep 18 15:20 Hora oficial do Brasil
+"professional_cli_and_repl" time elapsed: 00:00:01
+----------------------------------------------------------
+
+52/52 Testing: cli_cmd_unicode_path
+52/52 Test: cli_cmd_unicode_path
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/cli/run_cmd_compat.ps1" "-Batch" "D:/JLScripter/tests/cli/run_cmd_compat.cmd" "-Jls" "D:/JLScripter/tests/cli-release-final2/jls.exe" "-Fixture" "D:/JLScripter/tests/cli/fixtures/projeto com espaço ação/main.jls"
+Directory: D:/JLScripter/tests/cli-release-final2
+"cli_cmd_unicode_path" start time: Sep 18 15:20 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+unicode-cmd-ok
+<end of output>
+Test time =   0.57 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[unicode-cmd-ok]
+"cli_cmd_unicode_path" end time: Sep 18 15:20 Hora oficial do Brasil
+"cli_cmd_unicode_path" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Sep 18 15:20 Hora oficial do Brasil

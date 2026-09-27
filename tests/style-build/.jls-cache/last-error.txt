@@ -1,0 +1,10 @@
+codigo=JL802
+mensagem=StyleValueError: valor inválido para 'opacidade'. Recebido: 500. Esperado: número entre 0 e 1.
+explicacao=O valor não é válido para essa propriedade de estilo.
+sugestao=Use o tipo, intervalo ou unidade indicado na mensagem.
+arquivo=D:\JLScripter\tests\modules\style_invalid_value.jls
+linha=0
+coluna=0
+--- fonte ---
+import #style
+va quebrado = style({ opacidade: 500 })

@@ -1,0 +1,36 @@
+#pragma once
+
+#include <memory>
+#include <string>
+#include <vector>
+
+class Value;
+struct CallArguments;
+
+class NativeObject
+{
+public:
+    explicit NativeObject(std::string tipo);
+    virtual ~NativeObject() = default;
+
+    const std::string& tipo() const;
+    virtual bool possuiMetodo(const std::string& nome) const;
+    virtual Value executarMetodo(const std::string& nome, const std::vector<Value>& argumentos);
+    virtual Value executarMetodoNomeado(const std::string& nome, const CallArguments& argumentos);
+
+private:
+    std::string nomeTipo;
+};
+
+template <typename T>
+class NativeHandle final : public NativeObject
+{
+public:
+    NativeHandle(const std::string& tipo, std::shared_ptr<T> recurso)
+        : NativeObject(tipo), recurso(std::move(recurso)) {}
+
+    std::shared_ptr<T> obter() const { return recurso; }
+
+private:
+    std::shared_ptr<T> recurso;
+};

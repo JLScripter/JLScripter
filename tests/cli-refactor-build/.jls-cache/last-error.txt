@@ -1,0 +1,9 @@
+codigo=JL001
+mensagem=Variavel nao encontrada: nome_inexistente
+explicacao=Uma variável foi usada antes de ser declarada neste escopo.
+sugestao=Declare a variável com 'va' ou confira se o nome foi escrito corretamente.
+arquivo=<repl>
+linha=0
+coluna=0
+--- fonte ---
+mostrar(nome_inexistente)

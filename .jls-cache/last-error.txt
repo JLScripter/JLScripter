@@ -1,0 +1,11 @@
+codigo=JL010
+mensagem=#compress.extrair bloqueou caminho inseguro: ../escape.txt
+explicacao=A execucao foi interrompida antes de concluir o programa.
+sugestao=Revise o trecho indicado e tente novamente.
+arquivo=D:\JLScripter\tests\modules\compress_zip_slip_error.jls
+linha=0
+coluna=0
+--- fonte ---
+import #compress como zip
+
+zip.extrair("tests/build/compress-module-malicious.zip", "tests/build/compress-module-safe")

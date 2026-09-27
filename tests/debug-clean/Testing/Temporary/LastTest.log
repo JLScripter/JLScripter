@@ -1,0 +1,96 @@
+Start testing: Sep 13 19:17 Hora oficial do Brasil
+----------------------------------------------------------
+18/50 Testing: language_cleanup_runtime
+18/50 Test: language_cleanup_runtime
+Command: "D:/JLScripter/tests/debug-clean/jls.exe" "run" "D:/JLScripter/tests/language_cleanup_test.jls"
+Directory: D:/JLScripter/tests/debug-clean
+"language_cleanup_runtime" start time: Sep 13 19:17 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+1
+https://example.com
+30
+<end of output>
+Test time =   0.03 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[https://example.com]
+"language_cleanup_runtime" end time: Sep 13 19:17 Hora oficial do Brasil
+"language_cleanup_runtime" time elapsed: 00:00:00
+----------------------------------------------------------
+
+37/50 Testing: official_all_libraries_smoke
+37/50 Test: official_all_libraries_smoke
+Command: "D:/JLScripter/tests/debug-clean/jls.exe" "--no-color" "test"
+Directory: D:/JLScripter
+"official_all_libraries_smoke" start time: Sep 13 19:17 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+✓ todas as bibliotecas oficiais importam
+✓ json preserva objeto e tipos
+✓ math calcula valores reais
+✓ system consulta a plataforma
+✓ time retorna data local válida
+✓ whatsapp inicia sem sessão fantasma
+
+6 testes passaram
+0 falharam
+<end of output>
+Test time =   0.18 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[6 testes passaram[
+]+0 falharam]
+"official_all_libraries_smoke" end time: Sep 13 19:17 Hora oficial do Brasil
+"official_all_libraries_smoke" time elapsed: 00:00:00
+----------------------------------------------------------
+
+48/50 Testing: security_parser_limits
+48/50 Test: security_parser_limits
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/security/run_parser_limits.ps1" "-Jls" "D:/JLScripter/tests/debug-clean/jls.exe"
+Directory: D:/JLScripter/tests/debug-clean
+"security_parser_limits" start time: Sep 13 19:17 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+[ok] limites de tamanho e profundidade do parser
+<end of output>
+Test time =   0.81 sec
+----------------------------------------------------------
+Test Passed.
+"security_parser_limits" end time: Sep 13 19:17 Hora oficial do Brasil
+"security_parser_limits" time elapsed: 00:00:00
+----------------------------------------------------------
+
+49/50 Testing: security_bytecode_validation
+49/50 Test: security_bytecode_validation
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/security/run_bytecode_validation.ps1" "-Jls" "D:/JLScripter/tests/debug-clean/jls.exe"
+Directory: D:/JLScripter/tests/debug-clean
+"security_bytecode_validation" start time: Sep 13 19:17 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+[ok] bytecode valido, adulterado e truncado
+<end of output>
+Test time =   0.71 sec
+----------------------------------------------------------
+Test Passed.
+"security_bytecode_validation" end time: Sep 13 19:17 Hora oficial do Brasil
+"security_bytecode_validation" time elapsed: 00:00:00
+----------------------------------------------------------
+
+50/50 Testing: security_update_manifest
+50/50 Test: security_update_manifest
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/security/run_update_manifest_validation.ps1" "-Jls" "D:/JLScripter/tests/debug-clean/jls.exe"
+Directory: D:/JLScripter/tests/debug-clean
+"security_update_manifest" start time: Sep 13 19:17 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+[ok] updater rejeitou HTTP/hash invalido/manifesto incompleto
+<end of output>
+Test time =   0.50 sec
+----------------------------------------------------------
+Test Passed.
+"security_update_manifest" end time: Sep 13 19:17 Hora oficial do Brasil
+"security_update_manifest" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Sep 13 19:17 Hora oficial do Brasil

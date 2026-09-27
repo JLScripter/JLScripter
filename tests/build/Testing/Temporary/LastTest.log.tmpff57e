@@ -1,0 +1,63 @@
+Start testing: Sep 08 12:04 Hora oficial do Brasil
+----------------------------------------------------------
+1/16 Testing: connector_tcp_loopback_real
+1/16 Test: connector_tcp_loopback_real
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_tcp_integration.ps1" "-Jls" "D:/JLScripter/tests/build/jls.exe" "-Fixture" "D:/JLScripter/tests/internal_connector_tcp_loopback_test.jls" "-Port" "38471" "-Expected" "connected[\s\S]*tcp[\s\S]*127\.0\.0\.1[\s\S]*38471[\s\S]*true[\s\S]*disconnected"
+Directory: D:/JLScripter/tests/build
+"connector_tcp_loopback_real" start time: Sep 08 12:04 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+connected
+tcp
+127.0.0.1
+38471
+true
+disconnected
+<end of output>
+Test time =   0.78 sec
+----------------------------------------------------------
+Test Passed.
+"connector_tcp_loopback_real" end time: Sep 08 12:04 Hora oficial do Brasil
+"connector_tcp_loopback_real" time elapsed: 00:00:00
+----------------------------------------------------------
+
+2/16 Testing: mobile_rejects_generic_tcp
+2/16 Test: mobile_rejects_generic_tcp
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_tcp_integration.ps1" "-Jls" "D:/JLScripter/tests/build/jls.exe" "-Fixture" "D:/JLScripter/tests/internal_mobile_tcp_incompatible_error.jls" "-Port" "38472" "-Expected" "conexão TCP genérica não identifica um celular"
+Directory: D:/JLScripter/tests/build
+"mobile_rejects_generic_tcp" start time: Sep 08 12:04 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+
+✗ JL701 — Não foi possível conectar ao dispositivo
+Motivo: #mobile exige uma conexão Android criada por connector.adb() ou connector.usb(); uma conexão TCP genérica não identifica um celular.
+Dica: verifique o IP/porta, ative a depuração USB ou sem fio e aceite a autorização no Android.
+<end of output>
+Test time =   0.87 sec
+----------------------------------------------------------
+Test Passed.
+"mobile_rejects_generic_tcp" end time: Sep 08 12:04 Hora oficial do Brasil
+"mobile_rejects_generic_tcp" time elapsed: 00:00:00
+----------------------------------------------------------
+
+3/16 Testing: connector_tcp_refused
+3/16 Test: connector_tcp_refused
+Command: "D:/JLScripter/tests/build/jls.exe" "run" "D:/JLScripter/tests/connector_tcp_refused_test.jls"
+Directory: D:/JLScripter/tests/build
+"connector_tcp_refused" start time: Sep 08 12:04 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+timeout
+tcp
+127.0.0.1
+9
+Connection timed out after 300 ms
+<end of output>
+Test time =   0.37 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[tcp]
+"connector_tcp_refused" end time: Sep 08 12:04 Hora oficial do Brasil
+"connector_tcp_refused" time elapsed: 00:00:00
+----------------------------------------------------------
+

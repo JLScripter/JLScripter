@@ -1,0 +1,761 @@
+Start testing: Sep 09 20:58 Hora oficial do Brasil
+----------------------------------------------------------
+1/30 Testing: connector_tcp_loopback_real
+1/30 Test: connector_tcp_loopback_real
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_tcp_integration.ps1" "-Jls" "D:/JLScripter/tests/build-cleanup-final/jls.exe" "-Fixture" "D:/JLScripter/tests/internal_connector_tcp_loopback_test.jls" "-Port" "38471" "-Expected" "connected[\s\S]*tcp[\s\S]*127\.0\.0\.1[\s\S]*38471[\s\S]*true[\s\S]*disconnected"
+Directory: D:/JLScripter/tests/build-cleanup-final
+"connector_tcp_loopback_real" start time: Sep 09 20:58 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+connected
+tcp
+127.0.0.1
+38471
+true
+disconnected
+<end of output>
+Test time =   2.28 sec
+----------------------------------------------------------
+Test Passed.
+"connector_tcp_loopback_real" end time: Sep 09 20:58 Hora oficial do Brasil
+"connector_tcp_loopback_real" time elapsed: 00:00:02
+----------------------------------------------------------
+
+2/30 Testing: mobile_rejects_generic_tcp
+2/30 Test: mobile_rejects_generic_tcp
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_tcp_integration.ps1" "-Jls" "D:/JLScripter/tests/build-cleanup-final/jls.exe" "-Fixture" "D:/JLScripter/tests/internal_mobile_tcp_incompatible_error.jls" "-Port" "38472" "-Expected" "conexão TCP genérica não identifica um celular"
+Directory: D:/JLScripter/tests/build-cleanup-final
+"mobile_rejects_generic_tcp" start time: Sep 09 20:58 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+
+✗ JL701 — Não foi possível conectar ao dispositivo
+Motivo: #mobile exige uma conexão Android criada por connector.adb() ou connector.usb(); uma conexão TCP genérica não identifica um celular.
+Dica: verifique o IP/porta, ative a depuração USB ou sem fio e aceite a autorização no Android.
+<end of output>
+Test time =   0.82 sec
+----------------------------------------------------------
+Test Passed.
+"mobile_rejects_generic_tcp" end time: Sep 09 20:58 Hora oficial do Brasil
+"mobile_rejects_generic_tcp" time elapsed: 00:00:00
+----------------------------------------------------------
+
+3/30 Testing: connector_tcp_refused
+3/30 Test: connector_tcp_refused
+Command: "D:/JLScripter/tests/build-cleanup-final/jls.exe" "run" "D:/JLScripter/tests/connector_tcp_refused_test.jls"
+Directory: D:/JLScripter/tests/build-cleanup-final
+"connector_tcp_refused" start time: Sep 09 20:58 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+timeout
+tcp
+127.0.0.1
+9
+Connection timed out after 300 ms
+<end of output>
+Test time =   0.37 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[tcp]
+"connector_tcp_refused" end time: Sep 09 20:58 Hora oficial do Brasil
+"connector_tcp_refused" time elapsed: 00:00:00
+----------------------------------------------------------
+
+4/30 Testing: connector_adb_devices_real
+4/30 Test: connector_adb_devices_real
+Command: "D:/JLScripter/tests/build-cleanup-final/jls.exe" "run" "D:/JLScripter/tests/connector_adb_devices_test.jls"
+Directory: D:/JLScripter/tests/build-cleanup-final
+"connector_adb_devices_real" start time: Sep 09 20:58 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+[]
+<end of output>
+Test time = 1500.01 sec
+----------------------------------------------------------
+Test Fail Reason:
+Required regular expression found. Regex=[\[]
+"connector_adb_devices_real" end time: Sep 09 21:23 Hora oficial do Brasil
+"connector_adb_devices_real" time elapsed: 00:25:00
+----------------------------------------------------------
+
+5/30 Testing: connector_adb_refused_real
+5/30 Test: connector_adb_refused_real
+Command: "D:/JLScripter/tests/build-cleanup-final/jls.exe" "run" "D:/JLScripter/tests/connector_adb_refused_test.jls"
+Directory: D:/JLScripter/tests/build-cleanup-final
+"connector_adb_refused_real" start time: Sep 09 21:23 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+timeout
+adb
+127.0.0.1
+9
+Processo externo excedeu o timeout de 500 ms.
+timeout
+<end of output>
+Test time =   1.24 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[timeout|error]
+"connector_adb_refused_real" end time: Sep 09 21:23 Hora oficial do Brasil
+"connector_adb_refused_real" time elapsed: 00:00:01
+----------------------------------------------------------
+
+6/30 Testing: connector_adb_missing
+6/30 Test: connector_adb_missing
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/build-cleanup-final/jls.exe" "-Fixture" "D:/JLScripter/tests/connector_adb_missing_error.jls" "-AdbPath" "D:/JLScripter/tests/adb-does-not-exist.exe" "-Expected" "ADB não encontrado"
+Directory: D:/JLScripter/tests/build-cleanup-final
+"connector_adb_missing" start time: Sep 09 21:23 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+
+✗ JL701 — Não foi possível conectar ao dispositivo
+Motivo: ADB não encontrado. Instale o Android Platform Tools ou configure JLS_ADB_PATH.
+Dica: verifique o IP/porta, ative a depuração USB ou sem fio e aceite a autorização no Android.
+<end of output>
+Test time =   0.44 sec
+----------------------------------------------------------
+Test Passed.
+"connector_adb_missing" end time: Sep 09 21:23 Hora oficial do Brasil
+"connector_adb_missing" time elapsed: 00:00:00
+----------------------------------------------------------
+
+7/30 Testing: connector_adb_validation
+7/30 Test: connector_adb_validation
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/build-cleanup-final/jls.exe" "-Fixture" "D:/JLScripter/tests/connector_adb_validation_error.jls" "-Expected" "IPv4 inválido"
+Directory: D:/JLScripter/tests/build-cleanup-final
+"connector_adb_validation" start time: Sep 09 21:23 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+
+✗ JL701 — Não foi possível conectar ao dispositivo
+Motivo: Endereço IPv4 inválido: 999.1.1.1.
+Dica: verifique o IP/porta, ative a depuração USB ou sem fio e aceite a autorização no Android.
+<end of output>
+Test time =   0.42 sec
+----------------------------------------------------------
+Test Passed.
+"connector_adb_validation" end time: Sep 09 21:23 Hora oficial do Brasil
+"connector_adb_validation" time elapsed: 00:00:00
+----------------------------------------------------------
+
+8/30 Testing: connector_adb_pair_validation
+8/30 Test: connector_adb_pair_validation
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/build-cleanup-final/jls.exe" "-Fixture" "D:/JLScripter/tests/connector_adb_pair_validation_error.jls" "-Expected" "6 dígitos"
+Directory: D:/JLScripter/tests/build-cleanup-final
+"connector_adb_pair_validation" start time: Sep 09 21:23 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+
+✗ JL701 — Não foi possível conectar ao dispositivo
+Motivo: O código de pareamento ADB deve conter exatamente 6 dígitos.
+Dica: verifique o IP/porta, ative a depuração USB ou sem fio e aceite a autorização no Android.
+<end of output>
+Test time =   0.40 sec
+----------------------------------------------------------
+Test Passed.
+"connector_adb_pair_validation" end time: Sep 09 21:23 Hora oficial do Brasil
+"connector_adb_pair_validation" time elapsed: 00:00:00
+----------------------------------------------------------
+
+9/30 Testing: connector_bluetooth_discovery
+9/30 Test: connector_bluetooth_discovery
+Command: "D:/JLScripter/tests/build-cleanup-final/jls.exe" "run" "D:/JLScripter/tests/connector_bluetooth_list_test.jls"
+Directory: D:/JLScripter/tests/build-cleanup-final
+"connector_bluetooth_discovery" start time: Sep 09 21:23 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+[]
+<end of output>
+Test time =   2.14 sec
+----------------------------------------------------------
+Test Passed.
+"connector_bluetooth_discovery" end time: Sep 09 21:23 Hora oficial do Brasil
+"connector_bluetooth_discovery" time elapsed: 00:00:02
+----------------------------------------------------------
+
+10/30 Testing: named_arguments_runtime
+10/30 Test: named_arguments_runtime
+Command: "D:/JLScripter/tests/build-cleanup-final/jls.exe" "run" "D:/JLScripter/tests/named_arguments_test.jls"
+Directory: D:/JLScripter/tests/build-cleanup-final
+"named_arguments_runtime" start time: Sep 09 21:23 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+100
+100
+200
+300
+7
+2000 ms
+5000 ms
+<end of output>
+Test time =   0.03 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[2000 ms]
+"named_arguments_runtime" end time: Sep 09 21:23 Hora oficial do Brasil
+"named_arguments_runtime" time elapsed: 00:00:00
+----------------------------------------------------------
+
+11/30 Testing: connector_named_timeout_real
+11/30 Test: connector_named_timeout_real
+Command: "D:/JLScripter/tests/build-cleanup-final/jls.exe" "run" "D:/JLScripter/tests/connector_named_timeout_test.jls"
+Directory: D:/JLScripter/tests/build-cleanup-final
+"connector_named_timeout_real" start time: Sep 09 21:23 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+adb
+timeout
+Processo externo excedeu o timeout de 200 ms.
+<end of output>
+Test time =   0.33 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[adb]
+"connector_named_timeout_real" end time: Sep 09 21:23 Hora oficial do Brasil
+"connector_named_timeout_real" time elapsed: 00:00:00
+----------------------------------------------------------
+
+12/30 Testing: connector_all_named_real
+12/30 Test: connector_all_named_real
+Command: "D:/JLScripter/tests/build-cleanup-final/jls.exe" "run" "D:/JLScripter/tests/connector_named_all_test.jls"
+Directory: D:/JLScripter/tests/build-cleanup-final
+"connector_all_named_real" start time: Sep 09 21:23 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+adb
+127.0.0.1
+9
+timeout
+<end of output>
+Test time =   0.31 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[127.0.0.1]
+"connector_all_named_real" end time: Sep 09 21:23 Hora oficial do Brasil
+"connector_all_named_real" time elapsed: 00:00:00
+----------------------------------------------------------
+
+13/30 Testing: named_argument_duplicate
+13/30 Test: named_argument_duplicate
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/build-cleanup-final/jls.exe" "-Fixture" "D:/JLScripter/tests/named_argument_duplicate_error.jls" "-Expected" "ArgumentError"
+Directory: D:/JLScripter/tests/build-cleanup-final
+"named_argument_duplicate" start time: Sep 09 21:23 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+
+     +--------------------------------------------------------------------+
+     |                   JL013 - Argumentos inválidos                    |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:/JLScripter/tests/named_argument_duplicate_error.jls    |
+     |                                                                    |
+     | Mensagem: ArgumentError: o argumento 'timeout' foi informado mais  |
+     | de uma vez.                                                        |
+     | Explicacao: Os argumentos da chamada não correspondem aos         |
+     | parâmetros declarados pela função.                              |
+     | Sugestao: Confira nomes, ordem, duplicidade e parâmetros          |
+     | obrigatórios da chamada.                                          |
+     | Documentacao: https://jlscript.dev/errors/JL013                    |
+     +--------------------------------------------------------------------+
+
+💡 [JLS_AI] Para uma explicacao didatica deste erro, digite: jls ai error
+<end of output>
+Test time =   0.42 sec
+----------------------------------------------------------
+Test Passed.
+"named_argument_duplicate" end time: Sep 09 21:23 Hora oficial do Brasil
+"named_argument_duplicate" time elapsed: 00:00:00
+----------------------------------------------------------
+
+14/30 Testing: named_argument_after_named
+14/30 Test: named_argument_after_named
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/build-cleanup-final/jls.exe" "-Fixture" "D:/JLScripter/tests/named_argument_after_named_error.jls" "-Expected" "ArgumentError"
+Directory: D:/JLScripter/tests/build-cleanup-final
+"named_argument_after_named" start time: Sep 09 21:23 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+
+     +--------------------------------------------------------------------+
+     |                   JL013 - Argumentos inválidos                    |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:/JLScripter/tests/named_argument_after_named_error.jls  |
+     |                                                                    |
+     | Mensagem: ArgumentError: argumentos posicionais não podem         |
+     | aparecer depois de argumentos nomeados.                            |
+     | Explicacao: Os argumentos da chamada não correspondem aos         |
+     | parâmetros declarados pela função.                              |
+     | Sugestao: Confira nomes, ordem, duplicidade e parâmetros          |
+     | obrigatórios da chamada.                                          |
+     | Documentacao: https://jlscript.dev/errors/JL013                    |
+     +--------------------------------------------------------------------+
+
+💡 [JLS_AI] Para uma explicacao didatica deste erro, digite: jls ai error
+<end of output>
+Test time =   0.58 sec
+----------------------------------------------------------
+Test Passed.
+"named_argument_after_named" end time: Sep 09 21:23 Hora oficial do Brasil
+"named_argument_after_named" time elapsed: 00:00:00
+----------------------------------------------------------
+
+15/30 Testing: named_argument_unknown
+15/30 Test: named_argument_unknown
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/build-cleanup-final/jls.exe" "-Fixture" "D:/JLScripter/tests/named_argument_unknown_error.jls" "-Expected" "ArgumentError"
+Directory: D:/JLScripter/tests/build-cleanup-final
+"named_argument_unknown" start time: Sep 09 21:23 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+
+     +--------------------------------------------------------------------+
+     |                   JL013 - Argumentos inválidos                    |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:/JLScripter/tests/named_argument_unknown_error.jls      |
+     |                                                                    |
+     | Mensagem: ArgumentError: o argumento 'desconhecido' não existe em |
+     | 'teste'.                                                           |
+     | Explicacao: Os argumentos da chamada não correspondem aos         |
+     | parâmetros declarados pela função.                              |
+     | Sugestao: Confira nomes, ordem, duplicidade e parâmetros          |
+     | obrigatórios da chamada.                                          |
+     | Documentacao: https://jlscript.dev/errors/JL013                    |
+     +--------------------------------------------------------------------+
+
+💡 [JLS_AI] Para uma explicacao didatica deste erro, digite: jls ai error
+<end of output>
+Test time =   0.62 sec
+----------------------------------------------------------
+Test Passed.
+"named_argument_unknown" end time: Sep 09 21:23 Hora oficial do Brasil
+"named_argument_unknown" time elapsed: 00:00:00
+----------------------------------------------------------
+
+16/30 Testing: named_argument_twice
+16/30 Test: named_argument_twice
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/build-cleanup-final/jls.exe" "-Fixture" "D:/JLScripter/tests/named_argument_twice_error.jls" "-Expected" "ArgumentError"
+Directory: D:/JLScripter/tests/build-cleanup-final
+"named_argument_twice" start time: Sep 09 21:23 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+
+     +--------------------------------------------------------------------+
+     |                   JL013 - Argumentos inválidos                    |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:/JLScripter/tests/named_argument_twice_error.jls        |
+     |                                                                    |
+     | Mensagem: ArgumentError: o argumento 'timeout' foi informado como  |
+     | posicional e também por nome.                                     |
+     | Explicacao: Os argumentos da chamada não correspondem aos         |
+     | parâmetros declarados pela função.                              |
+     | Sugestao: Confira nomes, ordem, duplicidade e parâmetros          |
+     | obrigatórios da chamada.                                          |
+     | Documentacao: https://jlscript.dev/errors/JL013                    |
+     +--------------------------------------------------------------------+
+
+💡 [JLS_AI] Para uma explicacao didatica deste erro, digite: jls ai error
+<end of output>
+Test time =   0.50 sec
+----------------------------------------------------------
+Test Passed.
+"named_argument_twice" end time: Sep 09 21:23 Hora oficial do Brasil
+"named_argument_twice" time elapsed: 00:00:00
+----------------------------------------------------------
+
+17/30 Testing: named_argument_required
+17/30 Test: named_argument_required
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/build-cleanup-final/jls.exe" "-Fixture" "D:/JLScripter/tests/named_argument_required_error.jls" "-Expected" "ArgumentError"
+Directory: D:/JLScripter/tests/build-cleanup-final
+"named_argument_required" start time: Sep 09 21:23 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+
+     +--------------------------------------------------------------------+
+     |                   JL013 - Argumentos inválidos                    |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:/JLScripter/tests/named_argument_required_error.jls     |
+     |                                                                    |
+     | Mensagem: ArgumentError: o argumento obrigatório 'valor' não foi |
+     | informado em 'teste'.                                              |
+     | Explicacao: Os argumentos da chamada não correspondem aos         |
+     | parâmetros declarados pela função.                              |
+     | Sugestao: Confira nomes, ordem, duplicidade e parâmetros          |
+     | obrigatórios da chamada.                                          |
+     | Documentacao: https://jlscript.dev/errors/JL013                    |
+     +--------------------------------------------------------------------+
+
+💡 [JLS_AI] Para uma explicacao didatica deste erro, digite: jls ai error
+<end of output>
+Test time =   0.55 sec
+----------------------------------------------------------
+Test Passed.
+"named_argument_required" end time: Sep 09 21:23 Hora oficial do Brasil
+"named_argument_required" time elapsed: 00:00:00
+----------------------------------------------------------
+
+18/30 Testing: language_cleanup_runtime
+18/30 Test: language_cleanup_runtime
+Command: "D:/JLScripter/tests/build-cleanup-final/jls.exe" "run" "D:/JLScripter/tests/language_cleanup_test.jls"
+Directory: D:/JLScripter/tests/build-cleanup-final
+"language_cleanup_runtime" start time: Sep 09 21:23 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+1
+https://example.com
+30
+<end of output>
+Test time =   0.03 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[https://example.com]
+"language_cleanup_runtime" end time: Sep 09 21:23 Hora oficial do Brasil
+"language_cleanup_runtime" time elapsed: 00:00:00
+----------------------------------------------------------
+
+19/30 Testing: import_alias_runtime
+19/30 Test: import_alias_runtime
+Command: "D:/JLScripter/tests/build-cleanup-final/jls.exe" "run" "D:/JLScripter/tests/import_alias_test.jls"
+Directory: D:/JLScripter/tests/build-cleanup-final
+"import_alias_runtime" start time: Sep 09 21:23 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+9
+{"ok":true}
+[Module]
+<end of output>
+Test time =   0.03 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[9]
+"import_alias_runtime" end time: Sep 09 21:23 Hora oficial do Brasil
+"import_alias_runtime" time elapsed: 00:00:00
+----------------------------------------------------------
+
+20/30 Testing: package_external_manifest
+20/30 Test: package_external_manifest
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_package_manifest_test.ps1" "-Jls" "D:/JLScripter/tests/build-cleanup-final/jls.exe" "-WorkDir" "D:/JLScripter/tests/build-cleanup-final/package-test"
+Directory: D:/JLScripter/tests/build-cleanup-final
+"package_external_manifest" start time: Sep 09 21:23 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+✓ Projeto criado em D:\JLScripter\tests\build-cleanup-final\package-test\CleanupPackage
+[erro] modules: ausentes nos dados: compress, crypto, csv, database, env, file, log, xml
+{
+  "intents": 34,
+  "knowledge_entries": 42,
+  "examples": 170,
+  "errors": 15,
+  "builtins": 24,
+  "libraries": 7,
+  "semantic_tokens": 65,
+  "rules": 23,
+  "topics": 42,
+  "example_concepts": 17,
+  "commands": 38,
+  "command_aliases": 71,
+  "features": 26,
+  "conversation_acts": 14,
+  "issues": 1
+}
+[aviso] A base da JLS_AI nao foi atualizada automaticamente. Use: jls ai update
+✓ pacote.json atualizado em D:\JLScripter\tests\build-cleanup-final\package-test\CleanupPackage\pacote.json
+<end of output>
+Test time =   1.59 sec
+----------------------------------------------------------
+Test Passed.
+"package_external_manifest" end time: Sep 09 21:23 Hora oficial do Brasil
+"package_external_manifest" time elapsed: 00:00:01
+----------------------------------------------------------
+
+21/30 Testing: http_server_lifecycle
+21/30 Test: http_server_lifecycle
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_http_lifetime_test.ps1" "-Jls" "D:/JLScripter/tests/build-cleanup-final/jls.exe" "-Fixture" "D:/JLScripter/tests/http_lifetime_shutdown_server.jls" "-Port" "39201"
+Directory: D:/JLScripter/tests/build-cleanup-final
+"http_server_lifecycle" start time: Sep 09 21:23 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+HTTP status=online; shutdown=stopping; processo encerrado
+<end of output>
+Test time =   0.71 sec
+----------------------------------------------------------
+Test Passed.
+"http_server_lifecycle" end time: Sep 09 21:23 Hora oficial do Brasil
+"http_server_lifecycle" time elapsed: 00:00:00
+----------------------------------------------------------
+
+22/30 Testing: legacy_importa_rejected
+22/30 Test: legacy_importa_rejected
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/build-cleanup-final/jls.exe" "-Fixture" "D:/JLScripter/tests/legacy_importa_error.jls" "-Expected" "JL003|JL002"
+Directory: D:/JLScripter/tests/build-cleanup-final
+"legacy_importa_rejected" start time: Sep 09 21:23 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+
+     +--------------------------------------------------------------------+
+     |                      JL003 - Erro de sintaxe                       |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:/JLScripter/tests/legacy_importa_error.jls              |
+     |                                                                    |
+     | Mensagem: Sintaxe removida: 'importa'. Use 'import #modulo' e      |
+     | 'import #modulo como alias'.                                       |
+     | Explicacao: A estrutura do código não corresponde à sintaxe     |
+     | esperada pela JLScript.                                            |
+     | Sugestao: Verifique parênteses, chaves, aspas e separadores       |
+     | próximos ao marcador.                                             |
+     | Documentacao: https://jlscript.dev/errors/JL003                    |
+     +--------------------------------------------------------------------+
+
+💡 [JLS_AI] Para uma explicacao didatica deste erro, digite: jls ai error
+<end of output>
+Test time =   0.49 sec
+----------------------------------------------------------
+Test Passed.
+"legacy_importa_rejected" end time: Sep 09 21:23 Hora oficial do Brasil
+"legacy_importa_rejected" time elapsed: 00:00:00
+----------------------------------------------------------
+
+23/30 Testing: legacy_importe_rejected
+23/30 Test: legacy_importe_rejected
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/build-cleanup-final/jls.exe" "-Fixture" "D:/JLScripter/tests/legacy_importe_error.jls" "-Expected" "JL003|JL002"
+Directory: D:/JLScripter/tests/build-cleanup-final
+"legacy_importe_rejected" start time: Sep 09 21:23 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+
+     +--------------------------------------------------------------------+
+     |                      JL003 - Erro de sintaxe                       |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:/JLScripter/tests/legacy_importe_error.jls              |
+     |                                                                    |
+     | Mensagem: Sintaxe removida: 'importe'. Use 'import #modulo' e      |
+     | 'import #modulo como alias'.                                       |
+     | Explicacao: A estrutura do código não corresponde à sintaxe     |
+     | esperada pela JLScript.                                            |
+     | Sugestao: Verifique parênteses, chaves, aspas e separadores       |
+     | próximos ao marcador.                                             |
+     | Documentacao: https://jlscript.dev/errors/JL003                    |
+     +--------------------------------------------------------------------+
+
+💡 [JLS_AI] Para uma explicacao didatica deste erro, digite: jls ai error
+<end of output>
+Test time =   0.40 sec
+----------------------------------------------------------
+Test Passed.
+"legacy_importe_rejected" end time: Sep 09 21:23 Hora oficial do Brasil
+"legacy_importe_rejected" time elapsed: 00:00:00
+----------------------------------------------------------
+
+24/30 Testing: legacy_usar_rejected
+24/30 Test: legacy_usar_rejected
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/build-cleanup-final/jls.exe" "-Fixture" "D:/JLScripter/tests/legacy_usar_error.jls" "-Expected" "JL003|JL002"
+Directory: D:/JLScripter/tests/build-cleanup-final
+"legacy_usar_rejected" start time: Sep 09 21:23 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+
+     +--------------------------------------------------------------------+
+     |                      JL003 - Erro de sintaxe                       |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:/JLScripter/tests/legacy_usar_error.jls                 |
+     |                                                                    |
+     | Mensagem: Sintaxe removida: 'usar'. Use 'import #modulo' e 'import |
+     | #modulo como alias'.                                               |
+     | Explicacao: A estrutura do código não corresponde à sintaxe     |
+     | esperada pela JLScript.                                            |
+     | Sugestao: Verifique parênteses, chaves, aspas e separadores       |
+     | próximos ao marcador.                                             |
+     | Documentacao: https://jlscript.dev/errors/JL003                    |
+     +--------------------------------------------------------------------+
+
+💡 [JLS_AI] Para uma explicacao didatica deste erro, digite: jls ai error
+<end of output>
+Test time =   0.42 sec
+----------------------------------------------------------
+Test Passed.
+"legacy_usar_rejected" end time: Sep 09 21:23 Hora oficial do Brasil
+"legacy_usar_rejected" time elapsed: 00:00:00
+----------------------------------------------------------
+
+25/30 Testing: legacy_apelido_rejected
+25/30 Test: legacy_apelido_rejected
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/build-cleanup-final/jls.exe" "-Fixture" "D:/JLScripter/tests/legacy_apelido_error.jls" "-Expected" "JL003|JL002"
+Directory: D:/JLScripter/tests/build-cleanup-final
+"legacy_apelido_rejected" start time: Sep 09 21:23 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+
+     +--------------------------------------------------------------------+
+     |                      JL003 - Erro de sintaxe                       |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:/JLScripter/tests/legacy_apelido_error.jls              |
+     |                                                                    |
+     | Mensagem: Sintaxe removida: 'apelido'. Use 'import #modulo' e      |
+     | 'import #modulo como alias'.                                       |
+     | Explicacao: A estrutura do código não corresponde à sintaxe     |
+     | esperada pela JLScript.                                            |
+     | Sugestao: Verifique parênteses, chaves, aspas e separadores       |
+     | próximos ao marcador.                                             |
+     | Documentacao: https://jlscript.dev/errors/JL003                    |
+     +--------------------------------------------------------------------+
+
+💡 [JLS_AI] Para uma explicacao didatica deste erro, digite: jls ai error
+<end of output>
+Test time =   0.42 sec
+----------------------------------------------------------
+Test Passed.
+"legacy_apelido_rejected" end time: Sep 09 21:23 Hora oficial do Brasil
+"legacy_apelido_rejected" time elapsed: 00:00:00
+----------------------------------------------------------
+
+26/30 Testing: legacy_api_declaration_rejected
+26/30 Test: legacy_api_declaration_rejected
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/build-cleanup-final/jls.exe" "-Fixture" "D:/JLScripter/tests/legacy_api_declaration_error.jls" "-Expected" "JL003|JL002"
+Directory: D:/JLScripter/tests/build-cleanup-final
+"legacy_api_declaration_rejected" start time: Sep 09 21:23 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+
+     +--------------------------------------------------------------------+
+     |                      JL003 - Erro de sintaxe                       |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:/JLScripter/tests/legacy_api_declaration_error.jls      |
+     |                                                                    |
+     | Mensagem: Sintaxe removida: declaração tipada com 'api'. Declare |
+     | valores com 'va', 'let' ou 'ins'.                                  |
+     | Explicacao: A estrutura do código não corresponde à sintaxe     |
+     | esperada pela JLScript.                                            |
+     | Sugestao: Verifique parênteses, chaves, aspas e separadores       |
+     | próximos ao marcador.                                             |
+     | Documentacao: https://jlscript.dev/errors/JL003                    |
+     +--------------------------------------------------------------------+
+
+💡 [JLS_AI] Para uma explicacao didatica deste erro, digite: jls ai error
+<end of output>
+Test time =   0.41 sec
+----------------------------------------------------------
+Test Passed.
+"legacy_api_declaration_rejected" end time: Sep 09 21:23 Hora oficial do Brasil
+"legacy_api_declaration_rejected" time elapsed: 00:00:00
+----------------------------------------------------------
+
+27/30 Testing: legacy_lista_declaration_rejected
+27/30 Test: legacy_lista_declaration_rejected
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/build-cleanup-final/jls.exe" "-Fixture" "D:/JLScripter/tests/legacy_lista_declaration_error.jls" "-Expected" "JL003|JL002"
+Directory: D:/JLScripter/tests/build-cleanup-final
+"legacy_lista_declaration_rejected" start time: Sep 09 21:23 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+
+     +--------------------------------------------------------------------+
+     |                      JL003 - Erro de sintaxe                       |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:/JLScripter/tests/legacy_lista_declaration_error.jls    |
+     |                                                                    |
+     | Mensagem: Sintaxe removida: declaração tipada com 'lista'.       |
+     | Declare valores com 'va', 'let' ou 'ins'.                          |
+     | Explicacao: A estrutura do código não corresponde à sintaxe     |
+     | esperada pela JLScript.                                            |
+     | Sugestao: Verifique parênteses, chaves, aspas e separadores       |
+     | próximos ao marcador.                                             |
+     | Documentacao: https://jlscript.dev/errors/JL003                    |
+     +--------------------------------------------------------------------+
+
+💡 [JLS_AI] Para uma explicacao didatica deste erro, digite: jls ai error
+<end of output>
+Test time =   0.42 sec
+----------------------------------------------------------
+Test Passed.
+"legacy_lista_declaration_rejected" end time: Sep 09 21:23 Hora oficial do Brasil
+"legacy_lista_declaration_rejected" time elapsed: 00:00:00
+----------------------------------------------------------
+
+28/30 Testing: legacy_info_dsl_rejected
+28/30 Test: legacy_info_dsl_rejected
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/build-cleanup-final/jls.exe" "-Fixture" "D:/JLScripter/tests/legacy_info_dsl_error.jls" "-Expected" "JL003|JL002"
+Directory: D:/JLScripter/tests/build-cleanup-final
+"legacy_info_dsl_rejected" start time: Sep 09 21:23 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+
+     +--------------------------------------------------------------------+
+     |                      JL003 - Erro de sintaxe                       |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:/JLScripter/tests/legacy_info_dsl_error.jls             |
+     |                                                                    |
+     | Mensagem: Sintaxe removida: 'info {}'. Use o manifesto externo     |
+     | jls.json.                                                          |
+     | Explicacao: A estrutura do código não corresponde à sintaxe     |
+     | esperada pela JLScript.                                            |
+     | Sugestao: Verifique parênteses, chaves, aspas e separadores       |
+     | próximos ao marcador.                                             |
+     | Documentacao: https://jlscript.dev/errors/JL003                    |
+     +--------------------------------------------------------------------+
+
+💡 [JLS_AI] Para uma explicacao didatica deste erro, digite: jls ai error
+<end of output>
+Test time =   0.42 sec
+----------------------------------------------------------
+Test Passed.
+"legacy_info_dsl_rejected" end time: Sep 09 21:23 Hora oficial do Brasil
+"legacy_info_dsl_rejected" time elapsed: 00:00:00
+----------------------------------------------------------
+
+29/30 Testing: legacy_class_pack_rejected
+29/30 Test: legacy_class_pack_rejected
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/build-cleanup-final/jls.exe" "-Fixture" "D:/JLScripter/tests/legacy_class_pack_error.jls" "-Expected" "JL003|JL002"
+Directory: D:/JLScripter/tests/build-cleanup-final
+"legacy_class_pack_rejected" start time: Sep 09 21:23 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+
+     +--------------------------------------------------------------------+
+     |                      JL003 - Erro de sintaxe                       |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:/JLScripter/tests/legacy_class_pack_error.jls           |
+     |                                                                    |
+     | Mensagem: Sintaxe removida: 'class'. Use 'import #modulo' e        |
+     | 'import #modulo como alias'.                                       |
+     | Explicacao: A estrutura do código não corresponde à sintaxe     |
+     | esperada pela JLScript.                                            |
+     | Sugestao: Verifique parênteses, chaves, aspas e separadores       |
+     | próximos ao marcador.                                             |
+     | Documentacao: https://jlscript.dev/errors/JL003                    |
+     +--------------------------------------------------------------------+
+
+💡 [JLS_AI] Para uma explicacao didatica deste erro, digite: jls ai error
+<end of output>
+Test time =   0.43 sec
+----------------------------------------------------------
+Test Passed.
+"legacy_class_pack_rejected" end time: Sep 09 21:23 Hora oficial do Brasil
+"legacy_class_pack_rejected" time elapsed: 00:00:00
+----------------------------------------------------------
+
+30/30 Testing: legacy_module_alias_rejected
+30/30 Test: legacy_module_alias_rejected
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_expected_failure.ps1" "-Jls" "D:/JLScripter/tests/build-cleanup-final/jls.exe" "-Fixture" "D:/JLScripter/tests/legacy_module_alias_error.jls" "-Expected" "JL003|JL002"
+Directory: D:/JLScripter/tests/build-cleanup-final
+"legacy_module_alias_rejected" start time: Sep 09 21:23 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+
+     +--------------------------------------------------------------------+
+     |                   JL002 - Biblioteca inexistente                   |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:/JLScripter/tests/legacy_module_alias_error.jls         |
+     |                                                                    |
+     | Mensagem: Modulo oficial inexistente: #matematica                  |
+     | Explicacao: A biblioteca solicitada não está disponível para    |
+     | este projeto.                                                      |
+     | Sugestao: Confira o nome da biblioteca. Exemplo: '#http', e não   |
+     | '#htpp'.                                                           |
+     | Documentacao: https://jlscript.dev/errors/JL002                    |
+     +--------------------------------------------------------------------+
+
+💡 [JLS_AI] Para uma explicacao didatica deste erro, digite: jls ai error
+<end of output>
+Test time =   0.41 sec
+----------------------------------------------------------
+Test Passed.
+"legacy_module_alias_rejected" end time: Sep 09 21:23 Hora oficial do Brasil
+"legacy_module_alias_rejected" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Sep 09 21:23 Hora oficial do Brasil

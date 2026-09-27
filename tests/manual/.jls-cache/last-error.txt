@@ -1,0 +1,26 @@
+codigo=JL701
+mensagem=ConnectorTimeoutError: o Android não respondeu no endereço 192.168.1.2:5555 após 2000 ms. Use a porta de conexão exibida na tela principal da Depuração sem fio; ela normalmente é diferente da porta de pareamento.
+explicacao=A conexão com o dispositivo não está disponível, autorizada ou compatível com a operação solicitada.
+sugestao=Confira o transporte, o identificador, a autorização do aparelho e a disponibilidade do ADB/Bluetooth.
+arquivo=d:\JLScripter\tests\manual\connector_android_real.jls
+linha=0
+coluna=0
+--- fonte ---
+import #connector
+import #mobile
+
+// Troque pelo endereço e pela porta dinâmica mostrados em
+// Opções do desenvolvedor > Depuração sem fio no Android.
+let connection = #connector.adb("192.168.1.2", 5555, { timeout: 2 seconds })
+show(connection.state())
+show(connection.error())
+
+let phone = #mobile.connect(connection)
+show(phone.brand())
+show(phone.model())
+show(phone.battery())
+show(phone.storage())
+show(phone.memory())
+show(phone.stats())
+
+connection.disconnect()

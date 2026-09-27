@@ -1,0 +1,8 @@
+JLB 1
+CALL mostrar 1
+CALL esperar 1
+CALL esperar 1
+CALL esperar 1
+DECLARE minuto
+CALL mostrar 1
+CALL mostrar 1

@@ -1,0 +1,12 @@
+http_server_lifecycle 1 4.46867
+database_sqlite_real 1 0.966801
+compress_real_and_zip_slip 1 1.11177
+email_smtp_local_real 1 1.2194
+image_png_jpeg_bmp_real 1 0.826174
+audio_wav_pcm_real 1 1.70921
+official_all_libraries_smoke 1 0.418269
+compiler_and_bytecode_modes 1 6.75584
+security_parser_limits 1 1.14192
+security_bytecode_validation 1 0.847547
+security_update_manifest 1 0.67648
+---

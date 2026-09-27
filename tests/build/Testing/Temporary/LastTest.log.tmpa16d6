@@ -1,0 +1,29 @@
+Start testing: Sep 10 04:36 Hora oficial do Brasil
+----------------------------------------------------------
+29/39 Testing: process_real
+29/39 Test: process_real
+Command: "D:/JLScripter/tests/build/jls.exe" "--no-color" "run" "D:/JLScripter/tests/modules/process.test.jls"
+Directory: D:/JLScripter/tests/build
+"process_real" start time: Sep 10 04:36 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+saida-processo 
+
+erro-processo  
+
+7
+true
+true
+true
+0
+false
+true
+<end of output>
+Test time =   1.18 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[erro-processo]
+"process_real" end time: Sep 10 04:36 Hora oficial do Brasil
+"process_real" time elapsed: 00:00:01
+----------------------------------------------------------
+

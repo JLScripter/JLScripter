@@ -1,0 +1,7 @@
+{
+	"InstallScripts" : 
+	[
+		"D:/JLScripter/tests/warnings-gate/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

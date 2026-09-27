@@ -1,0 +1,48 @@
+Start testing: Sep 26 23:40 Hora oficial do Brasil
+----------------------------------------------------------
+21/83 Testing: http_api_express_real
+21/83 Test: http_api_express_real
+Command: "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" "-NoProfile" "-ExecutionPolicy" "Bypass" "-File" "D:/JLScripter/tests/run_http_api_express_test.ps1" "-Jls" "D:/JLScripter/tests/style-build/jls.exe" "-Fixture" "D:/JLScripter/tests/http_api_express_server.jls" "-Port" "39202"
+Directory: D:/JLScripter/tests/style-build
+"http_api_express_real" start time: Sep 26 23:40 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+Invoke-WebRequest : Não é possível localizar um parâmetro que coincida com o nome de parâmetro 'SkipHttpErrorCheck'.
+No D:\JLScripter\tests\run_http_api_express_test.ps1:27 caractere:185
++ ... text/plain; charset=utf-8" -Body $payload -SkipHttpErrorCheck -Timeou ...
++                                               ~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Invoke-WebRequest], ParameterBindingException
+    + FullyQualifiedErrorId : NamedParameterNotFound,Microsoft.PowerShell.Commands.InvokeWebRequestCommand
+ 
+<end of output>
+Test time =   1.91 sec
+----------------------------------------------------------
+Test Passed.
+"http_api_express_real" end time: Sep 26 23:40 Hora oficial do Brasil
+"http_api_express_real" time elapsed: 00:00:01
+----------------------------------------------------------
+
+22/83 Testing: whatsapp_cloud_api_real
+22/83 Test: whatsapp_cloud_api_real
+Command: "D:/JLScripter/tests/style-build/jls.exe" "run" "D:/JLScripter/tests/whatsapp_cloud_api_real.jls"
+Directory: D:/JLScripter/tests/style-build
+"whatsapp_cloud_api_real" start time: Sep 26 23:40 Hora oficial do Brasil
+Output:
+----------------------------------------------------------
+[JLS API] Servidor HTTP ouvindo em http://127.0.0.1:39203
+200
+true
+{"autorizado":"Bearer token-de-teste","corpo":"{\"messaging_product\":\"whatsapp\",\"recipient_type\":\"individual\",\"to\":\"5511999999999\",\"type\":\"text\",\"text\":{\"preview_url\":false,\"body\":\"Olá pela Cloud API\"}}","caminho":"/vTeste/phone-123/messages"}
+{"id":1,"nome":"e2e","phoneNumberId":"phone-123","versao":"vTeste","baseUrl":"http://127.0.0.1:39203","configurado":true}
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[200[
+]+true[
+]+.*Bearer token-de-teste.*messaging_product.*whatsapp.*phoneNumberId.*phone-123]
+"whatsapp_cloud_api_real" end time: Sep 26 23:40 Hora oficial do Brasil
+"whatsapp_cloud_api_real" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Sep 26 23:40 Hora oficial do Brasil

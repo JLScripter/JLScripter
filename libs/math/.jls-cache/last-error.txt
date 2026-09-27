@@ -1,0 +1,16 @@
+codigo=JL501
+titulo=Biblioteca inexistente
+mensagem=Biblioteca externa nao instalada: math
+sugestao=Confira o nome da biblioteca importada.
+arquivo=d:\JLScripter\libs\math\math.jls
+linha=0
+coluna=0
+tamanho=1
+origem=runtime
+--- fonte ---
+import math
+
+
+mostrar(math.soma(10,5))
+
+mostrar(math.multiplicar(3,4))
