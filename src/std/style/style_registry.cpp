@@ -46,3 +46,13 @@ std::shared_ptr<StyleObject> StyleRegistry::resolve(const std::string &type, con
     merge(direct, order, values);
     return std::make_shared<StyleObject>(StyleObject::Kind::Style, std::move(order), std::move(values));
 }
+
+std::shared_ptr<StyleObject> StyleRegistry::compose(const std::shared_ptr<StyleObject> &base,
+                                                    const std::shared_ptr<StyleObject> &overlay)
+{
+    std::vector<std::string> order;
+    std::unordered_map<std::string, Value> values;
+    merge(base, order, values);
+    merge(overlay, order, values);
+    return std::make_shared<StyleObject>(StyleObject::Kind::Style, std::move(order), std::move(values));
+}

@@ -24,6 +24,8 @@ enum class JLErrorCode
     UI_WINDOW,
     UI_RENDERER,
     UI_ATTRIBUTE,
+    AUDIO,
+    AUDIO_UNSUPPORTED,
     INTERNAL
 };
 

@@ -21,7 +21,7 @@ module.exports = {
   ],
   roots: {
     api: { kind: "module", children: methods([
-      "criarApi", "criarServidor", "servidor", "api", "consultar", "obter",
+      "criar", "create", "criarApi", "criarServidor", "servidor", "server", "api", "consultar", "obter",
       "requisitar", "enviar", "enviarJson", "atualizar", "modificar", "remover",
     ]) },
     math: { kind: "module", children: { PI: { kind: "constant" }, E: { kind: "constant" }, ...methods(mathMethods) } },
@@ -29,8 +29,9 @@ module.exports = {
     system: { kind: "module" },
     watch: { kind: "module", children: methods(["site", "api"]) },
     whatsapp: { kind: "module", children: methods([
-      "adicionar", "add", "selecionar", "select", "trocar", "switch", "listar",
-      "list", "atual", "current", "remover", "remove", "conectar", "connect",
+      "criar", "create", "configurar", "configure", "adicionar", "add",
+      "selecionar", "select", "listar", "list", "atual", "current",
+      "remover", "remove", "conectar", "connect",
     ]) },
     connector: {
       kind: "module",
@@ -71,7 +72,7 @@ module.exports = {
     cli: { kind: "module", children: methods(["criar"]) },
     email: { kind: "module", children: methods(["smtp"]) },
     image: { kind: "module", children: methods(["abrir"]) },
-    audio: { kind: "module", children: methods(["abrir"]) },
+    audio: { kind: "module", children: methods(["abrir", "open"]) },
     style: { kind: "module", children: methods(["criar", "create", "juntar", "merge", "tema", "theme", "class", "classe", "type", "tipo", "id"]) },
     ui: { kind: "module", children: methods(["janela", "window"]) },
     compiler: { kind: "module", children: methods(["create", "language", "tokenize", "featureStatus"]) },

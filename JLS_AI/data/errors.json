@@ -210,6 +210,18 @@
       "explanation": "O atributo não existe, possui tipo incorreto ou não pode ser usado nesse elemento.",
       "suggestion": "Confira os atributos globais e os atributos específicos de formulário.",
       "source": "src/errors/jerror.cpp", "origin": "jerror", "status": "classified"
+    },
+    {
+      "code": "JL850", "title": "Falha de áudio", "topic": "audio",
+      "explanation": "O WAV PCM, o buffer ou o dispositivo de saída do Windows não conseguiu concluir a operação.",
+      "suggestion": "Confira o arquivo WAV PCM e a disponibilidade do dispositivo de áudio do Windows.",
+      "source": "src/errors/jerror.cpp", "origin": "jerror", "status": "classified"
+    },
+    {
+      "code": "JL851", "title": "Formato de áudio não suportado", "topic": "audio",
+      "explanation": "O formato não possui decoder e backend reais integrados ao runtime atual.",
+      "suggestion": "Use WAV PCM de 8, 16, 24 ou 32 bits; MP3 e AAC não são simulados.",
+      "source": "src/errors/jerror.cpp", "origin": "jerror", "status": "classified"
     }
   ]
 }

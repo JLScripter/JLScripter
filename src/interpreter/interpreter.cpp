@@ -840,8 +840,14 @@ Value Interpreter::visitarMethodCall(
             return Value::fromString(requisicao->obter().metodo);
         if ((node->metodo == "caminho" || node->metodo == "path") && node->argumentos.empty())
             return Value::fromString(requisicao->obter().caminho);
+        if ((node->metodo == "url" || node->metodo == "urlOriginal" || node->metodo == "originalUrl") && node->argumentos.empty())
+            return Value::fromString(requisicao->obter().originalUrl());
         if ((node->metodo == "header" || node->metodo == "cabecalho") && node->argumentos.size() == 1)
             return Value::fromString(requisicao->obter().header(visitar(node->argumentos[0]).toString()));
+        if ((node->metodo == "param" || node->metodo == "parametro") && node->argumentos.size() == 1)
+            return Value::fromString(requisicao->obter().param(visitar(node->argumentos[0]).toString()));
+        if ((node->metodo == "query" || node->metodo == "consulta") && node->argumentos.size() == 1)
+            return Value::fromString(requisicao->obter().query(visitar(node->argumentos[0]).toString()));
         throw std::runtime_error("Metodo invalido no objeto Request: " + node->metodo);
     }
 

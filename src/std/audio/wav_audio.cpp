@@ -44,14 +44,22 @@ std::int64_t duracaoMs(const Value &valor, const std::string &nome)
 }
 }
 
-WavAudio::WavAudio(const std::string &caminho) : NativeObject("audio.wav")
+WavAudio::WavAudio(const std::string &caminho)
+    : NativeObject("audio.wav"), backend(createAudioBackend())
 {
     std::ifstream entrada(caminho, std::ios::binary);
-    if (!entrada) throw std::runtime_error("Arquivo não encontrado: " + caminho + " (#audio.abrir)");
+    if (!entrada) throw std::runtime_error("AudioFileError: arquivo não encontrado: " + caminho + ".");
+    entrada.seekg(0, std::ios::end);
+    const std::streamoff tamanhoArquivo = entrada.tellg();
+    entrada.seekg(0, std::ios::beg);
+    if (tamanhoArquivo < 44) throw std::runtime_error("AudioFileError: WAV menor que o cabeçalho PCM mínimo.");
     char id[4]; entrada.read(id, 4);
-    if (!entrada || std::memcmp(id, "RIFF", 4) != 0) throw std::runtime_error("#audio.abrir: arquivo não é RIFF/WAV.");
-    (void)ler32(entrada); entrada.read(id, 4);
-    if (!entrada || std::memcmp(id, "WAVE", 4) != 0) throw std::runtime_error("#audio.abrir: formato WAVE ausente.");
+    if (!entrada || std::memcmp(id, "RIFF", 4) != 0) throw std::runtime_error("AudioFileError: arquivo não é RIFF/WAV.");
+    const std::uint32_t tamanhoRiff = ler32(entrada);
+    if (static_cast<std::uint64_t>(tamanhoRiff) + 8 > static_cast<std::uint64_t>(tamanhoArquivo))
+        throw std::runtime_error("AudioFileError: tamanho RIFF excede o arquivo disponível.");
+    entrada.read(id, 4);
+    if (!entrada || std::memcmp(id, "WAVE", 4) != 0) throw std::runtime_error("AudioFileError: formato WAVE ausente.");
     bool temFormato = false, temDados = false;
     while (entrada && (!temFormato || !temDados))
     {
@@ -62,10 +70,17 @@ WavAudio::WavAudio(const std::string &caminho) : NativeObject("audio.wav")
             if (tamanho < 16) throw std::runtime_error("#audio.abrir: chunk fmt inválido.");
             const std::uint16_t formato = ler16(entrada);
             canaisAudio = ler16(entrada); taxaAudio = ler32(entrada);
-            (void)ler32(entrada); (void)ler16(entrada); bitsAudio = ler16(entrada);
+            const std::uint32_t bytesPorSegundo = ler32(entrada);
+            const std::uint16_t alinhamento = ler16(entrada);
+            bitsAudio = ler16(entrada);
             if (tamanho > 16) entrada.seekg(tamanho - 16, std::ios::cur);
             if (formato != 1 || (bitsAudio != 8 && bitsAudio != 16 && bitsAudio != 24 && bitsAudio != 32))
                 throw std::runtime_error("#audio.abrir suporta WAV PCM de 8, 16, 24 ou 32 bits.");
+            if (canaisAudio == 0 || canaisAudio > 8 || taxaAudio < 1000 || taxaAudio > 384000)
+                throw std::runtime_error("AudioFileError: canais ou sample rate PCM inválidos.");
+            const std::uint16_t alinhamentoEsperado = static_cast<std::uint16_t>(canaisAudio * (bitsAudio / 8));
+            if (alinhamento != alinhamentoEsperado || bytesPorSegundo != taxaAudio * alinhamentoEsperado)
+                throw std::runtime_error("AudioFileError: block align ou byte rate não corresponde ao formato PCM.");
             temFormato = true;
         }
         else if (std::memcmp(id, "data", 4) == 0)
@@ -84,15 +99,52 @@ WavAudio::WavAudio(const std::string &caminho) : NativeObject("audio.wav")
 
 std::uint16_t WavAudio::bytesPorAmostra() const { return static_cast<std::uint16_t>(bitsAudio / 8); }
 std::uint64_t WavAudio::quadros() const { return dados.size() / (canaisAudio * bytesPorAmostra()); }
-bool WavAudio::possuiPropriedade(const std::string &nome) const { return nome == "duracao" || nome == "canais" || nome == "taxa"; }
+bool WavAudio::possuiPropriedade(const std::string &nome) const
+{
+    return nome == "duracao" || nome == "duration" || nome == "canais" || nome == "channels" ||
+           nome == "taxa" || nome == "sampleRate" || nome == "posicao" || nome == "position" ||
+           nome == "estado" || nome == "state" || nome == "carregado" || nome == "loaded" ||
+           nome == "backendInicializado" || nome == "backendInitialized" ||
+           nome == "dispositivoInicializado" || nome == "deviceInitialized" ||
+           nome == "quadrosEnviados" || nome == "framesSubmitted";
+}
 Value WavAudio::obterPropriedade(const std::string &nome) const
 {
-    if (nome == "duracao") return Value::fromDuration(static_cast<std::int64_t>(quadros() * 1000 / taxaAudio));
-    if (nome == "canais") return Value::fromNumber(canaisAudio);
-    if (nome == "taxa") return Value::fromNumber(taxaAudio);
+    if (nome == "duracao" || nome == "duration") return Value::fromDuration(static_cast<std::int64_t>(quadros() * 1000 / taxaAudio));
+    if (nome == "canais" || nome == "channels") return Value::fromNumber(canaisAudio);
+    if (nome == "taxa" || nome == "sampleRate") return Value::fromNumber(taxaAudio);
+    if (nome == "posicao" || nome == "position")
+        return Value::fromDuration(static_cast<std::int64_t>(backend->positionFrames() * 1000 / taxaAudio));
+    if (nome == "estado") return Value::fromString(estado(true));
+    if (nome == "state") return Value::fromString(estado(false));
+    if (nome == "carregado" || nome == "loaded") return Value::fromBoolean(true);
+    if (nome == "backendInicializado" || nome == "backendInitialized") return Value::fromBoolean(backend && backend->available());
+    if (nome == "dispositivoInicializado" || nome == "deviceInitialized") return Value::fromBoolean(backend->deviceInitialized());
+    if (nome == "quadrosEnviados" || nome == "framesSubmitted") return Value::fromNumber(static_cast<double>(backend->framesSubmitted()));
     return NativeObject::obterPropriedade(nome);
 }
-bool WavAudio::possuiMetodo(const std::string &nome) const { return nome == "cortar" || nome == "volume" || nome == "salvar"; }
+bool WavAudio::possuiMetodo(const std::string &nome) const
+{
+    return nome == "cortar" || nome == "cut" || nome == "volume" || nome == "salvar" || nome == "save" ||
+           nome == "tocar" || nome == "play" || nome == "pausar" || nome == "pause" ||
+           nome == "continuar" || nome == "resume" || nome == "parar" || nome == "stop";
+}
+
+void WavAudio::tocar()
+{
+    backend->play(AudioPcmFormat{canaisAudio, taxaAudio, bitsAudio}, dados);
+}
+
+std::string WavAudio::estado(bool portugues) const
+{
+    switch (backend->state())
+    {
+    case AudioPlaybackState::Playing: return portugues ? "tocando" : "playing";
+    case AudioPlaybackState::Paused: return portugues ? "pausado" : "paused";
+    case AudioPlaybackState::Completed: return portugues ? "concluido" : "completed";
+    default: return portugues ? "parado" : "stopped";
+    }
+}
 
 void WavAudio::cortar(std::int64_t inicioMs, std::int64_t fimMs)
 {
@@ -147,15 +199,19 @@ void WavAudio::salvar(const std::string &caminho) const
 
 Value WavAudio::executarMetodo(const std::string &nome, const std::vector<Value> &a)
 {
-    if (nome == "cortar") { ModuleUtils::quantidade(a, 2, 2, "audio.cortar"); cortar(duracaoMs(a[0], nome), duracaoMs(a[1], nome)); return Value::null(); }
+    if (nome == "cortar" || nome == "cut") { ModuleUtils::quantidade(a, 2, 2, "audio.cortar/cut"); cortar(duracaoMs(a[0], nome), duracaoMs(a[1], nome)); return Value::null(); }
     if (nome == "volume") { ModuleUtils::quantidade(a, 1, 1, "audio.volume"); volume(ModuleUtils::numero(a, 0, "audio.volume")); return Value::null(); }
-    if (nome == "salvar") { ModuleUtils::quantidade(a, 1, 1, "audio.salvar"); salvar(ModuleUtils::texto(a, 0, "audio.salvar")); return Value::fromBoolean(true); }
+    if (nome == "salvar" || nome == "save") { ModuleUtils::quantidade(a, 1, 1, "audio.salvar/save"); salvar(ModuleUtils::texto(a, 0, "audio.salvar/save")); return Value::fromBoolean(true); }
+    if (nome == "tocar" || nome == "play") { ModuleUtils::quantidade(a, 0, 0, "audio.tocar/play"); tocar(); return Value::fromBoolean(true); }
+    if (nome == "pausar" || nome == "pause") { ModuleUtils::quantidade(a, 0, 0, "audio.pausar/pause"); backend->pause(); return Value::null(); }
+    if (nome == "continuar" || nome == "resume") { ModuleUtils::quantidade(a, 0, 0, "audio.continuar/resume"); backend->resume(); return Value::null(); }
+    if (nome == "parar" || nome == "stop") { ModuleUtils::quantidade(a, 0, 0, "audio.parar/stop"); backend->stop(); return Value::null(); }
     return NativeObject::executarMetodo(nome, a);
 }
 
 Value WavAudio::executarMetodoNomeado(const std::string &nome, const CallArguments &a)
 {
-    if (nome != "cortar" || !a.hasNamed()) return NativeObject::executarMetodoNomeado(nome, a);
+    if ((nome != "cortar" && nome != "cut") || !a.hasNamed()) return NativeObject::executarMetodoNomeado(nome, a);
     if (!a.positional.empty() || a.named.size() != 2 || !a.named.count("inicio") || !a.named.count("fim"))
         throw std::runtime_error("ArgumentError: audio.cortar(inicio: ..., fim: ...) exige inicio e fim.");
     cortar(duracaoMs(a.named.at("inicio"), nome), duracaoMs(a.named.at("fim"), nome));

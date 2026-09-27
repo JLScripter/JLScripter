@@ -13,4 +13,6 @@ void setType(const std::string &name, std::shared_ptr<StyleObject> style);
 void setId(const std::string &name, std::shared_ptr<StyleObject> style);
 std::shared_ptr<StyleObject> resolve(const std::string &type, const std::string &classes, const std::string &id,
                                      const std::shared_ptr<StyleObject> &direct = nullptr);
+std::shared_ptr<StyleObject> compose(const std::shared_ptr<StyleObject> &base,
+                                     const std::shared_ptr<StyleObject> &overlay);
 }

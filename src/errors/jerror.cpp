@@ -107,6 +107,18 @@ JLErrorDiagnostic JLError::analisar(const std::string &mensagem, const std::stri
         erro.explicacao = "Os argumentos da chamada não correspondem aos parâmetros declarados pela função.";
         erro.sugestao = "Confira nomes, ordem, duplicidade e parâmetros obrigatórios da chamada.";
     }
+    else if (contem(mensagem, "AudioUnsupportedError:"))
+    {
+        erro.code = JLErrorCode::AUDIO_UNSUPPORTED;
+        erro.explicacao = "O formato solicitado não possui decoder e backend reais na versão atual.";
+        erro.sugestao = "Use WAV PCM de 8, 16, 24 ou 32 bits; MP3/AAC não são simulados.";
+    }
+    else if (contem(mensagem, "AudioError:") || contem(mensagem, "AudioFileError:") || contem(mensagem, "#audio."))
+    {
+        erro.code = JLErrorCode::AUDIO;
+        erro.explicacao = "O arquivo, o formato PCM ou o dispositivo de saída não pôde concluir a operação de áudio.";
+        erro.sugestao = "Confira o WAV PCM e verifique se o Windows possui um dispositivo de áudio disponível.";
+    }
     else if (contem(normalizada, "falha ao vincular a porta") ||
              contem(normalizada, "porta http invalida") ||
              contem(normalizada, "address already in use") ||
@@ -213,6 +225,10 @@ std::string JLError::identificador(JLErrorCode codigo)
         return "JL904";
     case JLErrorCode::UI_ATTRIBUTE:
         return "JL905";
+    case JLErrorCode::AUDIO:
+        return "JL850";
+    case JLErrorCode::AUDIO_UNSUPPORTED:
+        return "JL851";
     default:
         return "JL010";
     }
@@ -250,6 +266,10 @@ std::string JLError::titulo(JLErrorCode codigo)
         return "Falha na janela nativa";
     case JLErrorCode::UI_ATTRIBUTE:
         return "Atributo visual inválido";
+    case JLErrorCode::AUDIO:
+        return "Falha de áudio";
+    case JLErrorCode::AUDIO_UNSUPPORTED:
+        return "Formato de áudio não suportado";
     case JLErrorCode::FILE_NOT_FOUND:
         return "Arquivo não encontrado";
     case JLErrorCode::PORT_UNAVAILABLE:

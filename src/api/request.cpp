@@ -22,3 +22,15 @@ std::string Request::header(const std::string &nome) const
     }
     return "";
 }
+
+std::string Request::param(const std::string &nome) const
+{
+    const auto it = parametros.find(nome);
+    return it == parametros.end() ? "" : it->second;
+}
+
+std::string Request::query(const std::string &nome) const
+{
+    const auto it = consulta.find(nome);
+    return it == consulta.end() ? "" : it->second;
+}

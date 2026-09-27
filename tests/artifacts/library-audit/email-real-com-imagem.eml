@@ -1,26 +1,26 @@
-Content-Type: multipart/mixed; boundary=------------------------CHk1H19F5e1C5pKSTnaAqV
+Content-Type: multipart/mixed; boundary=------------------------9iKXKvKRWjFjceAlftIZsS
 Mime-Version: 1.0
 To: lucasaguiel5@gmail.com
 From: lucasaguiel5@gmail.com
 Subject: Teste JLScript
 
---------------------------CHk1H19F5e1C5pKSTnaAqV
+--------------------------9iKXKvKRWjFjceAlftIZsS
 Content-Type: text/plain; charset=utf-8
 Content-Transfer-Encoding: 8bit
 
 Ol?? pela JLScript
---------------------------CHk1H19F5e1C5pKSTnaAqV
+--------------------------9iKXKvKRWjFjceAlftIZsS
 Content-Type: text/html; charset=utf-8
 Content-Transfer-Encoding: 8bit
 
 <h1>Ol??</h1>
---------------------------CHk1H19F5e1C5pKSTnaAqV
+--------------------------9iKXKvKRWjFjceAlftIZsS
 Content-Disposition: attachment; filename="anexo.txt"
 Content-Type: text/plain; charset=utf-8
 Content-Transfer-Encoding: base64
 
 Y29udGV1ZG8tYW5leG8=
---------------------------CHk1H19F5e1C5pKSTnaAqV
+--------------------------9iKXKvKRWjFjceAlftIZsS
 Content-Disposition: attachment; filename="jlscript-vscode-real.png"
 Content-Type: image/png
 Content-Transfer-Encoding: base64
@@ -2827,4 +2827,4 @@ ASoTASJABIgAESACRIAIdDMClAB3sxNO3SUCRIAIMAK0JQJEgAgQASJABIhA9yNACXD3O+fUYyJA
 BIgAESACRIAIEAEiQASIQLck0ONG/iUSIkAEiAARIALtR8B44CP3TdqvF10qMv3XTwSIABEgAkSg
 uxKgFeBu+dyDOk0EiAARIAJEoNsSoI4TASJABIhANybw/wAAAP//5ZkxuwAAAAZJREFUAwAbL66Z
 uzwAqgAAAABJRU5ErkJggg==
---------------------------CHk1H19F5e1C5pKSTnaAqV--
+--------------------------9iKXKvKRWjFjceAlftIZsS--

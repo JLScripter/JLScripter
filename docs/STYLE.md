@@ -28,7 +28,7 @@ As propriedades possuem nomes em português e aliases em inglês, como `largura`
 - Dimensões: `largura`, `altura`, `minLargura`, `maxLargura`, `minAltura`, `maxAltura`.
 - Cores: `cor`, `fundo`, `opacidade` (de 0 a 1). Hexadecimal aceita `#RGB`, `#RGBA`, `#RRGGBB` e `#RRGGBBAA`; nomes e funções de cor são armazenados como texto para o renderer.
 - Espaçamento: `margem`, `padding` e os quatro lados com sufixos `Topo`, `Direita`, `Baixo` e `Esquerda`. Uma lista segue a ordem topo/direita/baixo/esquerda, como em `[8, 16]`.
-- Bordas e texto: `borda`, `bordaCor`, `bordaLargura`, `bordaEstilo`, `raio`, `fonte`, `tamanhoFonte`, `pesoFonte`, `alinhamento`, `decoracao`, `alturaLinha` e `espacamentoLetras`.
+- Bordas e texto: `borda`, `bordaCor`, `bordaLargura`, `bordaEstilo`, `raio`, `fonte`, `tamanhoFonte`, `pesoFonte`, `estiloFonte`, `alinhamento`, `decoracao`, `alturaLinha` e `espacamentoLetras`.
 - Layout: `layout` aceita `flex`, `grid`, `bloco`/`block`, `inline` e `nenhum`/`none`; `direcao`, `alinhar`, `justificar`, `gap`, `colunas` e `linhas` descrevem as opções.
 - Posição: `posicao` aceita estática, relativa, absoluta, fixa ou `sticky`; `topo`, `direita`, `baixo`, `esquerda` e `zIndex` refinam a posição.
 - Transformação: `escala`, `rotacao` (número em graus ou texto com `deg`/`rad`), `moverX` e `moverY`.
@@ -50,6 +50,13 @@ va painel = style({
 ```
 
 `responsivo` permite nomes de breakpoint livres; a interpretação de tamanhos e aplicação de estados pertence ao futuro renderer. Em `transicao`, `duracao` e `delay` recebem número de milissegundos ou uma duração nativa como `200 ms`; `easing` e `propriedade` recebem texto.
+
+O schema é independente do backend. No renderer Win32, `fontStyle`/`estiloFonte`,
+`textDecoration`/`decoracao`, `lineHeight`/`alturaLinha`, cores `rgb(...)`, os
+quatro lados de padding e `gap` horizontal possuem efeito nativo verificado.
+Propriedades que ainda são apenas representadas pelo modelo estão marcadas como
+`PARTIAL` ou `UNSUPPORTED` em [UI_COMPATIBILITY.md](UI_COMPATIBILITY.md); sua
+presença em um `StyleObject` não deve ser confundida com efeito visual.
 
 ## Composição e temas
 

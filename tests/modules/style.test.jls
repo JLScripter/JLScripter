@@ -9,6 +9,7 @@ teste("style cria objeto estruturado e aliases", func() {
         background: corBase,
         opacity: 0.9,
         padding: [8, 16],
+        fontStyle: "italic",
         layout: "flex",
         hover: { escala: 1.02, cor: "white" },
         transition: { duracao: 200 ms, easing: "ease-out" },
@@ -22,6 +23,7 @@ teste("style cria objeto estruturado e aliases", func() {
     teste.igual(card.paddingDireita, 16)
     teste.igual(card.paddingBaixo, 8)
     teste.igual(card.paddingEsquerda, 16)
+    teste.igual(card.estiloFonte, "italic")
     teste.igual(card.hover.escala, 1.02)
     teste.igual(card.responsivo.celular.largura, "100%")
     teste.igual(card.transicao.duracao, 200 ms)

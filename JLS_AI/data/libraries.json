@@ -15,7 +15,8 @@
       "resolver_names": ["api"],
       "imports": ["import #api"],
       "status": "implemented",
-      "members": ["criarApi", "criarServidor", "servidor", "consultar", "obter", "requisitar", "enviar", "enviarJson", "atualizar", "modificar", "remover"],
+      "members": ["criar", "create", "criarApi", "criarServidor", "servidor", "server", "consultar", "obter", "requisitar", "enviar", "enviarJson", "atualizar", "modificar", "remover", "Request.param", "Request.query", "Request.body", "Response.status", "Response.json"],
+      "limitations": "O servidor embutido escuta apenas no loopback por segurança; proxy, TLS de entrada e exposição em LAN devem ficar em um proxy reverso.",
       "source": "src/std/api/api_module.cpp"
     },
     {
@@ -48,22 +49,22 @@
       "resolver_names": ["whatsapp"],
       "imports": ["import #whatsapp"],
       "status": "implemented_partial",
-      "members": ["conectar", "adicionar", "selecionar", "listar", "atual", "remover", "mensagem.enviar"],
-      "limitations": "As operações reais dependem do processo whatsapp-connector; APIs simuladas foram removidas.",
+      "members": ["criar", "create", "configurar", "configure", "conectar", "connect", "selecionar", "listar", "atual", "remover", "mensagem.enviar", "mensagem.enviarImagem", "mensagem.enviarDocumento", "mensagem.enviarTemplate", "requisitar"],
+      "limitations": "Cliente HTTP real da API oficial, sem WhatsApp Web e sem QR Code. A validação contra a Meta exige token, Phone Number ID, versão da Graph API e conta autorizada; o transporte e o payload são testados ponta a ponta contra servidor local.",
       "source": "src/std/whatsapp/whatsapp_module.cpp"
     },
     {
       "id": "connector",
       "resolver_names": ["connector"],
       "imports": ["import #connector"],
-      "status": "implemented",
+      "status": "implemented_partial",
       "members": ["usb", "ip", "adb", "adbPair", "adbDevices", "bluetooth"],
       "limitations": "connector.ip abre TCP genérico; Android usa connector.adb ou USB com ADB autorizado.",
       "source": "src/std/connector/connector_module.cpp"
     },
     {
       "id": "mobile", "resolver_names": ["mobile"], "imports": ["import #mobile"],
-      "status": "implemented", "members": ["conectar", "connect", "marca", "modelo", "bateria", "armazenamento", "memoria", "estatisticas"],
+      "status": "implemented_partial", "members": ["conectar", "connect", "marca", "modelo", "bateria", "armazenamento", "memoria", "estatisticas"],
       "limitations": "Exige Android conectado e autorizado via ADB; conexão TCP genérica não identifica celular.",
       "source": "src/std/mobile/mobile_module.cpp"
     },
@@ -140,12 +141,12 @@
     },
     {
       "id": "audio", "resolver_names": ["audio"], "imports": ["import #audio"],
-      "status": "implemented", "members": ["abrir", "duracao", "canais", "taxa", "cortar", "volume", "salvar"],
-      "limitations": "WAV PCM real; MP3 não é exposto sem codec.", "source": "src/std/audio/audio_module.cpp"
+      "status": "implemented", "members": ["abrir", "open", "duracao", "duration", "canais", "channels", "taxa", "sampleRate", "posicao", "position", "estado", "state", "tocar", "play", "pausar", "pause", "continuar", "resume", "parar", "stop", "cortar", "cut", "volume", "salvar", "save"],
+      "limitations": "Playback real usa waveOut no Windows. WAV PCM 8/16/24/32 bits; MP3/AAC retornam JL851 porque não existe decoder integrado.", "source": "src/std/audio/audio_module.cpp"
     },
     {
       "id": "style", "resolver_names": ["style"], "imports": ["import #style"],
-      "status": "implemented", "members": ["__call", "criar", "create", "juntar", "merge", "tema", "theme", "class", "classe", "type", "tipo", "id"],
+      "status": "implemented_partial", "members": ["__call", "criar", "create", "juntar", "merge", "tema", "theme", "class", "classe", "type", "tipo", "id"],
       "limitations": "Cascata simples por tipo, classe e id; sem seletores CSS compostos.", "source": "src/std/style/style_module.cpp"
     },
     {
@@ -162,7 +163,7 @@
     },
     {
       "id": "ui", "resolver_names": ["ui"], "imports": ["import #ui"],
-      "status": "implemented", "members": ["janela", "window", "Window.titulo", "Window.title", "Window.ui", "Window.style", "Window.abrir", "Window.open"],
+      "status": "implemented_partial", "members": ["janela", "window", "Window.titulo", "Window.title", "Window.ui", "Window.style", "Window.abrir", "Window.open"],
       "limitations": "UI declarativa V2 e renderer Win32; eventos de clique permanecem reservados para versão futura.", "source": "src/std/ui/ui_module.cpp"
     }
   ]

@@ -181,7 +181,7 @@ target_include_directories(
 target_include_directories(jls SYSTEM PRIVATE third_party/stb)
 
 if(WIN32)
-    target_link_libraries(jls PRIVATE winhttp wininet bcrypt wintrust crypt32 ws2_32 iphlpapi shell32 user32 gdi32 comctl32)
+    target_link_libraries(jls PRIVATE winhttp wininet bcrypt wintrust crypt32 ws2_32 iphlpapi shell32 user32 gdi32 comctl32 winmm)
 endif()
 
 include(CTest)
@@ -286,6 +286,18 @@ if(BUILD_TESTING)
             -Fixture "${CMAKE_CURRENT_SOURCE_DIR}/tests/http_lifetime_shutdown_server.jls"
             -Port 39201)
 
+    add_test(NAME http_api_express_real
+        COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass
+            -File "${CMAKE_CURRENT_SOURCE_DIR}/tests/run_http_api_express_test.ps1"
+            -Jls $<TARGET_FILE:jls>
+            -Fixture "${CMAKE_CURRENT_SOURCE_DIR}/tests/http_api_express_server.jls"
+            -Port 39202)
+
+    add_test(NAME whatsapp_cloud_api_real
+        COMMAND $<TARGET_FILE:jls> run "${CMAKE_CURRENT_SOURCE_DIR}/tests/whatsapp_cloud_api_real.jls")
+    set_tests_properties(whatsapp_cloud_api_real PROPERTIES
+        PASS_REGULAR_EXPRESSION "200[\r\n]+true[\r\n]+.*Bearer token-de-teste.*messaging_product.*whatsapp.*phoneNumberId.*phone-123")
+
     add_test(NAME phase1_official_modules
         COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass
             -File "${CMAKE_CURRENT_SOURCE_DIR}/tests/run_phase1_modules.ps1"
@@ -388,6 +400,14 @@ if(BUILD_TESTING)
             -Jls $<TARGET_FILE:jls>
             -Fixture "${CMAKE_CURRENT_SOURCE_DIR}/tests/modules/audio.test.jls"
             -ProjectRoot "${CMAKE_CURRENT_SOURCE_DIR}")
+
+    if(WIN32)
+        add_test(NAME audio_windows_playback_real
+            COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass
+                -File "${CMAKE_CURRENT_SOURCE_DIR}/tests/e2e/audio/run.ps1"
+                -Jls $<TARGET_FILE:jls>
+                -ProjectRoot "${CMAKE_CURRENT_SOURCE_DIR}")
+    endif()
 
     add_test(NAME official_all_libraries_smoke
         COMMAND $<TARGET_FILE:jls> --no-color test)

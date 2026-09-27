@@ -8,16 +8,22 @@ class Request
 public:
     // Campos publicos por compatibilidade com usos existentes.
     std::string metodo;              // GET, POST, PUT, PATCH, DELETE
-    std::string caminho;             // /rota?parametro=valor
+    std::string caminho;             // caminho sem query string, ex.: /usuarios/42
+    std::string url;                 // alvo original, ex.: /usuarios/42?ativo=true
     std::string corpo;               // corpo bruto (vazio se nao houver)
     std::unordered_map<std::string, std::string> cabecalhos;
+    std::unordered_map<std::string, std::string> parametros;
+    std::unordered_map<std::string, std::string> consulta;
 
     const std::string &body() const { return corpo; }
     const std::string &method() const { return metodo; }
     const std::string &path() const { return caminho; }
+    const std::string &originalUrl() const { return url; }
     const std::string &metodoTexto() const { return metodo; }
     const std::string &caminhoTexto() const { return caminho; }
 
     // Consulta um cabecalho pelo nome (case-insensitive).
     std::string header(const std::string &nome) const;
+    std::string param(const std::string &nome) const;
+    std::string query(const std::string &nome) const;
 };

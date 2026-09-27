@@ -276,7 +276,7 @@ ASTNode *Parser::chamada()
         else if (aceitar(TokenType::PONTO))
         {
             Token metodo = atual();
-            if (!aceitar(TokenType::IDENTIFICADOR) && !aceitar(TokenType::CHAT))
+            if (!aceitar(TokenType::IDENTIFICADOR) && !aceitar(TokenType::CHAT) && !aceitar(TokenType::CONTINUE))
                 throw std::runtime_error("Esperado nome do metodo.");
             metodo = anterior();
             /*

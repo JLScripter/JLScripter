@@ -1,36 +1,68 @@
-# Auditoria das bibliotecas oficiais — 20/09/2026
+# Auditoria das bibliotecas oficiais — 26/09/2026
 
-Esta auditoria compara os 25 nomes de `src/modules/module_resolver.cpp` com os módulos carregados pelo interpretador e o catálogo `JLS_AI/data/libraries.json`. No Windows, a compilação Release com `JLS_WARNINGS_AS_ERRORS=ON` e a suíte CTest terminaram com **58/58 testes aprovados**. A JLS AI passou **82/82 testes** e a extensão VS Code passou sua suíte Node.
+Esta auditoria não considera uma biblioteca pronta apenas porque o import funciona. Para cada módulo foi verificado o caminho `import -> módulo nativo -> backend -> efeito observável`, os testes existentes e as limitações que dependem de credencial, hardware ou infraestrutura externa.
 
-O teste de importação `tests/official-libraries-smoke.test.jls` cobre todos os 26 módulos. Importar não basta: as verificações funcionais abaixo exercitam arquivos, rede, subprocessos, formatos reais e a janela Win32 de `#ui`.
+Estados usados:
 
-| Bibliotecas | Operação realmente verificada |
-| --- | --- |
-| `#math`, `#json`, `#system` | Cálculos, parse/stringify e consultas da plataforma. |
-| `#api`, `#watch` | Servidor HTTP local em CTest e requisições HTTPS reais a `example.com` com resposta 200. |
-| `#file`, `#env`, `#log`, `#csv` | Leitura/escrita/movimentação de arquivos e pastas, `.env`, log em arquivo e CSV com aspas/UTF-8. |
-| `#database` | SQLite real com arquivo, parâmetros, consultas e transações. |
-| `#crypto` | Hashes, Base64, HMAC, UUID, números aleatórios e AES-GCM com autenticação. |
-| `#compress`, `#xml` | ZIP/GZIP reais; XML parse/salvar/ler, bloqueio de Zip Slip e XXE. |
-| `#process`, `#net`, `#thread` | Subprocesso real, TCP/UDP/DNS/loopback e callbacks isolados concorrentes. |
-| `#test`, `#cli` | Runner `jls test` e aplicação CLI com flags, ajuda e versão. |
-| `#email` | Entrega SMTP a servidor local, com HTML e anexo de imagem binária real; mensagem MIME preservada. |
-| `#image`, `#audio` | Arquivos reais PNG/JPEG/BMP e WAV, transformações/recorte e saída reaberta/verificada. |
-| `#connector` | TCP real, descoberta Bluetooth e validações de ADB/pareamento/erros. |
-| `#mobile` | Rejeição correta de TCP genérico; consulta de dados de um Android físico requer aparelho conectado/autorizado. |
-| `#whatsapp` | Importação e sessão vazia; envio/QR depende de conector e autenticação de uma conta real. |
-| `#style` | Objeto estruturado, aliases, estados, responsividade, composição, temas, JSON, bytecode e erros JL801/JL802. |
-| `#ui` | UI declarativa V2, atributos dinâmicos, elementos estruturais/formulários/tabelas, medidas tipadas, cascata tipo/classe/ID, layout hierárquico e controles Win32 reais. |
+- **PRONTA**: o núcleo público documentado possui backend real e teste funcional;
+- **PARCIAL**: existe uma fatia funcional real, mas há recursos planejados ou uma validação externa que não pode ser feita sem credenciais/hardware;
+- **QUEBRADA**: o fluxo anunciado não produz o efeito real esperado;
+- **PLANEJADA**: ainda não existe uma fatia vertical utilizável.
 
-Artefatos de operações reais ficam em `tests/artifacts/library-audit/`: `email-real-com-imagem.eml`, `imagem-real-transformada.jpg` e `audio-real-recortado.wav`.
+Não restou biblioteca oficial classificada como **QUEBRADA** nesta revisão. Isso não transforma limitações externas em sucesso: elas continuam registradas como **PARCIAL**.
 
-## Limites honestos
+| Biblioteca | Estado | Backend e evidência real | Limite atual |
+| --- | --- | --- | --- |
+| `#api` | **PRONTA** | WinHTTP no cliente e sockets no servidor; GET/POST/PUT/PATCH/DELETE, JSON, corpo completo, cabeçalhos, status, `:params` e query; E2E com POST de 12.014 bytes. | Servidor faz bind somente em loopback; TLS de entrada e proxy reverso ficam fora do runtime. |
+| `#math` | **PRONTA** | Cálculos escalares, vetores, matrizes, determinante, inversa e apresentação própria verificados. | Não pretende substituir bibliotecas científicas especializadas. |
+| `#json` | **PRONTA** | Parser e serializador reais, inclusive estruturas aninhadas e validação. | Sem JSON Schema nesta fase. |
+| `#system` | **PARCIAL** | Informações reais do Windows, usuário, arquitetura, arquivos e pastas. | A superfície é menor que APIs completas de sistema operacional. |
+| `#watch` | **PRONTA** | Consulta HTTPS real e medição de disponibilidade/status. | Monitor de leitura; não é cliente HTTP geral nem agendador persistente. |
+| `#whatsapp` | **PARCIAL** | Cliente HTTP real da API oficial; E2E confirma endpoint, `Bearer`, payload de texto e resposta; imagem, documento, template e payload genérico disponíveis. | Entrega na Meta exige token, Phone Number ID, versão e conta autorizada. Não usa navegador, WhatsApp Web nem QR Code. |
+| `#connector` | **PARCIAL** | TCP loopback, erros TCP, descoberta Bluetooth e comandos ADB/pareamento exercitados. | Conexão física depende de aparelho, ADB e autorização presentes. |
+| `#mobile` | **PARCIAL** | Backend Android via ADB e rejeição correta de conexão TCP genérica. | Marca, bateria, armazenamento e memória só podem ser validados com Android físico autorizado. |
+| `#file` | **PRONTA** | Leitura, escrita, append, cópia, movimento, remoção, metadados e diretórios em disco real. | Operações seguem permissões do sistema operacional. |
+| `#database` | **PRONTA** | SQLite em arquivo real, parâmetros, consultas, transações, `ultimoId` e fechamento. | MySQL/PostgreSQL não são anunciados sem drivers próprios. |
+| `#crypto` | **PRONTA** | Hashes, HMAC, Base64, UUID, aleatoriedade e AES-GCM autenticado verificados. | Gestão de chaves/segredos pertence à aplicação. |
+| `#process` | **PRONTA** | Criação, captura, PID, espera e encerramento de subprocesso real. | Permissões e sinais variam por plataforma. |
+| `#env` | **PRONTA** | Variáveis de ambiente e carregamento `.env` reais. | O módulo não é cofre de segredos. |
+| `#net` | **PRONTA** | DNS, hostname, IP local, TCP cliente/servidor e UDP em sockets reais. | Dispositivos ficam em `#connector`/`#mobile`. |
+| `#thread` | **PRONTA** | Execução paralela e espera verificadas com interpretadores isolados. | Não compartilha mutação de closures entre interpretadores. |
+| `#test` | **PRONTA** | Asserções e integração com `jls test` verificadas. | Cobertura/benchmark avançados ainda não fazem parte do runner. |
+| `#log` | **PRONTA** | Níveis, formato e escrita em arquivo real. | Rotação por tamanho/tempo ainda não está exposta. |
+| `#compress` | **PRONTA** | ZIP/GZIP reais, listagem e extração; proteção contra Zip Slip testada. | Formatos fora de ZIP/GZIP não são anunciados. |
+| `#csv` | **PRONTA** | Leitura/escrita real com aspas, separadores e UTF-8. | Não é mecanismo de planilha ou inferência de esquema. |
+| `#xml` | **PRONTA** | Parse, criação, salvamento e leitura em arquivo; XXE/DTD bloqueados. | XPath/XSLT não estão expostos. |
+| `#cli` | **PRONTA** | Aplicação real com comandos, argumentos, flags, versão e ajuda. | Prompt interativo avançado pertence ao REPL. |
+| `#email` | **PRONTA** | Entrega SMTP real a servidor local, MIME HTML e anexo de imagem binária verificados. | Produção depende de servidor, credenciais e política TLS válidos. |
+| `#image` | **PRONTA** | PNG/JPEG/BMP reais; abrir, medir, redimensionar, cortar, girar, espelhar, salvar e reabrir. | Outros codecs não são anunciados. |
+| `#audio` | **PRONTA** | WAV PCM real; validação RIFF/WAVE/fmt/data, edição, salvamento e playback `waveOut` com play/pause/resume/stop e estado/posição. | Playback é READY no Windows; MP3/AAC retornam JL851 sem simulação. |
+| `#style` | **PARCIAL** | Modelo, aliases PT/EN, temas, composição e validações estão prontos; o renderer aplica dimensões, espaçamento, cores, fontes, bordas básicas, posição e estado disabled. | Grid, estados interativos, transições, transforms, sombras e responsividade ainda são apenas modelo, não resultado visual. |
+| `#compiler` | **PARCIAL** | LDK real com lexer/parser/AST/bytecode/VM para a fatia MiniLang e build E2E. | Arrays, loops, classes, nativas, JIT, LSP e self-hosting completo permanecem planejados. |
+| `#compilador` | **PARCIAL** | Mesmo backend real de `#compiler`, com API em português. | Possui exatamente os limites do LDK atual. |
+| `#ui` | **PARCIAL** | AST declarativa, layout, estilos e controles Win32 reais, incluindo preview e componentes V3 testados. | Eventos completos, acessibilidade ampla e paridade HTML/CSS não estão concluídos. |
 
-`#mobile` e o envio de `#whatsapp` **não foram comprovados ponta a ponta** nesta máquina sem autorização de aparelho/conta. O teste físico `connector_adb_devices_real` retornou `[]`, mas o daemon ADB manteve o processo de captura aberto; por isso é opt-in via `-DJLS_ENABLE_PHYSICAL_ADB_TESTS=ON` e tem timeout de 20 s. A suíte padrão não depende desse hardware e não deve ser interpretada como prova de conexão celular.
+## Correções desta revisão
 
-`#style` cria, compõe, inspeciona e serializa estilos; `#ui` V2 aplica a cascata tipo -> classe -> ID -> estilo direto ao backend Win32. O backend cobre o conjunto documentado em `docs/UI.md`; ele não deve ser anunciado como navegador ou implementação completa de HTML/CSS. `jls compile` preserva as instruções em `.jlb`; não há executor de bytecode nesta versão. `jls build` rejeita programas com bibliotecas nativas em vez de gerar um executável incompleto.
+### `#api`
 
-Comandos de reprodução no checkout:
+- leitura do corpo continua até o `Content-Length`, em vez de parar após os cabeçalhos;
+- limite explícito de 16 MiB e erros 400/413 para corpo inválido;
+- envio de resposta em loop para evitar truncamento de `send()` parcial;
+- rotas parametrizadas (`/usuarios/:id`), query string decodificada e URL original;
+- aliases `api.criar/create/server` e campo `resposta.ok` para status 2xx;
+- teste E2E externo valida status, parâmetro, query UTF-8, cabeçalho e corpo grande.
+
+### `#whatsapp`
+
+- removido o acoplamento com processo Node, navegador, automação do WhatsApp Web e QR Code;
+- configuração explícita por token, Phone Number ID, versão e URL base;
+- envio real pela API HTTP com autenticação `Bearer`;
+- texto, imagem, documento, template e payload genérico;
+- nenhum token é devolvido por `cliente.info()`;
+- teste E2E intercepta e valida a requisição real sem fingir uma entrega na Meta.
+
+## Evidência reproduzível
 
 ```powershell
 cmake -S . -B tests/style-build -G Ninja -DCMAKE_BUILD_TYPE=Release -DJLS_WARNINGS_AS_ERRORS=ON
@@ -39,3 +71,5 @@ ctest --test-dir tests/style-build --output-on-failure -j 4
 python -m unittest discover -s JLS_AI/tests
 Push-Location vscode-extension; npm test; Pop-Location
 ```
+
+A suíte C++/runtime desta revisão contém **83 testes**, todos aprovados. Testes que exigem aparelho físico ou credenciais reais continuam identificados como opt-in ou como limite externo; não são usados para fabricar uma conclusão de sucesso.

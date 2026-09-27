@@ -51,7 +51,9 @@ private:
     void atenderConexao(long long socketCliente);
     void liberarWinsock();
     // Copia o handler da rota para saida. Retorna false se nao houver rota.
-    bool localizarRota(const std::string &metodo, const std::string &caminho, Handler &saida) const;
+    bool localizarRota(const std::string &metodo, const std::string &caminho,
+                       Handler &saida,
+                       std::unordered_map<std::string, std::string> &parametros) const;
 
     int portaServidor;
     std::unordered_map<std::string, Handler> rotasGet, rotasPost, rotasPut, rotasPatch, rotasDelete;

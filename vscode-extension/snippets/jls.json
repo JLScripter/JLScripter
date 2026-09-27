@@ -344,15 +344,15 @@
     "API JLScript": {
         "prefix": "api",
         "body": [
-            "import #api;",
+            "import #api",
             "",
-            "va ${1:app} = criarApi(${2:3000});",
+            "va ${1:app} = api.criar(${2:3000})",
             "",
             "${1:app}.get(\"${3:/}\", func(req, res) {",
-            "\tres.enviar(\"${4:Servidor JLScript Online}\");",
-            "});",
+            "\tres.json({status: \"${4:online}\"})",
+            "})",
             "",
-            "${1:app}.iniciar();"
+            "${1:app}.iniciar()"
         ],
         "description": "Cria um servidor HTTP com o módulo oficial #api."
     },
@@ -376,6 +376,37 @@
             "$0"
         ],
         "description": "Cria um cliente HTTP usando valores normais da linguagem."
+    },
+
+    "WhatsApp Cloud API": {
+        "prefix": "whatsapp",
+        "body": [
+            "import [#whatsapp, #env]",
+            "",
+            "va ${1:cliente} = whatsapp.criar({",
+            "\ttoken: env.get(\"WHATSAPP_TOKEN\"),",
+            "\tphoneNumberId: env.get(\"WHATSAPP_PHONE_NUMBER_ID\"),",
+            "\tversao: env.get(\"WHATSAPP_API_VERSION\")",
+            "})",
+            "",
+            "va ${2:resposta} = ${1:cliente}.mensagem.enviar(\"${3:5511999999999}\", \"${4:Olá pela JLScript}\")",
+            "mostrar(${2:resposta}.status)",
+            "$0"
+        ],
+        "description": "Configura a API oficial do WhatsApp e envia uma mensagem sem navegador ou QR Code."
+    },
+
+    "Áudio WAV real": {
+        "prefix": "audioplay",
+        "body": [
+            "import #audio",
+            "",
+            "va ${1:som} = audio.abrir(\"${2:assets/audio.wav}\")",
+            "${1:som}.tocar()",
+            "mostrar(${1:som}.estado)",
+            "$0"
+        ],
+        "description": "Abre e reproduz WAV PCM no dispositivo de áudio real do Windows."
     },
 
     "Importar módulo": {

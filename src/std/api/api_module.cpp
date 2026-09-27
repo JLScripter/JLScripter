@@ -32,6 +32,12 @@ Module *ApiModule::criar()
                           { return criarApiValor(portaServidor(argumentos, "criarServidor")); });
     modulo->definirNativo("servidor", [](const std::vector<Value> &argumentos)
                           { return criarApiValor(portaServidor(argumentos, "servidor")); });
+    modulo->definirNativo("criar", [](const std::vector<Value> &argumentos)
+                          { return criarApiValor(portaServidor(argumentos, "criar")); });
+    modulo->definirNativo("create", [](const std::vector<Value> &argumentos)
+                          { return criarApiValor(portaServidor(argumentos, "create")); });
+    modulo->definirNativo("server", [](const std::vector<Value> &argumentos)
+                          { return criarApiValor(portaServidor(argumentos, "server")); });
 
     // Cliente HTTP.
     modulo->definirNativo("api", [](const std::vector<Value> &argumentos)

@@ -43,6 +43,7 @@ const std::unordered_map<std::string, Entry> &properties()
         {"bordaEstilo", {"bordaEstilo", Kind::Text}}, {"borderStyle", {"bordaEstilo", Kind::Text}},
         {"raio", {"raio", Kind::Dimension}}, {"raioBorda", {"raio", Kind::Dimension}}, {"borderRadius", {"raio", Kind::Dimension}},
         {"fonte", {"fonte", Kind::Text}}, {"fontFamily", {"fonte", Kind::Text}},
+        {"estiloFonte", {"estiloFonte", Kind::Text}}, {"fontStyle", {"estiloFonte", Kind::Text}},
         {"tamanhoFonte", {"tamanhoFonte", Kind::Dimension}}, {"fontSize", {"tamanhoFonte", Kind::Dimension}},
         {"pesoFonte", {"pesoFonte", Kind::Generic}}, {"fontWeight", {"pesoFonte", Kind::Generic}},
         {"alinhamento", {"alinhamento", Kind::Text}}, {"textAlign", {"alinhamento", Kind::Text}},

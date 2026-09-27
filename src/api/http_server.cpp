@@ -5,6 +5,7 @@
 #include <cstring>
 #include <algorithm>
 #include <cctype>
+#include <vector>
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
@@ -43,6 +44,62 @@ namespace
         std::transform(s.begin(), s.end(), s.begin(),
                        [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
         return s;
+    }
+
+    std::string decodificarUrl(const std::string &texto, bool converterMais = false)
+    {
+        std::string resultado;
+        resultado.reserve(texto.size());
+        const auto hex = [](char c) -> int {
+            if (c >= '0' && c <= '9') return c - '0';
+            if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+            if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+            return -1;
+        };
+        for (size_t i = 0; i < texto.size(); ++i)
+        {
+            if (texto[i] == '%' && i + 2 < texto.size())
+            {
+                const int a = hex(texto[i + 1]);
+                const int b = hex(texto[i + 2]);
+                if (a >= 0 && b >= 0)
+                {
+                    resultado.push_back(static_cast<char>((a << 4) | b));
+                    i += 2;
+                    continue;
+                }
+            }
+            resultado.push_back(converterMais && texto[i] == '+' ? ' ' : texto[i]);
+        }
+        return resultado;
+    }
+
+    std::vector<std::string> segmentos(const std::string &caminho)
+    {
+        std::vector<std::string> resultado;
+        size_t inicio = 1;
+        while (inicio <= caminho.size())
+        {
+            const size_t fim = caminho.find('/', inicio);
+            resultado.push_back(caminho.substr(inicio, fim == std::string::npos ? std::string::npos : fim - inicio));
+            if (fim == std::string::npos) break;
+            inicio = fim + 1;
+        }
+        return resultado;
+    }
+
+    bool enviarTudo(SocketTipo socket, const std::string &dados)
+    {
+        size_t enviados = 0;
+        while (enviados < dados.size())
+        {
+            const size_t restante = dados.size() - enviados;
+            const int bloco = static_cast<int>(std::min<size_t>(restante, 1024 * 1024));
+            const int n = send(socket, dados.data() + enviados, bloco, 0);
+            if (n <= 0) return false;
+            enviados += static_cast<size_t>(n);
+        }
+        return true;
     }
 
     std::string motivoStatus(int codigo)
@@ -353,12 +410,14 @@ void HttpServer::atenderConexao(long long socketCliente)
     tempo.tv_sec = 5;
     tempo.tv_usec = 0;
 
+    constexpr size_t limiteCabecalhos = 64ULL * 1024ULL;
+    constexpr size_t limiteCorpo = 16ULL * 1024ULL * 1024ULL;
     std::string requisicao;
     const int pronto = select(static_cast<int>(cliente) + 1, &conjunto, nullptr, nullptr, &tempo);
     if (pronto > 0 && FD_ISSET(cliente, &conjunto))
     {
         char buffer[8192];
-        while (requisicao.size() < 65536)
+        while (requisicao.size() < limiteCabecalhos)
         {
             const int lidos = recv(cliente, buffer, sizeof(buffer), 0);
             if (lidos <= 0)
@@ -369,14 +428,19 @@ void HttpServer::atenderConexao(long long socketCliente)
         }
     }
 
-    if (requisicao.empty())
+    auto responderErro = [&](int codigo, const std::string &mensagem)
     {
         Response resposta;
-        resposta.status(400);
-        resposta.enviar("Requisicao vazia ou invalida.");
-        const std::string bruta = montarResposta(resposta);
-        send(cliente, bruta.data(), static_cast<int>(bruta.size()), 0);
+        resposta.status(codigo);
+        resposta.json("{\"erro\":\"" + mensagem + "\"}");
+        enviarTudo(cliente, montarResposta(resposta));
         SOCKET_FECHAR(cliente);
+    };
+
+    const size_t fimCabecalhos = requisicao.find("\r\n\r\n");
+    if (requisicao.empty() || fimCabecalhos == std::string::npos)
+    {
+        responderErro(400, "requisicao vazia, incompleta ou invalida");
         return;
     }
 
@@ -386,7 +450,7 @@ void HttpServer::atenderConexao(long long socketCliente)
         ? requisicao
         : requisicao.substr(0, fimLinha);
 
-    std::string metodo, caminho;
+    std::string metodo, alvo;
     {
         const size_t primeiroEspaco = primeiraLinha.find(' ');
         const size_t segundoEspaco = (primeiroEspaco == std::string::npos)
@@ -396,50 +460,95 @@ void HttpServer::atenderConexao(long long socketCliente)
         {
             metodo = paraMaisculas(primeiraLinha.substr(0, primeiroEspaco));
             if (segundoEspaco != std::string::npos)
-                caminho = primeiraLinha.substr(primeiroEspaco + 1, segundoEspaco - primeiroEspaco - 1);
+                alvo = primeiraLinha.substr(primeiroEspaco + 1, segundoEspaco - primeiroEspaco - 1);
             else
-                caminho = primeiraLinha.substr(primeiroEspaco + 1);
+                alvo = primeiraLinha.substr(primeiroEspaco + 1);
         }
     }
 
     // Separa cabecalhos e corpo.
     Request pedido;
     pedido.metodo = metodo;
-    pedido.caminho = caminho;
-
-    const size_t fimCabecalhos = requisicao.find("\r\n\r\n");
-    if (fimCabecalhos != std::string::npos)
+    pedido.url = alvo;
+    const size_t interrogacao = alvo.find('?');
+    pedido.caminho = decodificarUrl(alvo.substr(0, interrogacao));
+    if (pedido.caminho.empty()) pedido.caminho = "/";
+    if (interrogacao != std::string::npos)
     {
-        const size_t inicioCorpo = fimCabecalhos + 4;
-        pedido.corpo = requisicao.substr(inicioCorpo);
-
-        // Cabeçalhos: cada linha "Nome: valor".
-        const std::string blocoCabecalhos = requisicao.substr(fimLinha + 2, fimCabecalhos - fimLinha - 2);
+        const std::string query = alvo.substr(interrogacao + 1);
         size_t inicio = 0;
-        while (inicio < blocoCabecalhos.size())
+        while (inicio <= query.size())
         {
-            size_t fim = blocoCabecalhos.find("\r\n", inicio);
-            if (fim == std::string::npos)
-                fim = blocoCabecalhos.size();
-            const std::string linha = blocoCabecalhos.substr(inicio, fim - inicio);
-            const size_t doisPontos = linha.find(':');
-            if (doisPontos != std::string::npos)
-            {
-                std::string nome = linha.substr(0, doisPontos);
-                std::string valor = linha.substr(doisPontos + 1);
-                while (!valor.empty() && (valor[0] == ' ' || valor[0] == '\t'))
-                    valor.erase(valor.begin());
-                pedido.cabecalhos[paraMinusculas(nome)] = valor;
-            }
-            if (fim == blocoCabecalhos.size())
-                break;
-            inicio = fim + 2;
+            const size_t fim = query.find('&', inicio);
+            const std::string item = query.substr(inicio, fim == std::string::npos ? std::string::npos : fim - inicio);
+            const size_t igual = item.find('=');
+            const std::string chave = decodificarUrl(item.substr(0, igual), true);
+            const std::string valor = igual == std::string::npos ? "" : decodificarUrl(item.substr(igual + 1), true);
+            if (!chave.empty()) pedido.consulta[chave] = valor;
+            if (fim == std::string::npos) break;
+            inicio = fim + 1;
         }
     }
 
+    // Cabeçalhos: cada linha "Nome: valor".
+    const std::string blocoCabecalhos = requisicao.substr(fimLinha + 2, fimCabecalhos - fimLinha - 2);
+    size_t inicio = 0;
+    while (inicio < blocoCabecalhos.size())
+    {
+        size_t fim = blocoCabecalhos.find("\r\n", inicio);
+        if (fim == std::string::npos) fim = blocoCabecalhos.size();
+        const std::string linha = blocoCabecalhos.substr(inicio, fim - inicio);
+        const size_t doisPontos = linha.find(':');
+        if (doisPontos != std::string::npos)
+        {
+            std::string nome = paraMinusculas(linha.substr(0, doisPontos));
+            std::string valor = linha.substr(doisPontos + 1);
+            while (!valor.empty() && (valor[0] == ' ' || valor[0] == '\t')) valor.erase(valor.begin());
+            pedido.cabecalhos[nome] = valor;
+        }
+        if (fim == blocoCabecalhos.size()) break;
+        inicio = fim + 2;
+    }
+
+    size_t tamanhoCorpo = 0;
+    const auto itTamanho = pedido.cabecalhos.find("content-length");
+    if (itTamanho != pedido.cabecalhos.end())
+    {
+        try
+        {
+            size_t usados = 0;
+            tamanhoCorpo = std::stoull(itTamanho->second, &usados);
+            if (usados != itTamanho->second.size()) throw std::invalid_argument("resto");
+        }
+        catch (...)
+        {
+            responderErro(400, "Content-Length invalido");
+            return;
+        }
+    }
+    if (tamanhoCorpo > limiteCorpo)
+    {
+        responderErro(413, "corpo excedeu o limite de 16 MiB");
+        return;
+    }
+    const size_t inicioCorpo = fimCabecalhos + 4;
+    while (requisicao.size() - inicioCorpo < tamanhoCorpo)
+    {
+        char buffer[8192];
+        const size_t faltam = tamanhoCorpo - (requisicao.size() - inicioCorpo);
+        const int lidos = recv(cliente, buffer, static_cast<int>(std::min<size_t>(sizeof(buffer), faltam)), 0);
+        if (lidos <= 0)
+        {
+            responderErro(400, "corpo HTTP incompleto");
+            return;
+        }
+        requisicao.append(buffer, static_cast<size_t>(lidos));
+    }
+    pedido.corpo = requisicao.substr(inicioCorpo, tamanhoCorpo);
+
     Response resposta;
     Handler handler;
-    if (!metodo.empty() && !caminho.empty() && localizarRota(metodo, caminho, handler))
+    if (!metodo.empty() && !pedido.caminho.empty() && localizarRota(metodo, pedido.caminho, handler, pedido.parametros))
     {
         try
         {
@@ -455,17 +564,19 @@ void HttpServer::atenderConexao(long long socketCliente)
     else
     {
         resposta.status(404);
-        const std::string alvo = caminho.empty() ? "(vazio)" : caminho;
+        const std::string alvoResposta = pedido.caminho.empty() ? "(vazio)" : pedido.caminho;
         const std::string m = metodo.empty() ? "(desconhecido)" : metodo;
-        resposta.json("{\"erro\":\"rota nao encontrada\",\"metodo\":\"" + m + "\",\"caminho\":\"" + alvo + "\"}");
+        resposta.json("{\"erro\":\"rota nao encontrada\",\"metodo\":\"" + m + "\",\"caminho\":\"" + alvoResposta + "\"}");
     }
 
     const std::string bruta = montarResposta(resposta);
-    send(cliente, bruta.data(), static_cast<int>(bruta.size()), 0);
+    enviarTudo(cliente, bruta);
     SOCKET_FECHAR(cliente);
 }
 
-bool HttpServer::localizarRota(const std::string &metodo, const std::string &caminho, Handler &saida) const
+bool HttpServer::localizarRota(const std::string &metodo, const std::string &caminho,
+                               Handler &saida,
+                               std::unordered_map<std::string, std::string> &parametros) const
 {
     std::lock_guard<std::mutex> trava(mutexRotas);
     const std::unordered_map<std::string, Handler> *mapa = nullptr;
@@ -477,8 +588,36 @@ bool HttpServer::localizarRota(const std::string &metodo, const std::string &cam
     else return false;
 
     const auto it = mapa->find(caminho);
-    if (it == mapa->end())
-        return false;
-    saida = it->second;
-    return true;
+    if (it != mapa->end())
+    {
+        saida = it->second;
+        return true;
+    }
+
+    const auto partesCaminho = segmentos(caminho);
+    for (const auto &rota : *mapa)
+    {
+        if (rota.first.find(':') == std::string::npos) continue;
+        const auto partesRota = segmentos(rota.first);
+        if (partesRota.size() != partesCaminho.size()) continue;
+        std::unordered_map<std::string, std::string> candidatos;
+        bool corresponde = true;
+        for (size_t i = 0; i < partesRota.size(); ++i)
+        {
+            if (!partesRota[i].empty() && partesRota[i][0] == ':')
+                candidatos[partesRota[i].substr(1)] = decodificarUrl(partesCaminho[i]);
+            else if (partesRota[i] != partesCaminho[i])
+            {
+                corresponde = false;
+                break;
+            }
+        }
+        if (corresponde)
+        {
+            parametros = std::move(candidatos);
+            saida = rota.second;
+            return true;
+        }
+    }
+    return false;
 }

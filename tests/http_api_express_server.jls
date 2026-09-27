@@ -1,0 +1,20 @@
+import #api
+
+va app = api.criar(39202)
+
+app.post("/usuarios/:id", func(req, res) {
+    res.status(201)
+    res.json({
+        id: req.param("id"),
+        filtro: req.query("filtro"),
+        corpo: req.body(),
+        cabecalho: req.header("X-JLS-Test")
+    })
+})
+
+app.get("/shutdown", func(req, res) {
+    res.json({status: "stopping"})
+    app.parar()
+})
+
+app.iniciar()

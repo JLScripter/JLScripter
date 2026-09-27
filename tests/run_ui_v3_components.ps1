@@ -32,14 +32,16 @@ try {
  $switch=$items|Where-Object {$_.Class -eq 'Button' -and $_.Text -eq 'ATIVADO'}|Select-Object -First 1
  if(-not $switch -or [JlsUiV3Native]::SendMessage($switch.Handle,240,[IntPtr]::Zero,[IntPtr]::Zero).ToInt32() -ne 1){throw "Native switch is not checked"}
  if(-not($items|Where-Object {$_.Class -eq 'ComboBox'})){throw "Native select/optgroup was not created"}
- foreach($text in @('IMPORTANTE','ENFASE','va ativo = true','DOCUMENTACAO','RESUMO_FECHADO','RESUMO_ABERTO','CONTEUDO_VISIVEL','DIALOGO_ABERTO')){if(-not($items|Where-Object Text -eq $text)){throw "Missing component text: $text"}}
+ foreach($text in @('IMPORTANTE','ENFASE','va ativo = true','ESTILIZADO','DOCUMENTACAO','RESUMO_FECHADO','RESUMO_ABERTO','CONTEUDO_VISIVEL','DIALOGO_ABERTO')){if(-not($items|Where-Object Text -eq $text)){throw "Missing component text: $text"}}
  foreach($text in @('CONTEUDO_OCULTO','DIALOGO_FECHADO')){if($items|Where-Object Text -eq $text){throw "Closed component leaked text: $text"}}
  $strong=$items|Where-Object Text -eq 'IMPORTANTE'|Select-Object -First 1;$font=[JlsUiV3Native]::SendMessage($strong.Handle,49,[IntPtr]::Zero,[IntPtr]::Zero);$lf=[JlsUiV3Native+LogFont]::new();[JlsUiV3Native]::GetObject($font,[Runtime.InteropServices.Marshal]::SizeOf($lf),[ref]$lf)|Out-Null
  if($lf.Weight -lt 700){throw "strong did not use a bold native font"}
+ $styled=$items|Where-Object Text -eq 'ESTILIZADO'|Select-Object -First 1;$styledFont=[JlsUiV3Native]::SendMessage($styled.Handle,49,[IntPtr]::Zero,[IntPtr]::Zero);$styledLf=[JlsUiV3Native+LogFont]::new();[JlsUiV3Native]::GetObject($styledFont,[Runtime.InteropServices.Marshal]::SizeOf($styledLf),[ref]$styledLf)|Out-Null
+ if($styledLf.Italic -eq 0 -or $styledLf.Underline -eq 0 -or $styled.Height -lt 48){throw "fontStyle/textDecoration/lineHeight were not applied by the native renderer"}
  $accept=$items|Where-Object Text -eq 'ACEITAR'|Select-Object -First 1;$cancel=$items|Where-Object Text -eq 'CANCELAR'|Select-Object -First 1
- if(-not $accept -or -not $cancel -or $accept.Top -ne $cancel.Top -or $cancel.Left -le $accept.Left){throw "row did not arrange actions horizontally"}
+ if(-not $accept -or -not $cancel -or $accept.Top -ne $cancel.Top -or $cancel.Left -le $accept.Right -or ($cancel.Left-$accept.Right) -lt 10){throw "row did not arrange actions horizontally with gap"}
  [JlsUiV3Native]::PostMessage($h,16,[IntPtr]::Zero,[IntPtr]::Zero)|Out-Null
  if(-not $p.WaitForExit(5000)){throw "Components process did not close"}
  $out=$p.StandardOutput.ReadToEnd();if($p.ExitCode -ne 0 -or $out -notmatch 'UI_V3_CLOSED'){throw "Components output invalid: $out $($p.StandardError.ReadToEnd())"}
- Write-Output "UI V3 OK: semantic text, progress, switch, optgroup, details, dialog and row are native"
+ Write-Output "UI V3 OK: semantic text, native typography, progress, switch, optgroup, details, dialog and row gap are native"
 } finally {if(-not $p.HasExited){$p.Kill();$p.WaitForExit()};$p.Dispose()}

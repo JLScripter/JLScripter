@@ -8,6 +8,7 @@
 #include <unordered_map>
 #include <vector>
 #include <iostream>
+#include <regex>
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
@@ -85,6 +86,17 @@ COLORREF color(const Value &value, const std::string &name)
     if (named != names.end()) return named->second;
     try
     {
+        static const std::regex rgbPattern(
+            R"(^rgba?\(\s*([0-9]{1,3})\s*,\s*([0-9]{1,3})\s*,\s*([0-9]{1,3})(?:\s*,\s*(?:0(?:\.[0-9]+)?|1(?:\.0+)?))?\s*\)$)");
+        std::smatch rgbMatch;
+        if (std::regex_match(s, rgbMatch, rgbPattern))
+        {
+            const int red = std::stoi(rgbMatch[1].str());
+            const int green = std::stoi(rgbMatch[2].str());
+            const int blue = std::stoi(rgbMatch[3].str());
+            if (red > 255 || green > 255 || blue > 255) throw std::out_of_range("rgb");
+            return RGB(red, green, blue);
+        }
         if ((s.size() == 4 || s.size() == 5) && s[0] == '#')
         {
             const auto nibble = [](char ch) { return static_cast<unsigned>(std::stoul(std::string(1, ch), nullptr, 16)); };
@@ -135,8 +147,18 @@ std::shared_ptr<StyleObject> elementStyle(const UIElement &element)
     const auto found = element.attributes.find("style");
     if (found != element.attributes.end() && found->second.tipo == ValueType::NATIVE_OBJECT)
         direct = std::dynamic_pointer_cast<StyleObject>(found->second.nativo);
-    return StyleRegistry::resolve(element.elementType, attributeText(element, "class"),
-                                  attributeText(element, "id"), direct);
+    auto resolved = StyleRegistry::resolve(element.elementType, attributeText(element, "class"),
+                                           attributeText(element, "id"), direct);
+    if (attributeFlag(element, "disabled"))
+    {
+        const Value *disabled = property(resolved, "desabilitado");
+        if (disabled && disabled->tipo == ValueType::NATIVE_OBJECT)
+        {
+            auto state = std::dynamic_pointer_cast<StyleObject>(disabled->nativo);
+            if (state) resolved = StyleRegistry::compose(resolved, state);
+        }
+    }
+    return resolved;
 }
 
 bool displayNone(const std::shared_ptr<StyleObject> &style)
@@ -167,7 +189,10 @@ struct WindowState
     HFONT font = nullptr;
     COLORREF background = RGB(255, 255, 255);
     COLORREF foreground = RGB(0, 0, 0);
-    int padding = 20;
+    int paddingTop = 20;
+    int paddingRight = 20;
+    int paddingBottom = 20;
+    int paddingLeft = 20;
     int gap = 10;
     int radius = 0;
     int rootFont = 16;
@@ -281,7 +306,11 @@ void addControl(HWND parent, const std::shared_ptr<UIElement> &element, WindowSt
         {
             DWORD align = SS_LEFT | SS_CENTERIMAGE;
             if (const Value *value = property(style, "alinhamento"))
-                if (value->tipo == ValueType::STRING && (value->texto == "center" || value->texto == "centro")) align = SS_CENTER | SS_CENTERIMAGE;
+                if (value->tipo == ValueType::STRING)
+                {
+                    if (value->texto == "center" || value->texto == "centro") align = SS_CENTER | SS_CENTERIMAGE;
+                    else if (value->texto == "right" || value->texto == "direita") align = SS_RIGHT | SS_CENTERIMAGE;
+                }
             handle = CreateWindowExW(0, L"STATIC", text.c_str(), flags | align, 0,0,1,1,parent,nullptr,GetModuleHandleW(nullptr),nullptr);
         }
     }
@@ -297,9 +326,17 @@ void addControl(HWND parent, const std::shared_ptr<UIElement> &element, WindowSt
         const bool heading = element->elementType.size() == 2 && element->elementType[0] == 'h';
         const std::string &semantic = element->elementType;
         const bool semanticBold = semantic == "strong" || semantic == "b";
-        const bool semanticItalic = semantic == "em" || semantic == "i";
-        const bool semanticUnderline = semantic == "u" || semantic == "ins" || semantic == "link" || semantic == "a";
-        const bool semanticStrikeout = semantic == "del";
+        const Value *fontStyle = property(style, "estiloFonte");
+        const Value *decoration = property(style, "decoracao");
+        const bool styledItalic = fontStyle && fontStyle->tipo == ValueType::STRING &&
+                                  (fontStyle->texto == "italic" || fontStyle->texto == "italico");
+        const bool styledUnderline = decoration && decoration->tipo == ValueType::STRING &&
+                                     (decoration->texto == "underline" || decoration->texto == "sublinhado");
+        const bool styledStrikeout = decoration && decoration->tipo == ValueType::STRING &&
+                                     (decoration->texto == "line-through" || decoration->texto == "riscado");
+        const bool semanticItalic = semantic == "em" || semantic == "i" || styledItalic;
+        const bool semanticUnderline = semantic == "u" || semantic == "ins" || semantic == "link" || semantic == "a" || styledUnderline;
+        const bool semanticStrikeout = semantic == "del" || styledStrikeout;
         const bool semanticCode = semantic == "pre" || semantic == "code" || semantic == "kbd" || semantic == "samp";
         control.font = createFont(static_cast<int>(std::lround(fontSize * state.previewScale)),
                                   semanticBold ? FW_BOLD : fontWeight(style, heading),
@@ -422,11 +459,12 @@ int layoutElement(const std::shared_ptr<UIElement> &element, const Box &parent, 
              (direction->texto == "row" || direction->texto == "linha" || direction->texto == "horizontal"));
         if (horizontal && !element->children.empty())
         {
-            const int cellWidth = std::max(1, (width - paddingLeft - paddingRight) / static_cast<int>(element->children.size()));
+            const int totalGap = gap * std::max(0, static_cast<int>(element->children.size()) - 1);
+            const int cellWidth = std::max(1, (width - paddingLeft - paddingRight - totalGap) / static_cast<int>(element->children.size()));
             int maximum = 0;
             for (size_t i = 0; i < element->children.size(); ++i)
             {
-                const Box cellParent{x + paddingLeft + static_cast<int>(i) * cellWidth, cursor, cellWidth, parent.height};
+                const Box cellParent{x + paddingLeft + static_cast<int>(i) * (cellWidth + gap), cursor, cellWidth, parent.height};
                 maximum = std::max(maximum, layoutElement(element->children[i], cellParent, cursor, state, viewport));
             }
             contentHeight = maximum;
@@ -450,6 +488,8 @@ int layoutElement(const std::shared_ptr<UIElement> &element, const Box &parent, 
         if (height == 0) height = defaultHeight(*element, fontSize);
     }
     else height = defaultHeight(*element, fontSize);
+    if (const Value *value = property(style, "alturaLinha"))
+        height = std::max(height, pixels(*value, fontSize, viewport, fontSize, "alturaLinha"));
     if (const Value *value = property(style, "altura")) height = pixels(*value, parent.height, viewport, fontSize, "altura");
     if (const Value *value = property(style, "minAltura")) height = std::max(height, pixels(*value, parent.height, viewport, fontSize, "minAltura"));
     if (const Value *value = property(style, "maxAltura")) height = std::min(height, pixels(*value, parent.height, viewport, fontSize, "maxAltura"));
@@ -500,9 +540,9 @@ void layout(HWND window, WindowState &state)
 {
     (void)window;
     const Viewport viewport{state.logicalWidth, state.logicalHeight};
-    const Box root{state.padding, state.padding,
-                   std::max(1, state.logicalWidth - state.padding * 2),
-                   std::max(1, state.logicalHeight - state.padding * 2)};
+    const Box root{state.paddingLeft, state.paddingTop,
+                   std::max(1, state.logicalWidth - state.paddingLeft - state.paddingRight),
+                   std::max(1, state.logicalHeight - state.paddingTop - state.paddingBottom)};
     int y = root.y;
     for (const auto &child : state.root->children) { const int used = layoutElement(child, root, y, state, viewport); if (used > 0) y += used + state.gap; }
     applyZOrder(state);
@@ -528,6 +568,16 @@ LRESULT CALLBACK windowProc(HWND window, UINT message, WPARAM wparam, LPARAM lpa
     if (state && message == WM_ERASEBKGND)
     {
         RECT area{}; GetClientRect(window, &area); FillRect(reinterpret_cast<HDC>(wparam), &area, state->brush); return 1;
+    }
+    if (state && message == WM_PAINT)
+    {
+        PAINTSTRUCT paint{};
+        HDC dc = BeginPaint(window, &paint);
+        RECT area{};
+        GetClientRect(window, &area);
+        FillRect(dc, &area, state->brush);
+        EndPaint(window, &paint);
+        return 0;
     }
     if (state && (message == WM_CTLCOLORSTATIC || message == WM_CTLCOLOREDIT || message == WM_CTLCOLORBTN))
     {
@@ -598,7 +648,10 @@ public:
             if (auto v = property(spec.style, "fundo")) state.background = color(*v, "fundo");
             if (auto v = property(spec.style, "cor")) state.foreground = color(*v, "cor");
             if (auto v = property(spec.style, "tamanhoFonte")) state.rootFont = pixels(*v, rootFontSize, desktop, rootFontSize, "tamanhoFonte");
-            if (auto v = property(spec.style, "paddingTopo")) state.padding = pixels(*v, width, desktop, state.rootFont, "padding");
+            if (auto v = property(spec.style, "paddingTopo")) state.paddingTop = pixels(*v, height, desktop, state.rootFont, "paddingTopo");
+            if (auto v = property(spec.style, "paddingDireita")) state.paddingRight = pixels(*v, width, desktop, state.rootFont, "paddingDireita");
+            if (auto v = property(spec.style, "paddingBaixo")) state.paddingBottom = pixels(*v, height, desktop, state.rootFont, "paddingBaixo");
+            if (auto v = property(spec.style, "paddingEsquerda")) state.paddingLeft = pixels(*v, width, desktop, state.rootFont, "paddingEsquerda");
             if (auto v = property(spec.style, "gap")) state.gap = pixels(*v, width, desktop, state.rootFont, "gap");
             if (auto v = property(spec.style, "raio")) state.radius = pixels(*v, width, desktop, state.rootFont, "raio");
             if (auto v = property(spec.style, "esquerda")) x = work.left + pixels(*v, desktop.width, desktop, state.rootFont, "esquerda");

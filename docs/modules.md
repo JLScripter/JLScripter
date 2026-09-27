@@ -122,19 +122,27 @@ PNG/JPEG/BMP. Dimensões excessivas são rejeitadas antes da decodificação.
 
 ## `#audio`
 
-`audio.abrir` aceita WAV PCM de 8/16/24/32 bits. O objeto expõe `duracao`,
-`canais`, `taxa`, `cortar`, `volume` e `salvar` em WAV. Corte aceita
-`som.cortar(inicio: 10 segundos, fim: 30 segundos)`. MP3 não é exposto sem
-codec real.
+`audio.abrir/open` aceita WAV PCM de 8/16/24/32 bits. O objeto expõe
+`duracao/duration`, `posicao/position`, `estado/state`, `canais/channels`,
+`taxa/sampleRate`, `cortar/cut`, `volume`, `salvar/save`, `tocar/play`,
+`pausar/pause`, `continuar/resume` e `parar/stop`. Corte aceita
+`som.cortar(inicio: 10 segundos, fim: 30 segundos)`.
+
+No Windows, a reprodução usa o dispositivo de saída real através de `waveOut`.
+O objeto mantém o processo vivo até o buffer terminar quando ainda está tocando.
+MP3/AAC retornam `JL851`; nenhum formato é anunciado sem decoder real.
 
 ## `#style`
 
 `style({...})` cria um modelo visual nativo e validado, sem converter o valor
-para CSS. Suporta dimensões, cores, espaçamento normalizado, bordas, texto,
-flex/grid, posição, estados, transições com durações nativas, transformações,
-sombras e regras responsivas. Nomes em inglês são aliases normalizados para o
-modelo canônico em português. `style.juntar` compõe estilos sem alterar a base
-e `style.tema` cria coleções livres de tokens. Consulte [STYLE.md](STYLE.md).
+para CSS. O modelo representa dimensões, cores, espaçamento, bordas, texto,
+layout, posição, estados, transições, transformações, sombras e regras
+responsivas. Isso não significa que todo backend renderize toda propriedade:
+o Win32 atual cobre o subconjunto documentado na matriz de compatibilidade.
+Nomes em inglês são aliases normalizados para o modelo canônico em português.
+`style.juntar` compõe estilos sem alterar a base e `style.tema` cria coleções
+livres de tokens. Consulte [STYLE.md](STYLE.md) e
+[UI_COMPATIBILITY.md](UI_COMPATIBILITY.md).
 
 ## `#ui`
 

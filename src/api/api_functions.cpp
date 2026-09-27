@@ -20,6 +20,7 @@ namespace
     {
         auto *resultado = new Object();
         resultado->definir("sucesso", Value::fromBoolean(http.sucesso()));
+        resultado->definir("ok", Value::fromBoolean(http.sucesso() && http.status >= 200 && http.status < 300));
         resultado->definir("status", Value::fromNumber(http.status));
         resultado->definir("corpo", Value::fromString(http.corpo));
         resultado->definir("conteudo", Value::fromString(http.corpo));

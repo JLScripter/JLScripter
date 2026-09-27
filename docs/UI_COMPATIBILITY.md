@@ -22,3 +22,41 @@ Status: **Nativo** (controle/comportamento Win32 real), **Mapeado** (semântica 
 | renderer Web/Android/iOS | Planejado | somente Win32 estável |
 
 A meta é ampliar esta matriz em etapas testáveis. Um nome aceito pelo parser não deve ser tratado como equivalência completa ao HTML/CSS quando o backend ainda não tiver semântica correspondente.
+
+## Elementos públicos
+
+| Elementos | Parser/árvore | Backend Win32 | Status real |
+|---|---|---|---|
+| `button`, `input`, `textarea`, `checkbox`, `radio`, `switch`, `select` | Sim | controle nativo | SUPPORTED |
+| `progress`, `meter`, `hr`, `separator` | Sim | Common Controls/STATIC | SUPPORTED |
+| títulos e texto semântico | Sim | STATIC + fonte nativa | SUPPORTED |
+| containers, listas e tabelas | Sim | engine de layout; alguns containers ganham STATIC visual | PARTIAL |
+| `optgroup` | Sim | opções achatadas no controle | PARTIAL |
+| `details`, `dialog` | Sim | estado inicial aberto/fechado | PARTIAL |
+| `link`/`a` | Sim | texto sublinhado, sem navegação | PARTIAL |
+| `badge`, `tooltip`, `loading` | Sim | apresentação estática | PARTIAL |
+| `img`, `audio`, `video`, Canvas/SVG | Não | ausente | UNSUPPORTED |
+
+## Propriedades de estilo no renderer Win32
+
+| Grupo | Resultado no backend | Status real |
+|---|---|---|
+| `width/height`, mínimos e máximos | cálculo e aplicação de caixa | SUPPORTED |
+| `margin`, `padding` e lados | cálculo por lado, inclusive no root | SUPPORTED |
+| `background`, `color` | hex, nomes básicos e `rgb/rgba` visual | SUPPORTED |
+| `fontFamily`, `fontSize`, `fontWeight`, `fontStyle` | fonte Win32 real | SUPPORTED |
+| `textAlign`, `textDecoration`, `lineHeight` | esquerda/centro/direita, underline/strike e altura | SUPPORTED |
+| `borderWidth`, `borderColor`, `borderRadius` | completos em button owner-draw; básicos nos demais | PARTIAL |
+| `display:none`, fluxo vertical, row/flexDirection, alignItems, gap | layout próprio | PARTIAL |
+| `position`, offsets e `zIndex` | static/relative/absolute/fixed; sticky não possui comportamento próprio | PARTIAL |
+| `opacity` | janela raiz somente | PARTIAL |
+| estado `disabled` | controle nativo e sobreposição de estilo | SUPPORTED |
+| `letterSpacing`, `flex`, `justifyContent`, grid rows/columns | modelo validado, sem resultado visual completo | PARTIAL |
+| `hover`, `focus`, `active`, `checked`, `selected` em style | sem máquina de estados visual | UNSUPPORTED |
+| `transition`, scale/rotate/translate | sem compositor/animação | UNSUPPORTED |
+| shadow/textShadow, responsive/theme automático | sem aplicação no renderer | UNSUPPORTED |
+| overflow, cursor, blur, brightness e gradients | não pertencem ao schema público atual | UNSUPPORTED |
+
+`SUPPORTED` nesta tabela significa efeito visual verificado pelo caminho público.
+`PARTIAL` indica que o modelo ou parte do comportamento existe, mas não possui
+paridade completa. `UNSUPPORTED` nunca deve ser anunciado como equivalente a CSS.
