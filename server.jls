@@ -1,4 +1,4 @@
 func nome(a, b) {
     retorne a + b
 }
-mostrar(nome(10+10))
+mostrar(nome(10, 10))
