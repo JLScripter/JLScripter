@@ -1,4 +1,4 @@
-"""Catalogo fiel aos identificadores de ``src/errors/jerror.cpp``."""
+"""Catalogo fiel aos identificadores de ``src/diagnostics/jerror.cpp``."""
 
 from __future__ import annotations
 

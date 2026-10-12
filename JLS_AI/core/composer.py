@@ -19,7 +19,6 @@ from ..language.analyzer import JLSAnalyzer
 from ..language.code_detector import CodeDetection
 from ..language.formatter import JLSFormatter
 
-
 SOCIAL_RESPONSE_KEYS = {
     "saudacao",
     "conversa_social",
@@ -80,7 +79,9 @@ class ResponseComposer:
             "explicar_finalidade",
             "explicacao",
         }:
-            return self._topic_answer(intent, topic, subtopic, context, decision, language)
+            return self._topic_answer(
+                intent, topic, subtopic, context, decision, language
+            )
         return self._fallback(raw, detection.has_code, topic, decision)
 
     def compose_conversation_act(
@@ -93,38 +94,68 @@ class ResponseComposer:
         language: str,
     ) -> AIResponse:
         if plan.repeat_previous:
-            text = previous_text or self.localizer.choices("acts.REPEAT_EMPTY", language)[0]
+            text = (
+                previous_text
+                or self.localizer.choices("acts.REPEAT_EMPTY", language)[0]
+            )
             response = self._response(
-                [self._paragraph(text)], "conversation_repeat", context.ultimo_assunto,
-                decision, template_ids=[plan.id], confidence=0.97, language=language,
+                [self._paragraph(text)],
+                "conversation_repeat",
+                context.ultimo_assunto,
+                decision,
+                template_ids=[plan.id],
+                confidence=0.97,
+                language=language,
             )
         elif act in {"CLARIFY", "CONTINUE"} and context.ultimo_assunto:
             entry = self.knowledge.topic(context.ultimo_assunto)
-            localized = self.localizer.catalogs.get(language, {}).get("topics", {}).get(context.ultimo_assunto, {})
-            description = localized.get("description") or (entry or {}).get("description", "")
+            localized = (
+                self.localizer.catalogs.get(language, {})
+                .get("topics", {})
+                .get(context.ultimo_assunto, {})
+            )
+            description = localized.get("description") or (entry or {}).get(
+                "description", ""
+            )
             intro = (
                 "Vou explicar de uma forma mais simples."
                 if act == "CLARIFY" and language == "pt-BR"
-                else "Let me explain it in a simpler way."
-                if act == "CLARIFY"
-                else "Continuando de onde paramos:"
-                if language == "pt-BR"
-                else "Continuing from where we stopped:"
+                else (
+                    "Let me explain it in a simpler way."
+                    if act == "CLARIFY"
+                    else (
+                        "Continuando de onde paramos:"
+                        if language == "pt-BR"
+                        else "Continuing from where we stopped:"
+                    )
+                )
             )
             sections = [self._paragraph(intro), self._paragraph(description)]
             example = self.selector.select(
-                context.ultimo_assunto, context.subtopico_atual, "outro_exemplo", context
+                context.ultimo_assunto,
+                context.subtopico_atual,
+                "outro_exemplo",
+                context,
             )
             if example:
-                sections.extend([
-                    self._heading("Exemplo" if language == "pt-BR" else "Example", "💻"),
-                    self._code(example["code"]),
-                ])
+                sections.extend(
+                    [
+                        self._heading(
+                            "Exemplo" if language == "pt-BR" else "Example", "💻"
+                        ),
+                        self._code(example["code"]),
+                    ]
+                )
             response = self._response(
-                sections, "conversation_clarify" if act == "CLARIFY" else "conversation_continue",
-                context.ultimo_assunto, decision,
-                [example["code"]] if example else [], example_id=example.get("id") if example else None,
-                template_ids=[plan.id], confidence=0.94, language=language,
+                sections,
+                "conversation_clarify" if act == "CLARIFY" else "conversation_continue",
+                context.ultimo_assunto,
+                decision,
+                [example["code"]] if example else [],
+                example_id=example.get("id") if example else None,
+                template_ids=[plan.id],
+                confidence=0.94,
+                language=language,
             )
         else:
             choices = self.localizer.choices(f"acts.{act}", language)
@@ -132,11 +163,18 @@ class ResponseComposer:
                 choices = self.localizer.choices("acts.CORRECT", language)
             text, template_id = self.repetition.select(f"ACT_{act}", choices, context)
             compatible_intent = {
-                "GREETING": "saudacao", "GOODBYE": "despedida", "THANK": "agradecimento"
+                "GREETING": "saudacao",
+                "GOODBYE": "despedida",
+                "THANK": "agradecimento",
             }.get(act, f"conversation_{act.casefold()}")
             response = self._response(
-                [self._paragraph(text)], compatible_intent, context.ultimo_assunto,
-                decision, template_ids=[template_id or plan.id], confidence=0.97, language=language,
+                [self._paragraph(text)],
+                compatible_intent,
+                context.ultimo_assunto,
+                decision,
+                template_ids=[template_id or plan.id],
+                confidence=0.97,
+                language=language,
             )
         response.conversation_act = act
         response.response_plan = plan.id
@@ -154,16 +192,30 @@ class ResponseComposer:
                     "Envie a mensagem completa e o trecho relacionado."
                 ),
             ]
-            return self._response(sections, "erro", "erro", decision, sources=["src/errors/jerror.cpp"])
-        fix = self.fixer.propose(resolved.code, resolved.diagnostic) if resolved.code else None
-        title = self.localizer.catalogs.get(language, {}).get("diagnostics", {}).get(
-            resolved.diagnostic, error["title"]
+            return self._response(
+                sections,
+                "erro",
+                "erro",
+                decision,
+                sources=["src/diagnostics/jerror.cpp"],
+            )
+        fix = (
+            self.fixer.propose(resolved.code, resolved.diagnostic)
+            if resolved.code
+            else None
+        )
+        title = (
+            self.localizer.catalogs.get(language, {})
+            .get("diagnostics", {})
+            .get(resolved.diagnostic, error["title"])
         )
         explanation = error["explanation"]
         suggestion = error["suggestion"]
         if language == "en-US" and resolved.diagnostic == "JL003":
             explanation = "The lexer reached the end of the line or file before finding the closing quote."
-            suggestion = "Close the string with the same quote character used to open it."
+            suggestion = (
+                "Close the string with the same quote character used to open it."
+            )
         sections = [
             self._heading(f"{resolved.diagnostic} — {title}", "⚠"),
             self._paragraph(explanation),
@@ -183,7 +235,11 @@ class ResponseComposer:
         else:
             sections.append(self._tip(suggestion))
             if not resolved.code:
-                sections.append(self._paragraph("Envie o trecho `.jls` para eu localizar a correção."))
+                sections.append(
+                    self._paragraph(
+                        "Envie o trecho `.jls` para eu localizar a correção."
+                    )
+                )
         return self._response(
             sections,
             "erro_sintaxe" if resolved.diagnostic == "JL003" else "erro",
@@ -210,7 +266,9 @@ class ResponseComposer:
                     "Se houver um diagnóstico `JLxxx`, envie-o também."
                 ),
             ]
-            return self._response(sections, intent, resolved.topic, decision, activity="Aguardando código")
+            return self._response(
+                sections, intent, resolved.topic, decision, activity="Aguardando código"
+            )
         fix = self.fixer.propose(resolved.code, None)
         if fix and fix.corrected_code:
             opening, opening_id = self._part("diagnose", context)
@@ -244,7 +302,12 @@ class ResponseComposer:
             ),
         ]
         return self._response(
-            sections, intent, resolved.topic, decision, sources=["src/cli/jls_cli.cpp"], activity="Analisando código"
+            sections,
+            intent,
+            resolved.topic,
+            decision,
+            sources=["src/application/cli/jls_cli_source.cpp"],
+            activity="Analisando código",
         )
 
     def _format(self, resolved: ResolvedContext, decision: RuleDecision) -> AIResponse:
@@ -253,7 +316,13 @@ class ResponseComposer:
                 self._heading("Formatação", "✨"),
                 self._paragraph("Envie o trecho `.jls` que deseja formatar."),
             ]
-            return self._response(sections, "formatar_codigo", resolved.topic, decision, activity="Aguardando código")
+            return self._response(
+                sections,
+                "formatar_codigo",
+                resolved.topic,
+                decision,
+                activity="Aguardando código",
+            )
         formatted = self.formatter.format(resolved.code)
         sections = [
             self._heading("Código formatado", "✨"),
@@ -275,7 +344,10 @@ class ResponseComposer:
         code = resolved.code
         if not code:
             return self._response(
-                [self._heading("Análise", "🔎"), self._paragraph("Envie um trecho `.jls` para análise.")],
+                [
+                    self._heading("Análise", "🔎"),
+                    self._paragraph("Envie um trecho `.jls` para análise."),
+                ],
                 "analisar_codigo",
                 resolved.topic,
                 decision,
@@ -293,24 +365,34 @@ class ResponseComposer:
             details.append("`mostrar(...)` envia seus argumentos ao console.")
         sections = [self._heading("Análise do código", "🔎"), self._code(code)]
         sections.extend(self._paragraph(detail) for detail in details)
-        sections.append(self._tip("Use `jls lint arquivo.jls` para validar com o parser oficial."))
+        sections.append(
+            self._tip("Use `jls lint arquivo.jls` para validar com o parser oficial.")
+        )
         return self._response(
             sections,
             "explicar_codigo",
             resolved.topic,
             decision,
-            sources=["src/runtime/builtin.cpp", "src/cli/jls_cli.cpp"],
+            sources=[
+                "src/runtime/core/builtin.cpp",
+                "src/application/cli/jls_cli_source.cpp",
+            ],
             activity="Analisando código",
         )
 
-    def _difference(self, topic: Optional[str], decision: RuleDecision, language: str = "pt-BR") -> AIResponse:
+    def _difference(
+        self, topic: Optional[str], decision: RuleDecision, language: str = "pt-BR"
+    ) -> AIResponse:
         difference = self.parts.get("differences", {}).get(topic or "")
         if not difference:
             return self._fallback("diferença", False, topic, decision)
         text = difference["text"]
         if language == "en-US" and topic == "variavel":
             text = "`va` and `let` declare mutable values in the current `Scope`. `ins` is also accepted, but it currently uses the same mutable storage, so this version does not guarantee immutability."
-        sections = [self._heading("Diferença" if language == "pt-BR" else "Difference", "📘"), self._paragraph(text)]
+        sections = [
+            self._heading("Diferença" if language == "pt-BR" else "Difference", "📘"),
+            self._paragraph(text),
+        ]
         return self._response(
             sections,
             "explicar_diferenca",
@@ -332,14 +414,22 @@ class ResponseComposer:
         entry = self.knowledge.topic(topic)
         if not entry:
             return self._fallback("assunto", False, topic, decision)
-        opening_kind = "other" if intent == "outro_exemplo" else (
-            "create" if intent == "criar_codigo" else "explain"
+        opening_kind = (
+            "other"
+            if intent == "outro_exemplo"
+            else ("create" if intent == "criar_codigo" else "explain")
         )
         opening, opening_id = self._part(opening_kind, context)
-        localized = self.localizer.catalogs.get(language, {}).get("topics", {}).get(topic or "", {})
+        localized = (
+            self.localizer.catalogs.get(language, {})
+            .get("topics", {})
+            .get(topic or "", {})
+        )
         if language == "en-US":
             opening = "Here is a practical and valid way to understand it."
-        title = localized.get("title") or self.parts.get("topic_titles", {}).get(topic or "", (topic or "JLScript").replace("_", " ").title())
+        title = localized.get("title") or self.parts.get("topic_titles", {}).get(
+            topic or "", (topic or "JLScript").replace("_", " ").title()
+        )
         description = localized.get("description") or entry["description"]
         sections: List[Dict[str, Any]] = [
             self._heading(title, "📘"),
@@ -350,9 +440,23 @@ class ResponseComposer:
 
         example = self.selector.select(topic, subtopic, intent, context)
         if example:
-            sections.extend([self._heading("Exemplo" if language == "pt-BR" else "Example", "💻"), self._code(example["code"])])
+            sections.extend(
+                [
+                    self._heading(
+                        "Exemplo" if language == "pt-BR" else "Example", "💻"
+                    ),
+                    self._code(example["code"]),
+                ]
+            )
         elif entry.get("examples"):
-            sections.extend([self._heading("Exemplo" if language == "pt-BR" else "Example", "💻"), self._code(entry["examples"][0])])
+            sections.extend(
+                [
+                    self._heading(
+                        "Exemplo" if language == "pt-BR" else "Example", "💻"
+                    ),
+                    self._code(entry["examples"][0]),
+                ]
+            )
 
         tip = self._tip_for(topic, context)
         template_ids = [opening_id]
@@ -391,13 +495,20 @@ class ResponseComposer:
             if f"RESP_{intent.upper()}_{index + 1:03d}" not in recent
         ] or list(enumerate(choices))
         base = sum(raw.encode("utf-8", "replace")) % max(1, len(available))
-        index, text = available[base] if available else (0, "Como posso ajudar com JLScript?")
+        index, text = (
+            available[base] if available else (0, "Como posso ajudar com JLScript?")
+        )
         template_id = f"RESP_{intent.upper()}_{index + 1:03d}"
         context.respostas_recentes.append(template_id)
         context.respostas_recentes = context.respostas_recentes[-12:]
         section = self._paragraph(text)
         return self._response(
-            [section], intent, topic, decision, template_ids=[template_id], language=language
+            [section],
+            intent,
+            topic,
+            decision,
+            template_ids=[template_id],
+            language=language,
         )
 
     def _fallback(
@@ -432,7 +543,9 @@ class ResponseComposer:
         if not choices:
             return None
         recent = set(context.respostas_recentes)
-        selected = next((item for item in choices if item["id"] not in recent), choices[0])
+        selected = next(
+            (item for item in choices if item["id"] not in recent), choices[0]
+        )
         context.respostas_recentes.append(selected["id"])
         context.respostas_recentes = context.respostas_recentes[-12:]
         return selected
@@ -452,7 +565,9 @@ class ResponseComposer:
         confidence: Optional[float] = None,
         language: str = "pt-BR",
     ) -> AIResponse:
-        score = self.policy.clamp(confidence if confidence is not None else decision.confidence)
+        score = self.policy.clamp(
+            confidence if confidence is not None else decision.confidence
+        )
         return AIResponse(
             text=self.renderer.render(sections),
             intent=intent,
@@ -497,7 +612,11 @@ class ResponseComposer:
     @classmethod
     def _code_with_pointer(cls, code: str) -> Dict[str, Any]:
         first = code.splitlines()[0] if code.splitlines() else code
-        quote_positions = [position for position in (first.find("'"), first.find('"'), first.find("`")) if position >= 0]
+        quote_positions = [
+            position
+            for position in (first.find("'"), first.find('"'), first.find("`"))
+            if position >= 0
+        ]
         position = min(quote_positions) if quote_positions else 0
         pointer = " " * position + "^" * max(1, len(first) - position)
         return cls._code(f"1 | {first}\n    {pointer}")

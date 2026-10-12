@@ -25,55 +25,124 @@
   },
   "openings": {
     "create": [
-      {"id":"OPEN_CREATE_001","text":"Vamos começar por uma forma simples e válida."},
-      {"id":"OPEN_CREATE_002","text":"Aqui está um exemplo direto usando a sintaxe atual da JLScript."},
-      {"id":"OPEN_CREATE_003","text":"Você pode montar isso assim:"},
-      {"id":"OPEN_CREATE_004","text":"Um bom ponto de partida é este:"}
+      {
+        "id": "OPEN_CREATE_001",
+        "text": "Vamos começar por uma forma simples e válida."
+      },
+      {
+        "id": "OPEN_CREATE_002",
+        "text": "Aqui está um exemplo direto usando a sintaxe atual da JLScript."
+      },
+      {
+        "id": "OPEN_CREATE_003",
+        "text": "Você pode montar isso assim:"
+      },
+      {
+        "id": "OPEN_CREATE_004",
+        "text": "Um bom ponto de partida é este:"
+      }
     ],
     "explain": [
-      {"id":"OPEN_EXPLAIN_001","text":"A ideia principal é esta:"},
-      {"id":"OPEN_EXPLAIN_002","text":"Vamos separar o funcionamento em uma parte prática."},
-      {"id":"OPEN_EXPLAIN_003","text":"Esse recurso funciona da seguinte maneira:"},
-      {"id":"OPEN_EXPLAIN_004","text":"Em JLScript, o comportamento atual é este:"}
+      {
+        "id": "OPEN_EXPLAIN_001",
+        "text": "A ideia principal é esta:"
+      },
+      {
+        "id": "OPEN_EXPLAIN_002",
+        "text": "Vamos separar o funcionamento em uma parte prática."
+      },
+      {
+        "id": "OPEN_EXPLAIN_003",
+        "text": "Esse recurso funciona da seguinte maneira:"
+      },
+      {
+        "id": "OPEN_EXPLAIN_004",
+        "text": "Em JLScript, o comportamento atual é este:"
+      }
     ],
     "other": [
-      {"id":"OPEN_OTHER_001","text":"Claro — aqui vai um exemplo diferente:"},
-      {"id":"OPEN_OTHER_002","text":"Vamos variar o cenário:"},
-      {"id":"OPEN_OTHER_003","text":"Este usa o mesmo conceito em outra situação:"},
-      {"id":"OPEN_OTHER_004","text":"Mais um, sem repetir o anterior:"}
+      {
+        "id": "OPEN_OTHER_001",
+        "text": "Claro — aqui vai um exemplo diferente:"
+      },
+      {
+        "id": "OPEN_OTHER_002",
+        "text": "Vamos variar o cenário:"
+      },
+      {
+        "id": "OPEN_OTHER_003",
+        "text": "Este usa o mesmo conceito em outra situação:"
+      },
+      {
+        "id": "OPEN_OTHER_004",
+        "text": "Mais um, sem repetir o anterior:"
+      }
     ],
     "diagnose": [
-      {"id":"OPEN_DIAG_001","text":"Encontrei o ponto que está causando o problema."},
-      {"id":"OPEN_DIAG_002","text":"O trecho está quase certo; há um detalhe sintático a corrigir."},
-      {"id":"OPEN_DIAG_003","text":"A análise indica um problema localizado no trecho abaixo."}
+      {
+        "id": "OPEN_DIAG_001",
+        "text": "Encontrei o ponto que está causando o problema."
+      },
+      {
+        "id": "OPEN_DIAG_002",
+        "text": "O trecho está quase certo; há um detalhe sintático a corrigir."
+      },
+      {
+        "id": "OPEN_DIAG_003",
+        "text": "A análise indica um problema localizado no trecho abaixo."
+      }
     ]
   },
   "tips": {
     "variavel": [
-      {"id":"TIP_VAR_001","text":"Use nomes que revelem o propósito do valor, como `idade`, `total` ou `usuarioAtivo`."},
-      {"id":"TIP_VAR_002","text":"`va` e `let` são mutáveis no runtime atual; `ins` também ainda não impõe imutabilidade real."}
+      {
+        "id": "TIP_VAR_001",
+        "text": "Use nomes que revelem o propósito do valor, como `idade`, `total` ou `usuarioAtivo`."
+      },
+      {
+        "id": "TIP_VAR_002",
+        "text": "`va` e `let` são mutáveis no runtime atual; `ins` também ainda não impõe imutabilidade real."
+      }
     ],
     "funcao": [
-      {"id":"TIP_FUNC_001","text":"Prefira funções pequenas, com parâmetros claros e uma responsabilidade principal."},
-      {"id":"TIP_FUNC_002","text":"Use `retorne` quando a chamada precisar produzir um valor."}
+      {
+        "id": "TIP_FUNC_001",
+        "text": "Prefira funções pequenas, com parâmetros claros e uma responsabilidade principal."
+      },
+      {
+        "id": "TIP_FUNC_002",
+        "text": "Use `retorne` quando a chamada precisar produzir um valor."
+      }
     ],
     "for": [
-      {"id":"TIP_FOR_001","text":"Confira inicialização, condição e incremento separadamente quando um loop não terminar."}
+      {
+        "id": "TIP_FOR_001",
+        "text": "Confira inicialização, condição e incremento separadamente quando um loop não terminar."
+      }
     ],
     "while": [
-      {"id":"TIP_WHILE_001","text":"Garanta que alguma instrução do bloco altere a condição para evitar um loop infinito."}
+      {
+        "id": "TIP_WHILE_001",
+        "text": "Garanta que alguma instrução do bloco altere a condição para evitar um loop infinito."
+      }
     ],
     "switch": [
-      {"id":"TIP_SWITCH_001","text":"Na sintaxe atual, cada `case` usa um bloco `{ ... }`, sem dois-pontos."}
+      {
+        "id": "TIP_SWITCH_001",
+        "text": "Na sintaxe atual, cada `case` usa um bloco `{ ... }`, sem dois-pontos."
+      }
     ],
     "api": [
-      {"id":"TIP_API_001","text":"Sempre confira `sucesso` e `status` antes de consumir o corpo da resposta."}
+      {
+        "id": "TIP_API_001",
+        "text": "Sempre confira `sucesso` e `status` antes de consumir o corpo da resposta."
+      }
     ]
   },
   "differences": {
     "variavel": {
-      "id":"DIFF_VARIABLE_001",
-      "text":"`va` e `let` declaram valores mutáveis no `Scope` atual. `ins` também é aceito, mas ainda usa o mesmo armazenamento mutável; portanto, esta versão não garante que `ins` seja constante."
+      "id": "DIFF_VARIABLE_001",
+      "text": "`va` e `let` declaram valores mutáveis no `Scope` atual. `ins` também é aceito, mas ainda usa o mesmo armazenamento mutável; portanto, esta versão não garante que `ins` seja constante."
     }
   }
 }

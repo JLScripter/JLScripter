@@ -1,6 +1,6 @@
-#include "cli/jls_cli.hpp"
-#include "cli/console_win32.hpp"
-#include "cli/theme/theme_manager.hpp"
+#include "application/cli/jls_cli.hpp"
+#include "application/cli/console_win32.hpp"
+#include "application/cli/theme/theme_manager.hpp"
 
 #include <exception>
 #include <cstdlib>

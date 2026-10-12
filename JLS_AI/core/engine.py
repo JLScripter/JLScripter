@@ -43,6 +43,7 @@ class JLSAIEngine:
         session_id: Optional[str] = None,
         persist_memory: bool = True,
         settings_path: Optional[Path] = None,
+        workspace_root: Optional[Path] = None,
     ):
         self.knowledge = KnowledgeBase(data_dir)
         self.normalizer = Normalizer(self.knowledge.abbreviations)
@@ -51,7 +52,7 @@ class JLSAIEngine:
         self.rule_engine = SemanticRuleEngine(self.knowledge.rules)
         self.composer = ResponseComposer(self.knowledge)
         self.localizer = Localizer()
-        self.settings = SettingsManager(settings_path)
+        self.settings = SettingsManager(settings_path, workspace_root=workspace_root)
         self.command_parser = CommandParser()
         self.command_registry = CommandRegistry()
         self.command_router = CommandRouter(
@@ -75,7 +76,9 @@ class JLSAIEngine:
         configured_language = self.settings.language
         command = self.command_parser.parse(message)
         if command:
-            language = self.language_mapper.detector.detect(message, configured_language)
+            language = self.language_mapper.detector.detect(
+                message, configured_language
+            )
             response = self.command_router.execute(command, self.memory, language)
             if self.store:
                 if response.command_id in {"CMD_CLEAR", "CMD_RESET"}:
@@ -125,29 +128,52 @@ class JLSAIEngine:
             )
             previous = self.memory.turns[-1].assistant if self.memory.turns else ""
             response = self.composer.compose_conversation_act(
-                conversation_act.primary, plan, self.memory.context,
-                previous, decision, language,
+                conversation_act.primary,
+                plan,
+                self.memory.context,
+                previous,
+                decision,
+                language,
             )
             check = self.self_check.validate(response, plan, language)
             response.self_check = {
-                "passed": check.passed, "checks": check.checks, "failures": check.failures
+                "passed": check.passed,
+                "checks": check.checks,
+                "failures": check.failures,
             }
             if not check.passed:
                 choices = self.localizer.choices("acts.ACKNOWLEDGE", language)
                 response = AIResponse(
-                    text=choices[0], intent="conversation_acknowledge", topic=self.memory.context.ultimo_assunto,
-                    confidence=0.99, confidence_level="alta", sections=[{"kind":"paragraph","text":choices[0]}],
-                    conversation_act="ACKNOWLEDGE", language=language,
-                    response_plan="PLAN_ACK_SAFE_FALLBACK", self_check={"passed":True,"checks":["safe_fallback"]},
+                    text=choices[0],
+                    intent="conversation_acknowledge",
+                    topic=self.memory.context.ultimo_assunto,
+                    confidence=0.99,
+                    confidence_level="alta",
+                    sections=[{"kind": "paragraph", "text": choices[0]}],
+                    conversation_act="ACKNOWLEDGE",
+                    language=language,
+                    response_plan="PLAN_ACK_SAFE_FALLBACK",
+                    self_check={"passed": True, "checks": ["safe_fallback"]},
                 )
             response.domains = self.domain_classifier.classify(normalized.normalized)
             response.subtopic = self.memory.context.subtopico_atual
             self.memory.context.atos_conversa_recentes.append(conversation_act.primary)
-            self.memory.context.atos_conversa_recentes = self.memory.context.atos_conversa_recentes[-12:]
+            self.memory.context.atos_conversa_recentes = (
+                self.memory.context.atos_conversa_recentes[-12:]
+            )
             if effective_debug:
                 response.debug = self._debug_payload(
-                    message, normalized, detection, semantic, resolved, response,
-                    0.0, [], conversation_act, language, None,
+                    message,
+                    normalized,
+                    detection,
+                    semantic,
+                    resolved,
+                    response,
+                    0.0,
+                    [],
+                    conversation_act,
+                    language,
+                    None,
                 )
                 response.debug_text = self._format_debug(response.debug)
             self.memory.remember(message, response)
@@ -210,12 +236,18 @@ class JLSAIEngine:
             response.conversation_act = conversation_act.primary
             response.response_plan = "PLAN_ACT_PLUS_TECHNICAL"
             self.memory.context.atos_conversa_recentes.append(conversation_act.primary)
-            self.memory.context.atos_conversa_recentes = self.memory.context.atos_conversa_recentes[-12:]
+            self.memory.context.atos_conversa_recentes = (
+                self.memory.context.atos_conversa_recentes[-12:]
+            )
         response.language = language
         response.subtopic = decision.subtopic
         response.domains = self.domain_classifier.classify(normalized.normalized)
         check = self.self_check.validate(response, None, language)
-        response.self_check = {"passed":check.passed,"checks":check.checks,"failures":check.failures}
+        response.self_check = {
+            "passed": check.passed,
+            "checks": check.checks,
+            "failures": check.failures,
+        }
         state.after_decision(
             response.intent,
             response.topic,
@@ -225,8 +257,17 @@ class JLSAIEngine:
 
         if effective_debug:
             response.debug = self._debug_payload(
-                message, normalized, detection, semantic, resolved, response,
-                topic_score, topic_reasons, conversation_act, language, decision,
+                message,
+                normalized,
+                detection,
+                semantic,
+                resolved,
+                response,
+                topic_score,
+                topic_reasons,
+                conversation_act,
+                language,
+                decision,
             )
             response.debug_text = self._format_debug(response.debug)
 
@@ -236,59 +277,72 @@ class JLSAIEngine:
         return response
 
     def _debug_payload(
-        self, message: str, normalized: NormalizedMessage, detection: Any,
-        semantic: Any, resolved: Any, response: AIResponse, topic_score: float,
-        topic_reasons: list[str], conversation_act: Any, language: str,
+        self,
+        message: str,
+        normalized: NormalizedMessage,
+        detection: Any,
+        semantic: Any,
+        resolved: Any,
+        response: AIResponse,
+        topic_score: float,
+        topic_reasons: list[str],
+        conversation_act: Any,
+        language: str,
         decision: Optional[RuleDecision],
     ) -> Dict[str, Any]:
         return {
-                "input": message,
-                "normalized_input": normalized.normalized,
-                "language": language,
-                "conversation_act": conversation_act.primary if conversation_act else None,
-                "conversation_acts": conversation_act.acts if conversation_act else [],
-                "conversation_act_pure": conversation_act.pure if conversation_act else False,
-                "command": None,
-                "detected_code": {
-                    "has_code": detection.has_code,
-                    "kind": detection.signals,
-                    "blocks": detection.code_blocks,
-                    "confidence": detection.confidence,
-                    "possible_error": detection.possible_error,
-                },
-                "tokens": semantic.lexical_tokens,
-                "semantic_tokens": [
-                    {
-                        "id": token.id,
-                        "semantic": token.semantic,
-                        "pattern": token.pattern,
-                        "topic": token.topic,
-                        "subtopic": token.subtopic,
-                    }
-                    for token in semantic.tokens
-                ],
-                "relations": semantic.relations,
-                "state": self.memory.context.to_dict(),
-                "pending_action": self.memory.context.acao_pendente,
-                "expected_input": self.memory.context.entrada_esperada,
-                "context_reasons": resolved.reasons,
-                "topic": response.topic,
-                "topic_score": topic_score,
-                "topic_reasons": topic_reasons,
-                "intent": response.intent,
-                "candidate_rules": [
-                    candidate.to_dict() for candidate in (decision.candidates if decision else [])
-                ],
-                "selected_rule": response.rule_id,
-                "confidence": response.confidence,
-                "knowledge_ids": self._knowledge_ids(response.topic, resolved.diagnostic),
-                "example_id": response.example_id,
-                "response_template_ids": response.response_template_ids,
-                "domains": response.domains,
-                "response_plan": response.response_plan,
-                "self_check": response.self_check,
-                "decision_reason": decision.reasons if decision else ["conversation_act_priority"],
-            }
+            "input": message,
+            "normalized_input": normalized.normalized,
+            "language": language,
+            "conversation_act": conversation_act.primary if conversation_act else None,
+            "conversation_acts": conversation_act.acts if conversation_act else [],
+            "conversation_act_pure": (
+                conversation_act.pure if conversation_act else False
+            ),
+            "command": None,
+            "detected_code": {
+                "has_code": detection.has_code,
+                "kind": detection.signals,
+                "blocks": detection.code_blocks,
+                "confidence": detection.confidence,
+                "possible_error": detection.possible_error,
+            },
+            "tokens": semantic.lexical_tokens,
+            "semantic_tokens": [
+                {
+                    "id": token.id,
+                    "semantic": token.semantic,
+                    "pattern": token.pattern,
+                    "topic": token.topic,
+                    "subtopic": token.subtopic,
+                }
+                for token in semantic.tokens
+            ],
+            "relations": semantic.relations,
+            "state": self.memory.context.to_dict(),
+            "pending_action": self.memory.context.acao_pendente,
+            "expected_input": self.memory.context.entrada_esperada,
+            "context_reasons": resolved.reasons,
+            "topic": response.topic,
+            "topic_score": topic_score,
+            "topic_reasons": topic_reasons,
+            "intent": response.intent,
+            "candidate_rules": [
+                candidate.to_dict()
+                for candidate in (decision.candidates if decision else [])
+            ],
+            "selected_rule": response.rule_id,
+            "confidence": response.confidence,
+            "knowledge_ids": self._knowledge_ids(response.topic, resolved.diagnostic),
+            "example_id": response.example_id,
+            "response_template_ids": response.response_template_ids,
+            "domains": response.domains,
+            "response_plan": response.response_plan,
+            "self_check": response.self_check,
+            "decision_reason": (
+                decision.reasons if decision else ["conversation_act_priority"]
+            ),
+        }
 
     def _merge_context(self, context: Optional[AIContext | Dict[str, Any]]) -> None:
         previous_file = self.memory.context.arquivo
@@ -300,10 +354,14 @@ class JLSAIEngine:
             self.memory.context.update(values)
         else:
             values = {}
-        incoming_file = values.get("current_file", values.get("file", values.get("arquivo")))
+        incoming_file = values.get(
+            "current_file", values.get("file", values.get("arquivo"))
+        )
         if previous_file and incoming_file and str(previous_file) != str(incoming_file):
             state = self.memory.context
-            state.codigo_atual = values.get("current_code", values.get("content", values.get("conteudo")))
+            state.codigo_atual = values.get(
+                "current_code", values.get("content", values.get("conteudo"))
+            )
             state.erro_atual = None
             state.acao_pendente = None
             state.entrada_esperada = None
@@ -352,7 +410,9 @@ class JLSAIEngine:
             return True
         if has_code or diagnostic or decision.topic:
             return False
-        return decision.intent == "fallback" and bool(self.GENERAL_OUT_OF_DOMAIN.search(text))
+        return decision.intent == "fallback" and bool(
+            self.GENERAL_OUT_OF_DOMAIN.search(text)
+        )
 
     def _knowledge_ids(
         self, topic: Optional[str], diagnostic: Optional[str]

@@ -32,7 +32,7 @@ class Fixer:
                     0.96,
                     "alta",
                     True,
-                    "src/lexer/literals.cpp",
+                    "src/frontend/lexer/literals.cpp",
                 )
             if code.count("{") == code.count("}") + 1:
                 return FixResult(
@@ -41,7 +41,7 @@ class Fixer:
                     0.86,
                     "alta",
                     True,
-                    "src/parser/statements.cpp",
+                    "src/frontend/parser/statements.cpp",
                 )
         return None
 

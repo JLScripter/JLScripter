@@ -1,6 +1,6 @@
-#include "style_object.hpp"
+#include "std/style/style_object.hpp"
 
-#include "../../runtime/object.hpp"
+#include "runtime/core/object.hpp"
 
 #include <stdexcept>
 

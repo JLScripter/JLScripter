@@ -1,8 +1,8 @@
 #pragma once
 
-#include "cli_module.hpp"
-#include "../../runtime/native_object.hpp"
-#include "../../runtime/value.hpp"
+#include "std/cli/cli_module.hpp"
+#include "runtime/core/native_object.hpp"
+#include "runtime/core/value.hpp"
 
 #include <map>
 #include <string>

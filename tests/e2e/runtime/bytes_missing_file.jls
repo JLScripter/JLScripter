@@ -1,0 +1,2 @@
+import #file
+file.readBytes("tests/build/bytes-real/missing-file-that-is-not-created.bin")

@@ -1,7 +1,7 @@
-#include "wav_audio.hpp"
+#include "std/audio/wav_audio.hpp"
 
-#include "../common/module_utils.hpp"
-#include "../../runtime/call_arguments.hpp"
+#include "std/common/module_utils.hpp"
+#include "runtime/core/call_arguments.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -10,6 +10,7 @@
 #include <fstream>
 #include <limits>
 #include <stdexcept>
+#include <sstream>
 
 namespace
 {
@@ -39,8 +40,42 @@ std::int64_t duracaoMs(const Value &valor, const std::string &nome)
 {
     if (valor.tipo == ValueType::DURATION) return valor.duracaoMs;
     if (valor.tipo == ValueType::NUMBER && std::isfinite(valor.numero) && valor.numero >= 0)
-        return static_cast<std::int64_t>(std::llround(valor.numero * 1000.0));
+    {
+        const long double milliseconds = std::round(static_cast<long double>(valor.numero) * 1000.0L);
+        if (milliseconds < 9223372036854775808.0L)
+            return static_cast<std::int64_t>(milliseconds);
+        throw JLRuntimeError(JLErrorCode::ARGUMENT, "Duracao de audio excede o limite suportado.", "audio." + nome);
+    }
     throw std::runtime_error("ArgumentError: #audio." + nome + " exige duração, como 10 segundos.");
+}
+
+FunctionSpec metodoAudio(const std::string &nome)
+{
+    FunctionSpec spec;
+    spec.name = nome;
+    spec.qualifiedName = "audio." + nome;
+    if (nome == "cortar" || nome == "cut")
+    {
+        spec.parameters = {ParameterSpec("start", {ValueType::DURATION, ValueType::NUMBER}),
+                           ParameterSpec("end", {ValueType::DURATION, ValueType::NUMBER})};
+        spec.parameters[0].aliases = {"inicio"};
+        spec.parameters[1].aliases = {"fim"};
+        spec.parameters[0].minimum = 0;
+        spec.parameters[1].minimum = 0;
+    }
+    else if (nome == "volume")
+    {
+        spec.parameters = {ParameterSpec("percent", {ValueType::NUMBER})};
+        spec.parameters[0].aliases = {"percentual"};
+        spec.parameters[0].minimum = 0;
+        spec.parameters[0].maximum = 400;
+    }
+    else if (nome == "salvar" || nome == "save")
+    {
+        spec.parameters = {ParameterSpec("path", {ValueType::STRING})};
+        spec.parameters[0].aliases = {"caminho"};
+    }
+    return spec;
 }
 }
 
@@ -49,6 +84,20 @@ WavAudio::WavAudio(const std::string &caminho)
 {
     std::ifstream entrada(caminho, std::ios::binary);
     if (!entrada) throw std::runtime_error("AudioFileError: arquivo não encontrado: " + caminho + ".");
+    carregar(entrada);
+}
+
+WavAudio::WavAudio(const std::vector<std::uint8_t>& encoded)
+    : NativeObject("audio.wav"), backend(createAudioBackend())
+{
+    if (encoded.size() > 512U * 1024U * 1024U + 65536U)
+        throw JLRuntimeError(JLErrorCode::ARGUMENT, "WAV binario excede o limite de memoria.", "audio.fromBytes", "data");
+    std::istringstream input(std::string(encoded.begin(), encoded.end()), std::ios::binary | std::ios::in);
+    carregar(input);
+}
+
+void WavAudio::carregar(std::istream& entrada)
+{
     entrada.seekg(0, std::ios::end);
     const std::streamoff tamanhoArquivo = entrada.tellg();
     entrada.seekg(0, std::ios::beg);
@@ -65,6 +114,9 @@ WavAudio::WavAudio(const std::string &caminho)
     {
         entrada.read(id, 4); if (!entrada) break;
         const std::uint32_t tamanho = ler32(entrada);
+        const auto payloadStart = entrada.tellg();
+        if (payloadStart < 0 || static_cast<std::uint64_t>(payloadStart) + tamanho + (tamanho & 1U) > static_cast<std::uint64_t>(tamanhoRiff) + 8)
+            throw std::runtime_error("AudioFileError: chunk WAV excede o limite RIFF.");
         if (std::memcmp(id, "fmt ", 4) == 0)
         {
             if (tamanho < 16) throw std::runtime_error("#audio.abrir: chunk fmt inválido.");
@@ -102,6 +154,7 @@ std::uint64_t WavAudio::quadros() const { return dados.size() / (canaisAudio * b
 bool WavAudio::possuiPropriedade(const std::string &nome) const
 {
     return nome == "duracao" || nome == "duration" || nome == "canais" || nome == "channels" ||
+           nome == "bitsPorAmostra" || nome == "bitsPerSample" ||
            nome == "taxa" || nome == "sampleRate" || nome == "posicao" || nome == "position" ||
            nome == "estado" || nome == "state" || nome == "carregado" || nome == "loaded" ||
            nome == "backendInicializado" || nome == "backendInitialized" ||
@@ -112,6 +165,7 @@ Value WavAudio::obterPropriedade(const std::string &nome) const
 {
     if (nome == "duracao" || nome == "duration") return Value::fromDuration(static_cast<std::int64_t>(quadros() * 1000 / taxaAudio));
     if (nome == "canais" || nome == "channels") return Value::fromNumber(canaisAudio);
+    if (nome == "bitsPorAmostra" || nome == "bitsPerSample") return Value::fromNumber(bitsAudio);
     if (nome == "taxa" || nome == "sampleRate") return Value::fromNumber(taxaAudio);
     if (nome == "posicao" || nome == "position")
         return Value::fromDuration(static_cast<std::int64_t>(backend->positionFrames() * 1000 / taxaAudio));
@@ -127,7 +181,8 @@ bool WavAudio::possuiMetodo(const std::string &nome) const
 {
     return nome == "cortar" || nome == "cut" || nome == "volume" || nome == "salvar" || nome == "save" ||
            nome == "tocar" || nome == "play" || nome == "pausar" || nome == "pause" ||
-           nome == "continuar" || nome == "resume" || nome == "parar" || nome == "stop";
+           nome == "continuar" || nome == "resume" || nome == "parar" || nome == "stop" ||
+           nome == "toBytes" || nome == "paraBytes";
 }
 
 void WavAudio::tocar()
@@ -188,17 +243,34 @@ void WavAudio::salvar(const std::string &caminho) const
     if (!destino.parent_path().empty()) std::filesystem::create_directories(destino.parent_path());
     std::ofstream saida(caminho, std::ios::binary | std::ios::trunc);
     if (!saida) throw std::runtime_error("#audio.salvar não conseguiu abrir: " + caminho);
-    saida.write("RIFF", 4); escrever32(saida, static_cast<std::uint32_t>(36 + dados.size())); saida.write("WAVE", 4);
+    escreverWav(saida);
+    saida.close();
+    if (!saida) throw std::runtime_error("#audio.salvar falhou ao escrever: " + caminho);
+}
+
+void WavAudio::escreverWav(std::ostream& saida) const
+{
+    const auto padding = dados.size() & 1U;
+    saida.write("RIFF", 4); escrever32(saida, static_cast<std::uint32_t>(36 + dados.size() + padding)); saida.write("WAVE", 4);
     saida.write("fmt ", 4); escrever32(saida, 16); escrever16(saida, 1); escrever16(saida, canaisAudio); escrever32(saida, taxaAudio);
     const std::uint16_t bloco = canaisAudio * bytesPorAmostra();
     escrever32(saida, taxaAudio * bloco); escrever16(saida, bloco); escrever16(saida, bitsAudio);
     saida.write("data", 4); escrever32(saida, static_cast<std::uint32_t>(dados.size()));
     saida.write(reinterpret_cast<const char *>(dados.data()), static_cast<std::streamsize>(dados.size()));
-    if (!saida) throw std::runtime_error("#audio.salvar falhou ao escrever: " + caminho);
+    if (padding) saida.put('\0');
+    if (!saida) throw JLRuntimeError(JLErrorCode::AUDIO, "Falha ao serializar WAV PCM.", "audio.toBytes");
 }
 
 Value WavAudio::executarMetodo(const std::string &nome, const std::vector<Value> &a)
 {
+    if (nome == "toBytes" || nome == "paraBytes")
+    {
+        ModuleUtils::quantidade(a, 0, 0, "audio." + nome);
+        std::ostringstream output(std::ios::binary | std::ios::out);
+        escreverWav(output);
+        const auto encoded = output.str();
+        return Value::fromBytes(std::vector<std::uint8_t>(encoded.begin(), encoded.end()));
+    }
     if (nome == "cortar" || nome == "cut") { ModuleUtils::quantidade(a, 2, 2, "audio.cortar/cut"); cortar(duracaoMs(a[0], nome), duracaoMs(a[1], nome)); return Value::null(); }
     if (nome == "volume") { ModuleUtils::quantidade(a, 1, 1, "audio.volume"); volume(ModuleUtils::numero(a, 0, "audio.volume")); return Value::null(); }
     if (nome == "salvar" || nome == "save") { ModuleUtils::quantidade(a, 1, 1, "audio.salvar/save"); salvar(ModuleUtils::texto(a, 0, "audio.salvar/save")); return Value::fromBoolean(true); }
@@ -211,9 +283,6 @@ Value WavAudio::executarMetodo(const std::string &nome, const std::vector<Value>
 
 Value WavAudio::executarMetodoNomeado(const std::string &nome, const CallArguments &a)
 {
-    if ((nome != "cortar" && nome != "cut") || !a.hasNamed()) return NativeObject::executarMetodoNomeado(nome, a);
-    if (!a.positional.empty() || a.named.size() != 2 || !a.named.count("inicio") || !a.named.count("fim"))
-        throw std::runtime_error("ArgumentError: audio.cortar(inicio: ..., fim: ...) exige inicio e fim.");
-    cortar(duracaoMs(a.named.at("inicio"), nome), duracaoMs(a.named.at("fim"), nome));
-    return Value::null();
+    if (!possuiMetodo(nome)) return NativeObject::executarMetodoNomeado(nome, a);
+    return executarMetodo(nome, metodoAudio(nome).bind(a));
 }

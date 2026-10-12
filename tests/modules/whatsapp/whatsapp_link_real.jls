@@ -1,0 +1,19 @@
+import [#whatsapp, #test]
+
+test.equal(whatsapp.link("+55 (11) 99999-9999"), "https://wa.me/5511999999999")
+test.equal(whatsapp.ligacao(telefone: "+55 (11) 99999-9999", texto: "Olá, Lucas! 🚀"), "https://wa.me/5511999999999?text=Ol%C3%A1%2C%20Lucas!%20%F0%9F%9A%80")
+test.equal(whatsapp.link(phone: "+1 (202) 555-0123", message: "A&B=1? #/%\n"), "https://wa.me/12025550123?text=A%26B%3D1%3F%20%23%2F%25%0A")
+test.equal(whatsapp.link(numero: "44 20 7946 0018", mensagem: "AZaz09-_.!~*'()"), "https://wa.me/442079460018?text=AZaz09-_.!~*'()")
+test.equal(whatsapp.link("5511999999999", ""), "https://wa.me/5511999999999")
+test.throws(func() { whatsapp.link(123) })
+test.throws(func() { whatsapp.link("") })
+test.throws(func() { whatsapp.link("000000000000") })
+test.throws(func() { whatsapp.link("5511999999999999999") })
+test.throws(func() { whatsapp.link("https://wa.me/5511999999999") })
+test.throws(func() { whatsapp.link("55abc11999999999") })
+test.throws(func() { whatsapp.link(phone: "5511999999999", telefone: "5511999999999") })
+test.throws(func() { whatsapp.link(telefone: "5511999999999", desconhecido: true) })
+
+// Do not invoke abrir/open here: URL generation is testable without opening the
+// user's browser, authenticating a WhatsApp session or sending a real message.
+mostrar("WHATSAPP_LINK_REAL_OK")

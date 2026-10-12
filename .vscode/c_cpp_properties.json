@@ -3,17 +3,26 @@
         {
             "name": "Win32",
             "includePath": [
-                "${workspaceFolder}/**"
+                "${workspaceFolder}/src",
+                "${workspaceFolder}/build/generated",
+                "${workspaceFolder}/third_party/stb",
+                "${workspaceFolder}/third_party/sqlite/sqlite-amalgamation-3530400"
             ],
-            "defines": [
-                "_DEBUG",
-                "UNICODE",
-                "_UNICODE"
-            ],
-            "compilerPath": "C:/msys64/ucrt64/bin/g++.exe",
+            "defines": [],
+            "compilerPath": "C:/msys64/ucrt64/bin/c++.exe",
             "cStandard": "c17",
-            "cppStandard": "gnu++20",
-            "intelliSenseMode": "windows-gcc-x64"
+            "cppStandard": "c++17",
+            "intelliSenseMode": "windows-gcc-x64",
+            "compileCommands": [
+                "${workspaceFolder}/build/compile_commands.json"
+            ],
+            "browse": {
+                "path": [
+                    "${workspaceFolder}/src",
+                    "${workspaceFolder}/build/generated"
+                ],
+                "limitSymbolsToIncludedHeaders": true
+            }
         }
     ],
     "version": 4

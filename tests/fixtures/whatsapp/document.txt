@@ -1,0 +1,2 @@
+Documento real da JLScript para verificar upload e preservação de bytes.
+Esta mensagem não contém credenciais e não é enviada a um destinatário externo.

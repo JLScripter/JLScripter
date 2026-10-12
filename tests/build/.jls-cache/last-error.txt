@@ -1,9 +1,0 @@
-codigo=JL002
-mensagem=Modulo oficial inexistente: #matematica
-explicacao=A biblioteca solicitada não está disponível para este projeto.
-sugestao=Confira o nome da biblioteca. Exemplo: '#http', e não '#htpp'.
-arquivo=D:/JLScripter/tests/legacy_module_alias_error.jls
-linha=0
-coluna=0
---- fonte ---
-import #matematica

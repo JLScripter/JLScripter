@@ -1,13 +1,13 @@
-#include "compiler_module.hpp"
+#include "std/compiler/compiler_module.hpp"
 
-#include "../../language/language_kit.hpp"
-#include "../../lexer/lexer.hpp"
-#include "../../runtime/call_arguments.hpp"
-#include "../../runtime/list.hpp"
-#include "../../runtime/module.hpp"
-#include "../../runtime/native_object.hpp"
-#include "../../runtime/object.hpp"
-#include "../common/module_utils.hpp"
+#include "tooling/language/language_kit.hpp"
+#include "frontend/lexer/lexer.hpp"
+#include "runtime/core/call_arguments.hpp"
+#include "runtime/core/list.hpp"
+#include "runtime/core/module.hpp"
+#include "runtime/core/native_object.hpp"
+#include "runtime/core/object.hpp"
+#include "std/common/module_utils.hpp"
 
 #include <algorithm>
 #include <filesystem>
@@ -268,6 +268,13 @@ Module *CompilerModule::criar()
             item->definir("column", Value::fromNumber(token.colunaInicio));
             item->definir("start", Value::fromNumber(static_cast<double>(token.inicio)));
             item->definir("end", Value::fromNumber(static_cast<double>(token.fim)));
+            item->definir("tipo", item->obter("type"));
+            item->definir("valor", item->obter("value"));
+            item->definir("arquivo", item->obter("file"));
+            item->definir("linha", item->obter("line"));
+            item->definir("coluna", item->obter("column"));
+            item->definir("inicio", item->obter("start"));
+            item->definir("fim", item->obter("end"));
             list->adicionar(Value::fromObject(item));
         }
         return Value::fromLista(list); });
@@ -276,5 +283,7 @@ Module *CompilerModule::criar()
         ModuleUtils::quantidade(args, 1, 1, "compiler.featureStatus");
         return Value::fromString(LanguageKit::featureStatusName(
             LanguageKit::featureStatus(ModuleUtils::texto(args, 0, "compiler.featureStatus")))); });
+    module->definirAliasNativo("tokenizar", "tokenize");
+    module->definirAliasNativo("estadoRecurso", "featureStatus");
     return module;
 }

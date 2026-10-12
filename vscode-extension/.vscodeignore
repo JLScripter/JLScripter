@@ -4,6 +4,7 @@ node_modules/**
 *.jls
 package-lock.json
 tests/**
+scripts/**
 dist/**
 *.tmp
 .jls-cache/**

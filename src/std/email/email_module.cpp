@@ -1,8 +1,8 @@
-#include "email_module.hpp"
+#include "std/email/email_module.hpp"
 
-#include "smtp_client.hpp"
-#include "../common/module_utils.hpp"
-#include "../../runtime/module.hpp"
+#include "std/email/smtp_client.hpp"
+#include "std/common/module_utils.hpp"
+#include "runtime/core/module.hpp"
 
 #include <memory>
 #include <stdexcept>

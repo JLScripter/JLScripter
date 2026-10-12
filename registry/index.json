@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "packages": [
+    {
+      "name": "postgresql",
+      "version": "1.0.0",
+      "type": "driver",
+      "integratesWith": "database",
+      "description": "PostgreSQL via libpq: parametros, SQL e transacoes reais.",
+      "author": "JLScript; libpq: PostgreSQL Global Development Group",
+      "license": "PostgreSQL",
+      "jlsVersion": ">=3.2.0 <4.0.0",
+      "platforms": [
+        "windows"
+      ],
+      "architectures": [
+        "x64"
+      ],
+      "dependencies": {},
+      "provides": [
+        {
+          "id": "database:postgresql",
+          "kind": "libpq",
+          "entry": "native/libpq.dll"
+        }
+      ],
+      "dist": {
+        "url": "archives/postgresql-1.0.0-windows-x64.zip",
+        "sha256": "f5ce1e6fbe9d81f6c53ca587c40398a0fe9ea8112f82e70efb70ee0669fb23a2",
+        "size": 3735011
+      }
+    }
+  ]
+}

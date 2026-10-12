@@ -1,6 +1,6 @@
 #pragma once
 
-#include "connection.hpp"
+#include "std/connector/connection.hpp"
 
 class UsbConnection final : public Connection
 {

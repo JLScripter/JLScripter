@@ -1,10 +1,10 @@
-#include "process_module.hpp"
+#include "std/process/process_module.hpp"
 
-#include "process_handle.hpp"
-#include "../common/module_utils.hpp"
-#include "../../runtime/list.hpp"
-#include "../../runtime/module.hpp"
-#include "../../runtime/object.hpp"
+#include "std/process/process_handle.hpp"
+#include "std/common/module_utils.hpp"
+#include "runtime/core/list.hpp"
+#include "runtime/core/module.hpp"
+#include "runtime/core/object.hpp"
 
 #include <filesystem>
 #include <cctype>
@@ -34,8 +34,11 @@ Value resultadoValor(const ResultadoComando &r)
 {
     auto *objeto = new Object();
     objeto->definir("saida", Value::fromString(r.saida));
+    objeto->definir("output", Value::fromString(r.saida));
     objeto->definir("erro", Value::fromString(r.erro));
+    objeto->definir("error", Value::fromString(r.erro));
     objeto->definir("codigo", Value::fromNumber(r.codigo));
+    objeto->definir("code", Value::fromNumber(r.codigo));
     return Value::fromObject(objeto);
 }
 
@@ -189,6 +192,7 @@ Value listarProcessos()
         auto *objeto = new Object();
         objeto->definir("pid", Value::fromNumber(item.th32ProcessID));
         objeto->definir("nome", Value::fromString(utf8(item.szExeFile)));
+        objeto->definir("name", Value::fromString(utf8(item.szExeFile)));
         lista->adicionar(Value::fromObject(objeto));
     } while (Process32NextW(snapshot, &item));
     CloseHandle(snapshot);
@@ -240,5 +244,9 @@ Module *ProcessModule::criar()
         if (pid <= 0 || pid != static_cast<std::uint64_t>(pid)) throw std::runtime_error("ArgumentError: PID inválido em #process.existe.");
         return Value::fromBoolean(processoExiste(static_cast<std::uint64_t>(pid)));
     });
+    modulo->definirAliasNativo("run", "executar");
+    modulo->definirAliasNativo("start", "iniciar");
+    modulo->definirAliasNativo("list", "listar");
+    modulo->definirAliasNativo("exists", "existe");
     return modulo;
 }

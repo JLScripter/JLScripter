@@ -29,6 +29,15 @@ function Read-VersionMetadata {
             throw "Campo obrigatorio ausente em version.json: $field"
         }
     }
+    if ([string]$raw.version -notmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') {
+        throw 'version.json exige uma versao estavel MAJOR.MINOR.PATCH.'
+    }
+    if ([string]$raw.releaseTag -ne "v$($raw.version)") {
+        throw 'releaseTag diverge de version.json: deve ser v<version>.'
+    }
+    if ($null -ne $raw.build -and ([string]$raw.build -notmatch '^\d+$' -or [long]$raw.build -gt 65535)) {
+        throw 'Build deve ser inteiro em 0..65535 para os recursos Windows.'
+    }
     if (-not $raw.publisher) { $raw | Add-Member -NotePropertyName publisher -NotePropertyValue $name -Force }
     if (-not $raw.website) { $raw | Add-Member -NotePropertyName website -NotePropertyValue "https://github.com/$($raw.repository)" -Force }
     if (-not $raw.build) { $raw | Add-Member -NotePropertyName build -NotePropertyValue 1 -Force }
@@ -155,6 +164,15 @@ if ($RequireWindowsInstaller -and -not (Test-Path -LiteralPath $windowsInstaller
 
 $assetEntries = @()
 foreach ($file in $files) {
+    # A fixed filename is not proof that a metadata artifact belongs to the
+    # current release. Never relabel an old SBOM by indexing its old hash.
+    if ($file.Name -eq 'SBOM.cdx.json') {
+        $sbom = Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
+        if ([string]$sbom.metadata.component.version -ne $metadata.Version) {
+            Write-Warning "SBOM de outra versao ignorado: $($sbom.metadata.component.version). Gere um SBOM $($metadata.Version)."
+            continue
+        }
+    }
     $assetEntries += [ordered]@{
         name = $file.Name
         bytes = $file.Length

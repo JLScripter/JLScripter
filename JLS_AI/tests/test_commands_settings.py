@@ -14,7 +14,7 @@ class CommandAndSettingsTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temp = tempfile.TemporaryDirectory()
         self.path = Path(self.temp.name) / "config.txt"
-        self.ai = JLSAIEngine(persist_memory=False, settings_path=self.path)
+        self.ai = JLSAIEngine(persist_memory=False, settings_path=self.path, workspace_root=Path(self.temp.name))
 
     def tearDown(self) -> None:
         self.temp.cleanup()
@@ -101,6 +101,8 @@ class CommandAndSettingsTests(unittest.TestCase):
     def test_run_accepts_a_file_and_exports_command_result(self) -> None:
         source = Path(self.temp.name) / "hello.jls"
         source.write_text("mostrar('oi')\n", encoding="utf-8")
+        self.ai.settings.set("read_file", "allow", confirmed=True)
+        self.ai.settings.set("execute", "allow", confirmed=True)
         completed = SimpleNamespace(stdout="oi\n", stderr="", returncode=0)
         with patch("JLS_AI.commands.handlers.shutil.which", return_value="jls.exe"), \
              patch("JLS_AI.commands.handlers.subprocess.run", return_value=completed) as run:

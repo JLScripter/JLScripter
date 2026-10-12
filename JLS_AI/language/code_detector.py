@@ -10,7 +10,7 @@ from typing import List, Optional
 FENCED_CODE = re.compile(r"```(?:jls|jlscript)?\s*\n?(.*?)```", re.I | re.S)
 INLINE_CALL = re.compile(r"\b[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*\s*\([^\n]*?\)")
 JL_LINE = re.compile(
-    r"^(?:va|let|ins|lista|func|retorne|if|se|else|senao|for|para|while|"
+    r"^(?:va|let|ins|lista|func|retorne|return|if|se|else|senao|for|para|while|"
     r"enquanto|switch|escolha|case|caso|default|padrao|import(?:a|e)?|"
     r"mostrar|criarApi|api)\b",
     re.I,

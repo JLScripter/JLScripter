@@ -1,7 +1,7 @@
 #pragma once
 
-#include "ui_element.hpp"
-#include "ui_device.hpp"
+#include "std/ui/ui_element.hpp"
+#include "std/ui/ui_device.hpp"
 #include <memory>
 #include <string>
 

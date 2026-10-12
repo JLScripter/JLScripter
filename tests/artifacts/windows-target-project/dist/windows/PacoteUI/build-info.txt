@@ -1,3 +1,0 @@
-name=PacoteUI
-target=windows
-mode=release

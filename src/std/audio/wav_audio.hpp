@@ -1,13 +1,14 @@
 #pragma once
 
-#include "../../runtime/native_object.hpp"
-#include "../../runtime/value.hpp"
-#include "backend/audio_backend.hpp"
+#include "runtime/core/native_object.hpp"
+#include "runtime/core/value.hpp"
+#include "std/audio/backend/audio_backend.hpp"
 
 #include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
+#include <iosfwd>
 
 struct CallArguments;
 
@@ -15,6 +16,7 @@ class WavAudio final : public NativeObject
 {
 public:
     explicit WavAudio(const std::string &caminho);
+    explicit WavAudio(const std::vector<std::uint8_t>& encoded);
     ~WavAudio() override = default;
     bool possuiPropriedade(const std::string &nome) const override;
     Value obterPropriedade(const std::string &nome) const override;
@@ -34,6 +36,8 @@ private:
     void cortar(std::int64_t inicioMs, std::int64_t fimMs);
     void volume(double percentual);
     void salvar(const std::string &caminho) const;
+    void carregar(std::istream& entrada);
+    void escreverWav(std::ostream& saida) const;
     void tocar();
     std::string estado(bool portugues) const;
 };

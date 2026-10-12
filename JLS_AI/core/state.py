@@ -9,7 +9,6 @@ from .context import AIContext
 from .semantic import SemanticAnalysis
 from ..language.code_detector import CodeDetection
 
-
 PENDING_TO_INTENT = {
     "ANALYZE_ERROR": "diagnosticar",
     "ANALYZE_CODE": "analisar_codigo",

@@ -1,14 +1,15 @@
-#include "smtp_client.hpp"
+#include "std/email/smtp_client.hpp"
 
-#include "../common/module_utils.hpp"
-#include "../../runtime/list.hpp"
-#include "../../runtime/object.hpp"
+#include "std/common/module_utils.hpp"
+#include "runtime/core/list.hpp"
+#include "runtime/core/object.hpp"
 
 #include <curl/curl.h>
 
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
+#include <initializer_list>
 #include <memory>
 #include <stdexcept>
 #include <vector>
@@ -29,6 +30,30 @@ std::string textoOpcional(Object *objeto, const std::string &campo)
     Value valor = objeto->obter(campo);
     if (valor.tipo != ValueType::STRING) throw std::runtime_error("ArgumentError: '" + campo + "' deve ser texto.");
     return valor.texto;
+}
+
+const char *primeiroCampo(Object *objeto, std::initializer_list<const char *> campos)
+{
+    if (!objeto) return nullptr;
+    for (const char *campo : campos)
+    {
+        if (objeto->existe(campo)) return campo;
+    }
+    return nullptr;
+}
+
+std::string exigirTexto(Object *objeto, std::initializer_list<const char *> campos,
+                        const std::string &campoCanonico, const std::string &contexto)
+{
+    const char *campo = primeiroCampo(objeto, campos);
+    if (!campo) throw std::runtime_error("ArgumentError: " + contexto + " exige '" + campoCanonico + "'.");
+    return exigirTexto(objeto, campo, contexto);
+}
+
+std::string textoOpcional(Object *objeto, std::initializer_list<const char *> campos)
+{
+    const char *campo = primeiroCampo(objeto, campos);
+    return campo ? textoOpcional(objeto, campo) : std::string{};
 }
 
 void bloquearCabecalho(const std::string &valor, const std::string &campo)
@@ -60,16 +85,16 @@ SmtpClient::SmtpClient(Object *configuracao) : NativeObject("email.smtp")
     static const CURLcode inicio = curl_global_init(CURL_GLOBAL_DEFAULT);
     if (inicio != CURLE_OK) throw std::runtime_error("#email não conseguiu iniciar o transporte TLS/SMTP.");
     host = exigirTexto(configuracao, "host", "email.smtp");
-    if (configuracao->existe("porta"))
+    if (const char *campoPorta = primeiroCampo(configuracao, {"porta", "port"}))
     {
-        Value valor = configuracao->obter("porta");
+        Value valor = configuracao->obter(campoPorta);
         if (valor.tipo != ValueType::NUMBER || valor.numero < 1 || valor.numero > 65535 || valor.numero != static_cast<int>(valor.numero))
             throw std::runtime_error("ArgumentError: porta SMTP inválida.");
         porta = static_cast<int>(valor.numero);
     }
-    usuario = textoOpcional(configuracao, "usuario");
-    senha = textoOpcional(configuracao, "senha");
-    remetente = textoOpcional(configuracao, "de");
+    usuario = textoOpcional(configuracao, {"usuario", "username"});
+    senha = textoOpcional(configuracao, {"senha", "password"});
+    remetente = textoOpcional(configuracao, {"de", "from"});
     if (remetente.empty()) remetente = usuario;
     if (configuracao->existe("tls"))
     {
@@ -83,13 +108,13 @@ SmtpClient::SmtpClient(Object *configuracao) : NativeObject("email.smtp")
     bloquearCabecalho(remetente, "de");
 }
 
-bool SmtpClient::possuiMetodo(const std::string &nome) const { return nome == "enviar"; }
+bool SmtpClient::possuiMetodo(const std::string &nome) const { return nome == "enviar" || nome == "send"; }
 
 Value SmtpClient::enviar(Object *mensagem)
 {
-    const std::string destinatario = exigirTexto(mensagem, "para", "email.smtp.enviar");
-    const std::string assunto = exigirTexto(mensagem, "assunto", "email.smtp.enviar");
-    const std::string texto = textoOpcional(mensagem, "texto");
+    const std::string destinatario = exigirTexto(mensagem, {"para", "to"}, "para/to", "email.smtp.enviar");
+    const std::string assunto = exigirTexto(mensagem, {"assunto", "subject"}, "assunto/subject", "email.smtp.enviar");
+    const std::string texto = textoOpcional(mensagem, {"texto", "text"});
     const std::string html = textoOpcional(mensagem, "html");
     if (texto.empty() && html.empty()) throw std::runtime_error("ArgumentError: email.smtp.enviar exige 'texto' ou 'html'.");
     bloquearCabecalho(destinatario, "para"); bloquearCabecalho(assunto, "assunto");
@@ -127,9 +152,9 @@ Value SmtpClient::enviar(Object *mensagem)
     };
     if (!texto.empty()) adicionarCorpo(texto, "text/plain; charset=utf-8");
     if (!html.empty()) adicionarCorpo(html, "text/html; charset=utf-8");
-    if (mensagem->existe("anexos"))
+    if (const char *campoAnexos = primeiroCampo(mensagem, {"anexos", "attachments"}))
     {
-        Value anexos = mensagem->obter("anexos");
+        Value anexos = mensagem->obter(campoAnexos);
         if (anexos.tipo != ValueType::LISTA || !anexos.lista) throw std::runtime_error("ArgumentError: anexos deve ser lista.");
         for (const auto &anexo : anexos.lista->valores)
         {
@@ -150,7 +175,7 @@ Value SmtpClient::enviar(Object *mensagem)
 
 Value SmtpClient::executarMetodo(const std::string &nome, const std::vector<Value> &argumentos)
 {
-    if (nome == "enviar")
+    if (nome == "enviar" || nome == "send")
     {
         ModuleUtils::quantidade(argumentos, 1, 1, "email.smtp.enviar");
         if (argumentos[0].tipo != ValueType::OBJECT || !argumentos[0].objeto)

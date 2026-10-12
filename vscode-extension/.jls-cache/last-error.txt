@@ -1,9 +1,0 @@
-codigo=JL010
-mensagem=String nao finalizada no fim da entrada.
-explicacao=A execucao foi interrompida antes de concluir o programa.
-sugestao=Revise o trecho indicado e tente novamente.
-arquivo=D:\JLScripter\vscode-extension\tests\fixtures\error.jls
-linha=0
-coluna=0
---- fonte ---
-mostrar('oi);

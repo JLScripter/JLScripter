@@ -1,8 +1,11 @@
 #pragma once
 
-#include "../../runtime/list.hpp"
-#include "../../runtime/object.hpp"
-#include "../../runtime/value.hpp"
+#include "runtime/core/list.hpp"
+#include "runtime/core/object.hpp"
+#include "runtime/core/value.hpp"
+#include "runtime/core/byte_buffer.hpp"
+#include "runtime/core/function_spec.hpp"
+#include "diagnostics/runtime_error.hpp"
 
 #include <cstddef>
 #include <stdexcept>
@@ -11,30 +14,37 @@
 
 namespace ModuleUtils
 {
+// Binary backend buffer, never an implicit conversion visible in JLScript.
+inline std::string dadosBrutos(const Value& valor, const std::string& funcao)
+{
+    NativeValidation::parameter(valor, ParameterSpec("data", {ValueType::STRING, ValueType::BYTES}), funcao);
+    if (valor.tipo == ValueType::STRING) return valor.texto;
+    if (!valor.bytes) throw JLRuntimeError(JLErrorCode::INTERNAL, "Buffer binario invalido.", funcao);
+    const auto& dados = valor.bytes->data();
+    return std::string(dados.begin(), dados.end());
+}
+
 inline void quantidade(const std::vector<Value> &argumentos, std::size_t minimo,
                        std::size_t maximo, const std::string &funcao)
 {
-    if (argumentos.size() < minimo || argumentos.size() > maximo)
-        throw std::runtime_error("ArgumentError: #" + funcao + " espera de " +
-                                 std::to_string(minimo) + " a " +
-                                 std::to_string(maximo) + " argumento(s).");
+    NativeValidation::count(argumentos.size(), minimo, maximo, funcao);
 }
 
 inline std::string texto(const std::vector<Value> &argumentos, std::size_t indice,
                          const std::string &funcao)
 {
-    if (indice >= argumentos.size() || argumentos[indice].tipo != ValueType::STRING)
-        throw std::runtime_error("ArgumentError: #" + funcao + " exige texto no argumento " +
-                                 std::to_string(indice + 1) + ".");
+    if (indice >= argumentos.size())
+        throw JLRuntimeError(JLErrorCode::ARGUMENT, "Argumento obrigatorio ausente.", funcao, std::to_string(indice + 1), "STRING", "MISSING");
+    NativeValidation::parameter(argumentos[indice], ParameterSpec(std::to_string(indice + 1), {ValueType::STRING}), funcao);
     return argumentos[indice].texto;
 }
 
 inline double numero(const std::vector<Value> &argumentos, std::size_t indice,
                      const std::string &funcao)
 {
-    if (indice >= argumentos.size() || argumentos[indice].tipo != ValueType::NUMBER)
-        throw std::runtime_error("ArgumentError: #" + funcao + " exige número no argumento " +
-                                 std::to_string(indice + 1) + ".");
+    if (indice >= argumentos.size())
+        throw JLRuntimeError(JLErrorCode::ARGUMENT, "Argumento obrigatorio ausente.", funcao, std::to_string(indice + 1), "NUMBER", "MISSING");
+    NativeValidation::parameter(argumentos[indice], ParameterSpec(std::to_string(indice + 1), {ValueType::NUMBER}), funcao);
     return argumentos[indice].numero;
 }
 

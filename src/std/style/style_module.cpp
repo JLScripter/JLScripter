@@ -1,11 +1,11 @@
-#include "style_module.hpp"
+#include "std/style/style_module.hpp"
 
-#include "style_object.hpp"
-#include "style_schema.hpp"
-#include "style_registry.hpp"
-#include "../../runtime/list.hpp"
-#include "../../runtime/module.hpp"
-#include "../../runtime/object.hpp"
+#include "std/style/style_object.hpp"
+#include "std/style/style_schema.hpp"
+#include "std/style/style_registry.hpp"
+#include "runtime/core/list.hpp"
+#include "runtime/core/module.hpp"
+#include "runtime/core/object.hpp"
 
 #include <memory>
 #include <cmath>

@@ -1,7 +1,7 @@
 #pragma once
 
-#include "../../runtime/native_object.hpp"
-#include "../../runtime/value.hpp"
+#include "runtime/core/native_object.hpp"
+#include "runtime/core/value.hpp"
 
 #include <string>
 

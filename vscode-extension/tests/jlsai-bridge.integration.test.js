@@ -2,7 +2,7 @@ const assert = require("assert");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { JLSAIBridge } = require("../execution/jlsai-bridge");
+const { JLSAIBridge, loadJlsAiSettings } = require("../execution/jlsai-bridge");
 
 function resolveTestExecutable() {
   const executableName = process.platform === "win32" ? "jls.exe" : "jls";
@@ -77,6 +77,26 @@ async function execute(name, overrides = {}) {
 }
 
 async function main() {
+  const fixture = path.resolve(__dirname, "../../artifacts/ai-settings", `node-${require("crypto").randomUUID()}`);
+  fs.mkdirSync(fixture, { recursive: true });
+  const globalConfig = path.join(fixture, "global.txt");
+  const legacyConfig = path.join(fixture, "legacy.txt");
+  fs.writeFileSync(globalConfig, "aiDebug=1\naiWatch=1\n", "utf8");
+  fs.writeFileSync(legacyConfig, "aiDebug=0\n", "utf8");
+  const previousGlobal = process.env.JLS_CONFIG_PATH;
+  const previousLegacy = process.env.JLS_AI_SETTINGS_PATH;
+  try {
+    process.env.JLS_CONFIG_PATH = globalConfig;
+    process.env.JLS_AI_SETTINGS_PATH = legacyConfig;
+    const loaded = loadJlsAiSettings();
+    assert.equal(loaded.debug, true, "native/Python/editor must choose the same global settings path");
+    assert.equal(loaded.watch, false, "a legacy flag cannot create a native watcher or consent");
+  } finally {
+    if (previousGlobal === undefined) delete process.env.JLS_CONFIG_PATH;
+    else process.env.JLS_CONFIG_PATH = previousGlobal;
+    if (previousLegacy === undefined) delete process.env.JLS_AI_SETTINGS_PATH;
+    else process.env.JLS_AI_SETTINGS_PATH = previousLegacy;
+  }
   const hello = await execute("hello.jls");
   assert.equal(hello.result.exitCode, 0);
   assert(hello.output.includes("oi"));

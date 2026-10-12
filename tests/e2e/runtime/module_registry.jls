@@ -1,0 +1,7 @@
+import [#file como arquivo, #file como files, #compiler, #compilador, #test]
+test.equal(arquivo, files)
+test.equal(compiler, compilador)
+arquivo.folder.create("tests/build/module-registry")
+arquivo.write("tests/build/module-registry/real.txt", "MODULE_REGISTRY_REAL_OK")
+test.equal(files.read("tests/build/module-registry/real.txt"), "MODULE_REGISTRY_REAL_OK")
+mostrar("MODULE_REGISTRY_REAL_OK")

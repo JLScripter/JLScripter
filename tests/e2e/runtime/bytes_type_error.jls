@@ -1,0 +1,2 @@
+import #file
+file.writeBytes("tests/build/bytes-real/rejected.bin", "not bytes")

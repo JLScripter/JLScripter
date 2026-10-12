@@ -1,16 +1,15 @@
 # API HTTP no JLScript
 
-`#api` reúne servidor HTTP embutido e cliente HTTP/HTTPS. O servidor segue uma API próxima de Express, preservando aliases em português e inglês.
+`#api` fornece um servidor HTTP embutido e um cliente HTTP/HTTPS. O servidor usa sockets reais, mantém o interpretador JLScript serializado e atende I/O em uma fila limitada de workers.
 
-## Servidor
+## Servidor básico
 
 ```jls
 import #api
 
-va app = api.criar(3000)
+va app = api.server({host: "127.0.0.1", port: 3000})
 
 app.get("/usuarios/:id", func(req, res) {
-    res.status(200)
     res.json({
         id: req.param("id"),
         busca: req.query("busca"),
@@ -18,38 +17,99 @@ app.get("/usuarios/:id", func(req, res) {
     })
 })
 
-app.post("/usuarios", func(req, res) {
-    res.status(201)
-    res.json({recebido: req.body()})
-})
-
-app.iniciar()
+app.listen()
 ```
 
-Fábricas equivalentes: `api.criar`, `api.create`, `api.servidor`, `api.server`, `api.criarApi` e `api.criarServidor`.
+Também continuam válidas as fábricas com uma porta numérica, por exemplo `api.criar(3000)`. Os nomes `criar`, `create`, `servidor`, `server`, `criarApi` e `criarServidor` usam a mesma implementação.
 
-Rotas: `get/pegar`, `post/postar`, `put/atualizar`, `patch/modificar` e `delete/remover`. O objeto de requisição oferece `method/metodo`, `path/caminho`, `url/originalUrl`, `body/corpo`, `header/cabecalho`, `param/parametro` e `query/consulta`. A resposta oferece `status`, `send/enviar`, `json` e `header/cabecalho`.
+Rotas disponíveis: `get/pegar`, `post/postar`, `put/atualizar`, `patch/modificar`, `delete/remover`, `head` e `options/opcoes`. `HEAD` usa a rota `GET` equivalente quando não existe um handler HEAD explícito. `OPTIONS` automático informa `Allow`; uma rota existente chamada com método incompatível retorna 405, enquanto um caminho inexistente retorna 404.
 
-O servidor escuta em `127.0.0.1`, limita corpos e respostas a 16 MiB e encerra com `app.parar()`/`app.stop()` ou `Ctrl+C`. Para expor uma aplicação na rede, use um proxy reverso com TLS e controles de acesso.
+## JSON
+
+```jls
+app.post("/usuarios", func(req, res) {
+    va dados = req.json()
+    res.status(201)
+    res.json({criado: true, usuario: dados})
+})
+```
+
+`req.json()` e `req.corpoJson()` usam o parser JSON oficial. O Content-Type deve ser `application/json`, com ou sem parâmetros como `charset=utf-8`. Body vazio resulta em `null`; JSON inválido retorna HTTP 400 e tipo incompatível retorna HTTP 415.
+
+## Middleware e CORS
+
+```jls
+app.use(func(req, res, next) {
+    res.header("X-App", "JLScript")
+    next()
+})
+
+app.cors({
+    origin: "http://localhost:5173",
+    methods: ["GET", "POST"],
+    headers: ["Content-Type", "Authorization"],
+    credentials: true,
+    maxAge: 600
+})
+```
+
+O alias português de `use` é `usar`. O pipeline para quando o middleware não chama `next()` ou finaliza a resposta. Também é possível registrar middleware de rota entre o caminho e o handler final.
+
+## Formulário e upload
+
+```jls
+app.post("/upload", func(req, res) {
+    va foto = req.file("foto")
+    foto.salvar("./uploads/foto.png")
+    res.json({nome: foto.name, tamanho: foto.size})
+})
+```
+
+`req.form(nome)` lê campos comuns; `req.file/arquivo(nome)` retorna o primeiro arquivo e `req.files/arquivos()` retorna todos. O objeto expõe `name/nome`, `filename`, `contentType`, `size/tamanho`, `read/ler()` e `save/salvar(caminho)`. O nome remoto é reduzido ao nome-base e nunca é usado automaticamente como destino. O limite global do body é 16 MiB, com até 64 campos, oito arquivos e 1 MiB por campo textual.
+
+## Streaming e arquivos
+
+```jls
+app.get("/eventos", func(req, res) {
+    res.stream("primeiro\n")
+    res.stream("segundo\n")
+    res.end()
+})
+
+app.get("/download", func(req, res) {
+    res.file("./arquivos/video.mp4")
+})
+```
+
+`stream()` escreve chunks HTTP imediatamente e usa `Transfer-Encoding: chunked`; `end/finalizar()` envia o chunk final. `file/arquivo()` lê o arquivo em blocos de 64 KiB, sem carregá-lo inteiro na memória. Status e headers não podem ser alterados após o início da resposta.
+
+## Rede e segurança
+
+O padrão permanece `127.0.0.1`. Para expor explicitamente na LAN:
+
+```jls
+va app = api.server({host: "0.0.0.0", port: 3000})
+```
+
+Nesse modo o terminal avisa que a exposição está ativa e lista endereços IPv4 obtidos das interfaces locais. Use autenticação e um proxy reverso com TLS em produção.
+
+O servidor aceita keep-alive HTTP/1.1, semântica HTTP/1.0, request chunked, até 100 requests por conexão, timeout ocioso de cinco segundos, no máximo 64 conexões aguardando e quatro workers de I/O. A execução dos callbacks JLScript é serializada para proteger `Interpreter`, `Scope` e `Value`.
+
+## Request e Response
+
+Request: `method/metodo`, `path/caminho`, `url/originalUrl`, `body/corpo`, `header/cabecalho`, `param/parametro`, `query/consulta`, `json/corpoJson`, `form`, `file/arquivo`, `files/arquivos` e `remoteAddress/enderecoRemoto`.
+
+Response: `status`, `send/enviar`, `json`, `header/cabecalho`, `stream`, `file/arquivo` e `end/finalizar`.
 
 ## Cliente
 
 ```jls
-import #api
-
 va resposta = api.requisitar(
     "POST",
     "https://servico.exemplo/usuarios",
     {nome: "Lucas"},
     {Authorization: "Bearer token"}
 )
-
-se (resposta.ok) {
-    mostrar(resposta.corpo)
-} senao {
-    mostrar(resposta.status)
-    mostrar(resposta.erro)
-}
 ```
 
-O resultado contém `ok` (HTTP 2xx), `sucesso` (transporte concluído), `status`, `corpo/conteudo`, `cabecalhos`, `tempoMs`, `bytes` e `erro`.
+O resultado contém `ok`, `sucesso`, `status`, `corpo/conteudo`, `cabecalhos`, `tempoMs`, `bytes` e `erro`. O cliente continua separado do servidor e suporta HTTP/HTTPS com GET, POST, PUT, PATCH, DELETE e HEAD.

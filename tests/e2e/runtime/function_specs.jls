@@ -1,0 +1,12 @@
+import [#file, #json, #api, #test]
+
+va path = "tests/build/function-spec-real.txt"
+file.write(path, "JLScript contrato real")
+test.equal(file.read(path: path), "JLScript contrato real")
+test.equal(file.ler({caminho: path, codificacao: "utf-8"}), file.read(path))
+va value = json.parse(text: json.stringificar(valor: {nome: "Lucas", ativo: true}))
+test.equal(value.nome, "Lucas")
+test.isTrue(value.ativo)
+va servidor = api.servidor({host: "127.0.0.1", porta: 39224})
+va defaultServer = api.server()
+show("FUNCTION_SPEC_E2E_OK")

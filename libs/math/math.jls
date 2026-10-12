@@ -1,6 +1,6 @@
 import #math
 
 
-mostrar(math.soma(10,5))
+mostrar(math.somar(10+5))
 
-mostrar(math.multiplicar(3,4))
+mostrar(math.multiplicar(3*4))

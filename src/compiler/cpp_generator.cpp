@@ -1,5 +1,5 @@
-#include "cpp_generator.hpp"
-#include "../std/time/duration.hpp"
+#include "compiler/cpp_generator.hpp"
+#include "runtime/time/duration.hpp"
 
 #include <stdexcept>
 #include <sstream>

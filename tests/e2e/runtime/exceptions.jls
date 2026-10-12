@@ -1,0 +1,61 @@
+import [#json, #file, #test]
+va trace = "tests/build/exception-trace.txt"
+file.write(trace, "")
+
+func invalid() { json.parse(42) }
+try {
+    invalid()
+} catch (error) {
+    test.equal(error.code, "JL013")
+    test.equal(error.category, "argument")
+    test.equal(error.function, "json.parsear")
+    test.equal(error.parameter, "text")
+    test.equal(error.expected, "STRING")
+    test.equal(error.received, "NUMBER")
+    test.equal(error.message, error.mensagem)
+    file.append(trace, "A")
+} finally { file.append(trace, "B") }
+
+tente { json.parse(false) }
+capture (erro) {
+    test.equal(erro.codigo, "JL013")
+    test.equal(erro.funcao, "json.parsear")
+    file.append(trace, "C")
+} finalmente { file.append(trace, "D") }
+
+func returnsFalse() {
+    try { retorne false }
+    catch (error) { retorne true }
+    finally { file.append(trace, "E") }
+}
+test.equal(returnsFalse(), false)
+
+try { file.read("tests/build/does-not-exist-exception-fixture.txt") }
+catch (error) { test.equal(error.code, "JL005") file.append(trace, "F") }
+finally { file.append(trace, "G") }
+
+while(true) {
+    try { break }
+    finally { file.append(trace, "H") }
+}
+va i = 0
+while(i < 2) {
+    i++
+    try { continue }
+    finally { file.append(trace, "I") }
+}
+try {
+    try { json.parse(false) }
+    finally { file.append(trace, "J") }
+} catch (error) {
+    test.equal(error.expected, "STRING")
+    file.append(trace, "K")
+} finally { file.append(trace, "L") }
+
+func overrideReturn() {
+    try { retorne 1 }
+    finally { retorne 2 }
+}
+test.equal(overrideReturn(), 2)
+test.equal(file.read(trace), "ABCDEFGHIIJKL")
+show("EXCEPTIONS_E2E_OK")

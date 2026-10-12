@@ -1,43 +1,465 @@
 {
   "schema_version": 1,
   "commands": [
-    {"id":"CMD_CLEAR","names":[".clear",".limpar"],"category":"session","description_key":"command.clear","usage":".clear","handler":"session","minimum_profile":"basic"},
-    {"id":"CMD_RESET","names":[".reset",".reiniciar"],"category":"session","description_key":"command.reset","usage":".reset","handler":"session","minimum_profile":"basic"},
-    {"id":"CMD_STATUS","names":[".status",".estado"],"category":"session","description_key":"command.status","usage":".status","handler":"status","minimum_profile":"basic"},
-    {"id":"CMD_CONTEXT","names":[".context",".contexto"],"category":"session","description_key":"command.context","usage":".context","handler":"session","minimum_profile":"advanced"},
-    {"id":"CMD_HISTORY","names":[".history",".historico"],"category":"session","description_key":"command.history","usage":".history","handler":"session","minimum_profile":"advanced"},
-    {"id":"CMD_CANCEL","names":[".cancel",".cancelar"],"category":"session","description_key":"command.cancel","usage":".cancel","handler":"session","minimum_profile":"basic"},
-    {"id":"CMD_CODE","names":[".code",".codigo"],"category":"code","description_key":"command.code","usage":".code [--native|--ai|--both]","handler":"code","minimum_profile":"basic"},
-    {"id":"CMD_LINT","names":[".lint"],"category":"code","description_key":"command.lint","usage":".lint","handler":"code","minimum_profile":"assisted"},
-    {"id":"CMD_FORMAT","names":[".format",".formatar"],"category":"code","description_key":"command.format","usage":".format [--preview]","handler":"code","minimum_profile":"assisted"},
-    {"id":"CMD_FIX","names":[".fix",".corrigir"],"category":"code","description_key":"command.fix","usage":".fix","handler":"code","minimum_profile":"assisted"},
-    {"id":"CMD_EXPLAIN","names":[".explain",".explicar"],"category":"code","description_key":"command.explain","usage":".explain","handler":"code","minimum_profile":"basic"},
-    {"id":"CMD_RUN","names":[".run",".executar"],"category":"code","description_key":"command.run","usage":".run [--debug]","handler":"code","minimum_profile":"assisted"},
-    {"id":"CMD_TEST","names":[".test",".testar"],"category":"code","description_key":"command.test","usage":".test","handler":"code","minimum_profile":"assisted"},
-    {"id":"CMD_FILE","names":[".file",".arquivo"],"category":"file","description_key":"command.file","usage":".file","handler":"file","minimum_profile":"assisted"},
-    {"id":"CMD_FILES","names":[".files",".arquivos"],"category":"file","description_key":"command.files","usage":".files","handler":"file","minimum_profile":"advanced"},
-    {"id":"CMD_OPEN","names":[".open",".abrir"],"category":"file","description_key":"command.open","usage":".open <arquivo.jls>","handler":"file","minimum_profile":"advanced"},
-    {"id":"CMD_RELOAD","names":[".reload",".recarregar"],"category":"file","description_key":"command.reload","usage":".reload","handler":"file","minimum_profile":"advanced"},
-    {"id":"CMD_DOCS","names":[".docs",".documentacao"],"category":"knowledge","description_key":"command.docs","usage":".docs [assunto]","handler":"knowledge","minimum_profile":"advanced"},
-    {"id":"CMD_EXAMPLES","names":[".examples",".exemplos"],"category":"knowledge","description_key":"command.examples","usage":".examples [assunto]","handler":"knowledge","minimum_profile":"advanced"},
-    {"id":"CMD_CONFIG","names":[".config",".configurar"],"category":"configuration","description_key":"command.config","usage":".config [opção valor]","handler":"config","minimum_profile":"basic"},
-    {"id":"CMD_PROFILE","names":[".profile",".perfil"],"category":"configuration","description_key":"command.profile","usage":".profile <basic|assisted|advanced|developer>","handler":"config","minimum_profile":"advanced"},
-    {"id":"CMD_LANGUAGE","names":[".language",".lang",".idioma"],"category":"configuration","description_key":"command.language","usage":".language <auto|pt-BR|en-US>","handler":"config","minimum_profile":"basic"},
-    {"id":"CMD_DIAGNOSTICS","names":[".diagnostics",".diagnosticos"],"category":"configuration","description_key":"command.diagnostics","usage":".diagnostics <off|native|ai|both>","handler":"config","minimum_profile":"basic"},
-    {"id":"CMD_HELP","names":[".help",".ajuda"],"category":"system","description_key":"command.help","usage":".help","handler":"help","minimum_profile":"basic"},
-    {"id":"CMD_COMMANDS","names":[".commands",".comandos"],"category":"system","description_key":"command.commands","usage":".commands","handler":"help","minimum_profile":"advanced"},
-    {"id":"CMD_DEBUG","names":[".debug"],"category":"system","description_key":"command.debug","usage":".debug <0|1>","handler":"feature","feature":"debug","minimum_profile":"developer"},
-    {"id":"CMD_WATCH","names":[".watch",".observar"],"category":"system","description_key":"command.watch","usage":".watch [code|terminal|errors|tests|files] <0|1>","handler":"feature","feature":"watch","minimum_profile":"advanced"},
-    {"id":"CMD_NOTIFY","names":[".notify",".notificar"],"category":"system","description_key":"command.notify","usage":".notify [errors] <0|1>","handler":"feature","feature":"notifications","minimum_profile":"advanced"},
-    {"id":"CMD_VERBOSE","names":[".verbose"],"category":"system","description_key":"command.verbose","usage":".verbose <0|1>","handler":"feature","feature":"verbose","minimum_profile":"advanced"},
-    {"id":"CMD_EMOJI","names":[".emoji"],"category":"interface","description_key":"command.emoji","usage":".emoji <0|1>","handler":"feature","feature":"emoji","minimum_profile":"basic"},
-    {"id":"CMD_SPINNER","names":[".spinner"],"category":"interface","description_key":"command.spinner","usage":".spinner <0|1>","handler":"feature","feature":"spinner","minimum_profile":"basic"},
-    {"id":"CMD_TYPING","names":[".typing",".digitacao"],"category":"interface","description_key":"command.typing","usage":".typing <0|1>","handler":"feature","feature":"typing_effect","minimum_profile":"basic"},
-    {"id":"CMD_COLORS","names":[".colors",".cores"],"category":"interface","description_key":"command.colors","usage":".colors <0|1>","handler":"feature","feature":"colors","minimum_profile":"basic"},
-    {"id":"CMD_SUGGESTIONS","names":[".suggestions",".sugestoes"],"category":"assistance","description_key":"command.suggestions","usage":".suggestions <0|1>","handler":"feature","feature":"suggestions","minimum_profile":"assisted"},
-    {"id":"CMD_MEMORY","names":[".memory",".memoria"],"category":"developer","description_key":"command.memory","usage":".memory","handler":"inspect","minimum_profile":"developer"},
-    {"id":"CMD_RULES","names":[".rules",".regras"],"category":"developer","description_key":"command.rules","usage":".rules","handler":"inspect","minimum_profile":"developer"},
-    {"id":"CMD_TOKENS","names":[".tokens"],"category":"developer","description_key":"command.tokens","usage":".tokens","handler":"inspect","minimum_profile":"developer"},
-    {"id":"CMD_EVENTS","names":[".events",".eventos"],"category":"developer","description_key":"command.events","usage":".events","handler":"inspect","minimum_profile":"developer"}
+    {
+      "id": "CMD_CLEAR",
+      "names": [
+        ".clear",
+        ".limpar"
+      ],
+      "category": "session",
+      "description_key": "command.clear",
+      "usage": ".clear",
+      "handler": "session",
+      "minimum_profile": "basic"
+    },
+    {
+      "id": "CMD_RESET",
+      "names": [
+        ".reset",
+        ".reiniciar"
+      ],
+      "category": "session",
+      "description_key": "command.reset",
+      "usage": ".reset",
+      "handler": "session",
+      "minimum_profile": "basic"
+    },
+    {
+      "id": "CMD_STATUS",
+      "names": [
+        ".status",
+        ".estado"
+      ],
+      "category": "session",
+      "description_key": "command.status",
+      "usage": ".status",
+      "handler": "status",
+      "minimum_profile": "basic"
+    },
+    {
+      "id": "CMD_CONTEXT",
+      "names": [
+        ".context",
+        ".contexto"
+      ],
+      "category": "session",
+      "description_key": "command.context",
+      "usage": ".context",
+      "handler": "session",
+      "minimum_profile": "advanced"
+    },
+    {
+      "id": "CMD_HISTORY",
+      "names": [
+        ".history",
+        ".historico"
+      ],
+      "category": "session",
+      "description_key": "command.history",
+      "usage": ".history",
+      "handler": "session",
+      "minimum_profile": "advanced"
+    },
+    {
+      "id": "CMD_CANCEL",
+      "names": [
+        ".cancel",
+        ".cancelar"
+      ],
+      "category": "session",
+      "description_key": "command.cancel",
+      "usage": ".cancel",
+      "handler": "session",
+      "minimum_profile": "basic"
+    },
+    {
+      "id": "CMD_CODE",
+      "names": [
+        ".code",
+        ".codigo"
+      ],
+      "category": "code",
+      "description_key": "command.code",
+      "usage": ".code [--native|--ai|--both]",
+      "handler": "code",
+      "minimum_profile": "basic"
+    },
+    {
+      "id": "CMD_LINT",
+      "names": [
+        ".lint"
+      ],
+      "category": "code",
+      "description_key": "command.lint",
+      "usage": ".lint",
+      "handler": "code",
+      "minimum_profile": "assisted"
+    },
+    {
+      "id": "CMD_FORMAT",
+      "names": [
+        ".format",
+        ".formatar"
+      ],
+      "category": "code",
+      "description_key": "command.format",
+      "usage": ".format [--preview]",
+      "handler": "code",
+      "minimum_profile": "assisted"
+    },
+    {
+      "id": "CMD_FIX",
+      "names": [
+        ".fix",
+        ".corrigir"
+      ],
+      "category": "code",
+      "description_key": "command.fix",
+      "usage": ".fix",
+      "handler": "code",
+      "minimum_profile": "assisted"
+    },
+    {
+      "id": "CMD_EXPLAIN",
+      "names": [
+        ".explain",
+        ".explicar"
+      ],
+      "category": "code",
+      "description_key": "command.explain",
+      "usage": ".explain",
+      "handler": "code",
+      "minimum_profile": "basic"
+    },
+    {
+      "id": "CMD_RUN",
+      "names": [
+        ".run",
+        ".executar"
+      ],
+      "category": "code",
+      "description_key": "command.run",
+      "usage": ".run [--debug]",
+      "handler": "code",
+      "minimum_profile": "assisted"
+    },
+    {
+      "id": "CMD_TEST",
+      "names": [
+        ".test",
+        ".testar"
+      ],
+      "category": "code",
+      "description_key": "command.test",
+      "usage": ".test",
+      "handler": "code",
+      "minimum_profile": "assisted"
+    },
+    {
+      "id": "CMD_FILE",
+      "names": [
+        ".file",
+        ".arquivo"
+      ],
+      "category": "file",
+      "description_key": "command.file",
+      "usage": ".file",
+      "handler": "file",
+      "minimum_profile": "assisted"
+    },
+    {
+      "id": "CMD_FILES",
+      "names": [
+        ".files",
+        ".arquivos"
+      ],
+      "category": "file",
+      "description_key": "command.files",
+      "usage": ".files",
+      "handler": "file",
+      "minimum_profile": "advanced"
+    },
+    {
+      "id": "CMD_OPEN",
+      "names": [
+        ".open",
+        ".abrir"
+      ],
+      "category": "file",
+      "description_key": "command.open",
+      "usage": ".open <arquivo.jls>",
+      "handler": "file",
+      "minimum_profile": "advanced"
+    },
+    {
+      "id": "CMD_RELOAD",
+      "names": [
+        ".reload",
+        ".recarregar"
+      ],
+      "category": "file",
+      "description_key": "command.reload",
+      "usage": ".reload",
+      "handler": "file",
+      "minimum_profile": "advanced"
+    },
+    {
+      "id": "CMD_DOCS",
+      "names": [
+        ".docs",
+        ".documentacao"
+      ],
+      "category": "knowledge",
+      "description_key": "command.docs",
+      "usage": ".docs [assunto]",
+      "handler": "knowledge",
+      "minimum_profile": "advanced"
+    },
+    {
+      "id": "CMD_EXAMPLES",
+      "names": [
+        ".examples",
+        ".exemplos"
+      ],
+      "category": "knowledge",
+      "description_key": "command.examples",
+      "usage": ".examples [assunto]",
+      "handler": "knowledge",
+      "minimum_profile": "advanced"
+    },
+    {
+      "id": "CMD_CONFIG",
+      "names": [
+        ".config",
+        ".configurar"
+      ],
+      "category": "configuration",
+      "description_key": "command.config",
+      "usage": ".config [opção valor]",
+      "handler": "config",
+      "minimum_profile": "basic"
+    },
+    {
+      "id": "CMD_PROFILE",
+      "names": [
+        ".profile",
+        ".perfil"
+      ],
+      "category": "configuration",
+      "description_key": "command.profile",
+      "usage": ".profile <basic|assisted|advanced|developer>",
+      "handler": "config",
+      "minimum_profile": "advanced"
+    },
+    {
+      "id": "CMD_LANGUAGE",
+      "names": [
+        ".language",
+        ".lang",
+        ".idioma"
+      ],
+      "category": "configuration",
+      "description_key": "command.language",
+      "usage": ".language <auto|pt-BR|en-US>",
+      "handler": "config",
+      "minimum_profile": "basic"
+    },
+    {
+      "id": "CMD_DIAGNOSTICS",
+      "names": [
+        ".diagnostics",
+        ".diagnosticos"
+      ],
+      "category": "configuration",
+      "description_key": "command.diagnostics",
+      "usage": ".diagnostics <off|native|ai|both>",
+      "handler": "config",
+      "minimum_profile": "basic"
+    },
+    {
+      "id": "CMD_HELP",
+      "names": [
+        ".help",
+        ".ajuda"
+      ],
+      "category": "system",
+      "description_key": "command.help",
+      "usage": ".help",
+      "handler": "help",
+      "minimum_profile": "basic"
+    },
+    {
+      "id": "CMD_COMMANDS",
+      "names": [
+        ".commands",
+        ".comandos"
+      ],
+      "category": "system",
+      "description_key": "command.commands",
+      "usage": ".commands",
+      "handler": "help",
+      "minimum_profile": "advanced"
+    },
+    {
+      "id": "CMD_DEBUG",
+      "names": [
+        ".debug"
+      ],
+      "category": "system",
+      "description_key": "command.debug",
+      "usage": ".debug <0|1>",
+      "handler": "feature",
+      "feature": "debug",
+      "minimum_profile": "developer"
+    },
+    {
+      "id": "CMD_WATCH",
+      "names": [
+        ".watch",
+        ".observar"
+      ],
+      "category": "system",
+      "description_key": "command.watch",
+      "usage": ".watch [code|terminal|errors|tests|files] <0|1>",
+      "handler": "feature",
+      "feature": "watch",
+      "minimum_profile": "advanced"
+    },
+    {
+      "id": "CMD_NOTIFY",
+      "names": [
+        ".notify",
+        ".notificar"
+      ],
+      "category": "system",
+      "description_key": "command.notify",
+      "usage": ".notify [errors] <0|1>",
+      "handler": "feature",
+      "feature": "notifications",
+      "minimum_profile": "advanced"
+    },
+    {
+      "id": "CMD_VERBOSE",
+      "names": [
+        ".verbose"
+      ],
+      "category": "system",
+      "description_key": "command.verbose",
+      "usage": ".verbose <0|1>",
+      "handler": "feature",
+      "feature": "verbose",
+      "minimum_profile": "advanced"
+    },
+    {
+      "id": "CMD_EMOJI",
+      "names": [
+        ".emoji"
+      ],
+      "category": "interface",
+      "description_key": "command.emoji",
+      "usage": ".emoji <0|1>",
+      "handler": "feature",
+      "feature": "emoji",
+      "minimum_profile": "basic"
+    },
+    {
+      "id": "CMD_SPINNER",
+      "names": [
+        ".spinner"
+      ],
+      "category": "interface",
+      "description_key": "command.spinner",
+      "usage": ".spinner <0|1>",
+      "handler": "feature",
+      "feature": "spinner",
+      "minimum_profile": "basic"
+    },
+    {
+      "id": "CMD_TYPING",
+      "names": [
+        ".typing",
+        ".digitacao"
+      ],
+      "category": "interface",
+      "description_key": "command.typing",
+      "usage": ".typing <0|1>",
+      "handler": "feature",
+      "feature": "typing_effect",
+      "minimum_profile": "basic"
+    },
+    {
+      "id": "CMD_COLORS",
+      "names": [
+        ".colors",
+        ".cores"
+      ],
+      "category": "interface",
+      "description_key": "command.colors",
+      "usage": ".colors <0|1>",
+      "handler": "feature",
+      "feature": "colors",
+      "minimum_profile": "basic"
+    },
+    {
+      "id": "CMD_SUGGESTIONS",
+      "names": [
+        ".suggestions",
+        ".sugestoes"
+      ],
+      "category": "assistance",
+      "description_key": "command.suggestions",
+      "usage": ".suggestions <0|1>",
+      "handler": "feature",
+      "feature": "suggestions",
+      "minimum_profile": "assisted"
+    },
+    {
+      "id": "CMD_MEMORY",
+      "names": [
+        ".memory",
+        ".memoria"
+      ],
+      "category": "developer",
+      "description_key": "command.memory",
+      "usage": ".memory",
+      "handler": "inspect",
+      "minimum_profile": "developer"
+    },
+    {
+      "id": "CMD_RULES",
+      "names": [
+        ".rules",
+        ".regras"
+      ],
+      "category": "developer",
+      "description_key": "command.rules",
+      "usage": ".rules",
+      "handler": "inspect",
+      "minimum_profile": "developer"
+    },
+    {
+      "id": "CMD_TOKENS",
+      "names": [
+        ".tokens"
+      ],
+      "category": "developer",
+      "description_key": "command.tokens",
+      "usage": ".tokens",
+      "handler": "inspect",
+      "minimum_profile": "developer"
+    },
+    {
+      "id": "CMD_EVENTS",
+      "names": [
+        ".events",
+        ".eventos"
+      ],
+      "category": "developer",
+      "description_key": "command.events",
+      "usage": ".events",
+      "handler": "inspect",
+      "minimum_profile": "developer"
+    }
   ]
 }

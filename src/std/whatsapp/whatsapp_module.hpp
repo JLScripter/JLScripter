@@ -1,3 +1,3 @@
 #pragma once
-#include "../../runtime/module.hpp"
+#include "runtime/core/module.hpp"
 class WhatsAppModule { public: static Module* criar(); };

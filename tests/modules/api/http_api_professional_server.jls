@@ -1,0 +1,77 @@
+import #api
+
+va app = api.server({host: "0.0.0.0", port: 39212})
+
+app.cors({
+    origin: "http://localhost:5173",
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+    headers: ["Content-Type", "Authorization"],
+    credentials: true,
+    maxAge: 600
+})
+
+app.use(func(req, res, next) {
+    res.header("X-Middleware", "global")
+    next()
+})
+
+app.get("/a", func(req, res) { res.send("A") })
+app.get("/b", func(req, res) { res.send("B") })
+
+app.get("/usuarios/:id", func(req, res) {
+    res.json({id: req.param("id"), filtro: req.query("filtro")})
+})
+
+app.post("/json", func(req, res) {
+    va dados = req.json()
+    res.status(201)
+    res.json({nome: dados.nome, ativo: dados.ativo})
+})
+
+app.post("/echo", func(req, res) { res.send(req.body()) })
+
+app.get("/protegida",
+    func(req, res, next) {
+        res.header("X-Route-Middleware", "ok")
+        next()
+    },
+    func(req, res) { res.send("rota-ok") }
+)
+
+app.get("/interrompida",
+    func(req, res, next) {
+        res.status(401)
+        res.json({erro: "bloqueado"})
+    },
+    func(req, res) { res.send("nao-deveria-executar") }
+)
+
+app.post("/upload", func(req, res) {
+    va item = req.file("arquivo")
+    va todos = req.files()
+    res.json({
+        campo: req.form("nome"),
+        nome: item.name,
+        tamanho: item.size,
+        quantidade: todos.tamanho()
+    })
+})
+
+app.get("/stream", func(req, res) {
+    res.header("Content-Type", "text/plain; charset=utf-8")
+    res.stream("parte-1|")
+    res.stream("parte-2|")
+    res.stream("parte-3")
+    res.end()
+})
+
+app.get("/file", func(req, res) {
+    res.file("tests/fixtures/api-download.txt")
+})
+
+app.get("/shutdown", func(req, res) {
+    res.json({status: "stopping"})
+    app.stop()
+})
+
+app.listen()

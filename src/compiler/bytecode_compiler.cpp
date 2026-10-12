@@ -1,7 +1,7 @@
-#include "bytecode_compiler.hpp"
+#include "compiler/bytecode_compiler.hpp"
 
-#include "../lexer/lexer.hpp"
-#include "../parser/parser.hpp"
+#include "frontend/lexer/lexer.hpp"
+#include "frontend/parser/parser.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -107,6 +107,8 @@ namespace
             saida << "END_IMPORT_LIST\n";
             break;
         }
+        case NodeType::TRY:
+            throw std::runtime_error("Bytecode: try/catch/finally ainda nao e executavel pelo backend .jlb; use jls run.");
         default:
             saida << "NODE " << static_cast<int>(node->tipo) << "\n";
             break;

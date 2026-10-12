@@ -1,46 +1,147 @@
 # JLScript para VS Code
 
-## Modos de execução
+<img src="images/jls-logo.png" alt="Logo oficial JLScript" width="96" />
 
-- **Executar JLS** (`jls.executar`) inicia o runtime oficial e apresenta a
-  saída no canal `JLScript` do painel Output.
-- **Executar com JLS AI** (`jls.executarIA`) usa `JLSAIBridge` e apresenta o
-  resultado no canal `JLS AI` do painel Output. Esse fluxo não abre o REPL
-  `jlsai>` e não simula digitação no terminal.
+Escreva, execute e explore programas **JLScript 3.2.0**, em português ou inglês,
+sem sair do editor.
 
-## Protocolo da execução assistida
+## O que a extensão oferece
 
-```text
-VSCodeCommand
-  -> ActiveFileContext
-  -> JLSAIBridge
-  -> jls.exe --no-color run <arquivo absoluto>
-  -> stdout/stderr + exit code + diagnósticos JLxxx
-  -> EventObserver
-  -> OutputChannel "JLS AI"
+- Destaque de sintaxe e sugestões conforme o contexto, os imports e o escopo.
+- Documentação ao passar o mouse, ajuda de parâmetros, navegação e renomeação.
+- Diagnósticos no editor e snippets de funções e bibliotecas oficiais.
+- Execução normal, entrada de texto interativa e execução assistida pela JLS AI.
+
+A extensão usa o **runtime JLScript instalado**; ela não instala o compilador
+nem transforma o VS Code em um ambiente isolado. Execute somente código confiável.
+
+## Comece aqui
+
+1. Instale o JLScript e confirme no terminal: `jls --version`.
+2. Salve um arquivo chamado `ola.jls` com o código abaixo.
+3. Clique no primeiro botão **Executar JLS**, no canto superior do editor,
+   ou pressione **Ctrl+\**.
+4. Veja o resultado em **Output → JLScript**.
+
+```jls
+mostrar("Olá, JLScript!")
 ```
 
-O processo usa `spawn` com `shell: false`; caminhos com espaços são enviados
-como argumentos separados. Em caso de diagnóstico e com a assistência ativa, o
-bridge chama o protocolo já existente `jls.exe ai ask-b64` para obter uma
-explicação, sem implementar outro interpretador.
+Se o runtime estiver em outra pasta, informe o caminho completo de `jls.exe`
+na configuração **JLScript: Compiler Path** (`jlscript.compilerPath`).
 
-Ao iniciar uma nova execução JLScript, a extensão encerra o runtime normal
-anterior e ignora qualquer saída atrasada dele. Assim, timers ou servidores de
-uma execução antiga não contaminam o novo canal `JLScript`.
+## Dois modos de execução
 
-O contexto enviado inclui caminho, nome, workspace, language ID, seleção,
-cursor e diagnósticos do VS Code. Quando o watcher está ativo, são registrados
-`FILE_EXECUTION_STARTED`, `FILE_EXECUTION_FINISHED`, `RUNTIME_ERROR` e
-`DIAGNOSTIC_FOUND` conforme o resultado.
+| Ação | Onde aparece | Para que serve |
+| --- | --- | --- |
+| Executar JLS | Output → JLScript | Executar o arquivo atual e ver sua saída e erros. |
+| Executar com JLS AI | Terminal → JLSAI | Executar com assistência e continuar conversando em `jlsai>`. |
+| Parar execução JLS | Paleta de comandos | Encerrar a execução normal, inclusive quando espera entrada. |
+| Como usar JLScript: guia e atalhos | Prévia deste guia | Consultar exemplos e atalhos. |
 
-## Conector de dispositivos
+Os dois botões aparecem somente em arquivos JLScript. O arquivo é salvo antes
+da execução. Uma nova execução normal encerra a anterior para evitar saída de
+timers ou servidores antigos. **Parar execução JLS** não fecha o terminal JLSAI;
+nele, use **Ctrl+C** para interromper a execução.
 
-A extensão completa e destaca `#connector`, `#mobile`, USB, TCP,
-ADB e Bluetooth. Os snippets `connector.usb`, `connector.ip`, `connector.adb` e
-`connector.listar` geram exemplos ligados ao runtime oficial, incluindo timeout
-com a duração nativa da JLScript.
+## Como digitar uma resposta (`chat` e `ler`)
 
-Androids com Depuração sem fio usam `connector.adbPair` para parear e
-`connector.adb` para conectar. As portas de pareamento e conexão são dinâmicas
-e podem ser diferentes. `connector.ip` abre apenas um socket TCP genérico.
+O painel **Output é somente leitura**. Quando o runtime solicita texto, a
+extensão abre uma **caixa de entrada** no topo do VS Code. Digite nela e
+pressione **Enter**; **Esc** cancela a entrada e interrompe a execução.
+
+```jls
+va nome = chat("Qual é seu nome: ")
+mostrar(nome)
+mostrar("Bem-vindo, " + nome)
+```
+
+`chat` guarda a solicitação sem perguntar imediatamente. O primeiro `mostrar`
+(ou `show`) solicita e guarda a resposta; os próximos reutilizam o mesmo texto.
+Para receber uma string imediatamente, use `ler`:
+
+```jls
+va nome = ler("Qual é seu nome: ")
+mostrar(nome)
+```
+
+Use **Executar JLS** para esse fluxo no editor. A execução assistida no terminal
+usa outro caminho de captura e ainda não oferece esse diálogo de entrada.
+No terminal normal, execute `jls ola.jls` e digite diretamente nele.
+
+## Funções e retorno
+
+```jls
+func soma(a, b) {
+    return a + b
+}
+mostrar(soma(10, 10))
+```
+
+Resultado: `20`. Também é possível escrever `retorne`:
+
+```jls
+func somar(a, b) {
+    retorne a + b
+}
+mostrar(somar(10, 10))
+```
+
+**Separe argumentos com vírgula.** `soma(10+10)` passa um único argumento,
+de valor `20`; o parâmetro `b` continua faltando. Nesse caso, **JL013** indica
+um problema na chamada, não no `return`.
+
+## Atalhos
+
+| Atalho | Ação |
+| --- | --- |
+| Ctrl+\ | Executar JLS |
+| Ctrl+Alt+Enter | Executar com JLS AI |
+| Ctrl+Alt+Shift+Enter | Parar execução JLS |
+| Ctrl+Alt+J | Abrir este guia |
+| Ctrl+Space | Abrir sugestões do editor |
+| Ctrl+Shift+Space | Mostrar parâmetros da chamada |
+| F12 | Ir para a definição |
+| F2 | Renomear símbolo |
+| Ctrl+Shift+P | Abrir a paleta de comandos |
+
+Os quatro primeiros atalhos são da extensão e ficam ativos apenas em JLScript.
+Os demais são atalhos padrão do VS Code e podem ser personalizados em
+**Arquivo → Preferências → Atalhos de Teclado**.
+
+## Bibliotecas e IntelliSense
+
+Importe a biblioteca antes de usar seus membros. As sugestões respeitam aliases:
+
+```jls
+import #file como arquivo
+mostrar(arquivo.existe("ola.jls"))
+```
+
+Digite `arquivo.` para consultar os membros disponíveis e passe o mouse sobre
+um deles para ver a documentação. Sugestões não substituem a execução real:
+serviços externos podem exigir dependências, autenticação ou um dispositivo.
+
+## Problemas comuns
+
+- **Não encontrou `jls.exe`:** confira `jls --version` e `jlscript.compilerPath`.
+- **Não consegue escrever no Output:** responda na caixa de entrada. Atualize
+  **o runtime e a extensão juntos** e recarregue a janela do editor.
+- **JL013:** confira os argumentos obrigatórios e as vírgulas da chamada.
+- **Não aparece o botão:** salve como `.jls` e confirme o modo de linguagem JLScript.
+- **Arquivo não executa:** salve-o e confira se o workspace é confiável.
+
+No terminal, `jls config` abre as configurações da JLS AI, incluindo idioma,
+cache, tema e permissões. Essas permissões não são um sandbox do programa JLS.
+
+## Desenvolvimento da extensão
+
+Na pasta `vscode-extension`, execute `npm run compile`, `npm run lint`,
+`npm test` e `npm run package`. O VSIX é criado em `dist/`; empacotar não publica
+no Marketplace.
+
+O serviço de linguagem fica em `language/`; a execução e o diálogo de entrada
+ficam em `execution/`. O catálogo distribuído é
+`generated/library-metadata.json`, gerado de `src/` durante o desenvolvimento.
+As versões de `package.json` e `package-lock.json` acompanham
+`installer/version.json`.

@@ -5,11 +5,14 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import tempfile
 from collections import deque
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Deque, Dict, List, Optional
+
+from .settings import atomic_write, ensure_plain_path, settings_lock
 
 
 @dataclass
@@ -180,11 +183,16 @@ class SessionStore:
         if not path or not path.is_file():
             return ShortMemory()
         try:
+            ensure_plain_path(path)
+            if path.stat().st_size > 2 * 1024 * 1024:
+                return ShortMemory()
             payload = json.loads(path.read_text(encoding="utf-8"))
+            if payload.get("owner", "JLS_AI") != "JLS_AI":
+                return ShortMemory()
             return ShortMemory(
                 AIContext.from_dict(payload.get("context")), payload.get("turns")
             )
-        except (OSError, ValueError, TypeError):
+        except (OSError, ValueError, TypeError, AttributeError):
             return ShortMemory()
 
     def save(self, memory: ShortMemory) -> None:
@@ -192,26 +200,62 @@ class SessionStore:
         if not path:
             return
         try:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            temporary = path.with_suffix(".tmp")
-            temporary.write_text(
-                json.dumps(memory.to_dict(), ensure_ascii=False, indent=2),
-                encoding="utf-8",
-            )
-            temporary.replace(path)
+            text = json.dumps({"owner": "JLS_AI", "schema": 1, **memory.to_dict()}, ensure_ascii=False, indent=2)
+            if len(text.encode("utf-8")) > 2 * 1024 * 1024:
+                return  # Short memory is not an unbounded source archive.
+            with settings_lock(path):
+                atomic_write(path, text)
         except OSError:
             # Memoria curta nunca pode impedir uma resposta.
             return
 
     def clear_all(self) -> int:
         """Remove somente os históricos JSON gerenciados pela JLS AI."""
+        try:
+            ensure_plain_path(self.directory)
+        except OSError:
+            return 0
         if not self.session_id or not self.directory.is_dir():
             return 0
         removed = 0
         for session_file in self.directory.glob("*.json"):
+            if not re.fullmatch(r"[0-9a-f]{24}\.json", session_file.name):
+                continue
             try:
-                session_file.unlink()
+                ensure_plain_path(session_file)
+                if session_file.stat().st_size > 2 * 1024 * 1024:
+                    continue
+                with settings_lock(session_file):
+                    payload = json.loads(session_file.read_text(encoding="utf-8"))
+                    owned = isinstance(payload, dict) and (payload.get("owner") == "JLS_AI" or
+                        (set(payload) == {"context", "turns"} and isinstance(payload["context"], dict) and isinstance(payload["turns"], list)))
+                    if not owned:
+                        continue
+                    session_file.unlink()
                 removed += 1
-            except OSError:
+            except (OSError, ValueError, TypeError):
                 continue
         return removed
+
+    def cache_info(self) -> Dict[str, Any]:
+        """Inspect only our owned session files; never return cached code/text."""
+        ensure_plain_path(self.directory)
+        info = {"files": 0, "bytes": 0, "errors": 0}
+        if not self.directory.is_dir():
+            return info
+        for path in self.directory.glob("*.json"):
+            if not re.fullmatch(r"[0-9a-f]{24}\.json", path.name):
+                continue
+            try:
+                ensure_plain_path(path)
+                size = path.stat().st_size
+                if size > 2 * 1024 * 1024:
+                    continue
+                payload = json.loads(path.read_text(encoding="utf-8"))
+                if isinstance(payload, dict) and (payload.get("owner") == "JLS_AI" or
+                        (set(payload) == {"context", "turns"} and isinstance(payload["context"], dict) and isinstance(payload["turns"], list))):
+                    info["files"] += 1
+                    info["bytes"] += size
+            except (OSError, ValueError, TypeError):
+                info["errors"] += 1
+        return info

@@ -1,7 +1,7 @@
-#include "log_module.hpp"
+#include "std/log/log_module.hpp"
 
-#include "../common/module_utils.hpp"
-#include "../../runtime/module.hpp"
+#include "std/common/module_utils.hpp"
+#include "runtime/core/module.hpp"
 
 #include <chrono>
 #include <ctime>
@@ -119,7 +119,8 @@ Module *LogModule::criar()
     log->definirNativo("nivel", [estado](const std::vector<Value> &a) {
         ModuleUtils::quantidade(a, 1, 1, "log.nivel");
         const std::string nome = ModuleUtils::texto(a, 0, "log.nivel");
-        static const std::unordered_map<std::string, int> niveis{{"debug", 0}, {"info", 1}, {"aviso", 2}, {"erro", 3}};
+        static const std::unordered_map<std::string, int> niveis{{"debug", 0}, {"info", 1}, {"aviso", 2},
+                                                                 {"warning", 2}, {"erro", 3}, {"error", 3}};
         const auto encontrado = niveis.find(nome);
         if (encontrado == niveis.end()) throw std::runtime_error("#log.nivel aceita debug, info, aviso ou erro.");
         estado->nivel = encontrado->second;
@@ -128,10 +129,15 @@ Module *LogModule::criar()
     log->definirNativo("formato", [estado](const std::vector<Value> &a) {
         ModuleUtils::quantidade(a, 1, 1, "log.formato");
         const std::string formato = ModuleUtils::texto(a, 0, "log.formato");
-        if (formato != "texto" && formato != "json")
-            throw std::runtime_error("#log.formato aceita 'texto' ou 'json'.");
-        estado->formato = formato;
+        if (formato != "texto" && formato != "text" && formato != "json")
+            throw std::runtime_error("#log.formato aceita 'texto/text' ou 'json'.");
+        estado->formato = formato == "text" ? "texto" : formato;
         return Value::fromString(formato);
     });
+    log->definirAliasNativo("warning", "aviso");
+    log->definirAliasNativo("error", "erro");
+    log->definirAliasNativo("file", "arquivo");
+    log->definirAliasNativo("level", "nivel");
+    log->definirAliasNativo("format", "formato");
     return log;
 }

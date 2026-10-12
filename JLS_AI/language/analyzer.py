@@ -25,7 +25,7 @@ class AnalysisResult:
 
 class JLSAnalyzer:
     CODE_PATTERN = re.compile(
-        r"\b(?:va|let|ins|lista|func|retorne|if|se|for|para|while|enquanto|switch|escolha|import(?:a|e)?|mostrar|criarApi)\b|"
+        r"\b(?:va|let|ins|lista|func|retorne|return|if|se|for|para|while|enquanto|switch|escolha|import(?:a|e)?|mostrar|criarApi)\b|"
         r"\b[A-Za-z_]\w*\s*\([^\n]*\)|(?:==|!=|<=|>=|\+\+|--|&&|\|\|)",
         re.IGNORECASE,
     )
@@ -93,8 +93,10 @@ class JLSAnalyzer:
         if configured and Path(configured).is_file():
             return Path(configured)
         for parent in (near.parent, *near.parents):
-            candidate = parent / ("jls.exe" if os.name == "nt" else "jls")
-            if candidate.is_file():
-                return candidate
+            filename = "jls.exe" if os.name == "nt" else "jls"
+            # Layout local/instalado atual; mantenha a raiz como fallback legado.
+            for candidate in (parent / "bin" / filename, parent / filename):
+                if candidate.is_file():
+                    return candidate
         located = shutil.which("jls")
         return Path(located) if located else None

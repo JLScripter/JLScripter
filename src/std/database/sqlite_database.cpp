@@ -1,11 +1,13 @@
-#include "sqlite_database.hpp"
+#include "std/database/sqlite_database.hpp"
 
-#include "../common/module_utils.hpp"
-#include "../../runtime/list.hpp"
-#include "../../runtime/object.hpp"
+#include "std/common/module_utils.hpp"
+#include "runtime/core/list.hpp"
+#include "runtime/core/object.hpp"
+#include "runtime/core/byte_buffer.hpp"
 #include "sqlite3.h"
 
 #include <cmath>
+#include <limits>
 #include <memory>
 #include <stdexcept>
 
@@ -26,13 +28,14 @@ Value coluna(sqlite3_stmt *statement, int indice)
     case SQLITE_TEXT:
     {
         const auto *texto = sqlite3_column_text(statement, indice);
-        return Value::fromString(texto ? reinterpret_cast<const char *>(texto) : "");
+        const int tamanho = sqlite3_column_bytes(statement, indice);
+        return Value::fromString(texto ? std::string(reinterpret_cast<const char *>(texto), tamanho) : "");
     }
     case SQLITE_BLOB:
     {
-        const char *dados = static_cast<const char *>(sqlite3_column_blob(statement, indice));
+        const auto *dados = static_cast<const std::uint8_t *>(sqlite3_column_blob(statement, indice));
         const int tamanho = sqlite3_column_bytes(statement, indice);
-        return Value::fromString(dados ? std::string(dados, dados + tamanho) : "");
+        return Value::fromBytes(dados ? std::vector<std::uint8_t>(dados, dados + tamanho) : std::vector<std::uint8_t>{});
     }
     default: return Value::null();
     }
@@ -40,7 +43,6 @@ Value coluna(sqlite3_stmt *statement, int indice)
 }
 
 SQLiteDatabase::SQLiteDatabase(const std::string &caminho)
-    : NativeObject("database.sqlite")
 {
     const int codigo = sqlite3_open_v2(caminho.c_str(), &banco,
                                        SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX,
@@ -50,92 +52,111 @@ SQLiteDatabase::SQLiteDatabase(const std::string &caminho)
         const std::string erro = banco ? sqlite3_errmsg(banco) : "falha desconhecida";
         if (banco) sqlite3_close_v2(banco);
         banco = nullptr;
-        throw std::runtime_error("#database.sqlite não conseguiu abrir '" + caminho + "': " + erro);
+        throw JLRuntimeError(JLErrorCode::DATABASE,"#database.sqlite não conseguiu abrir '" + caminho + "': " + erro,"database.sqlite");
     }
     sqlite3_busy_timeout(banco, 5000);
 }
 
 SQLiteDatabase::~SQLiteDatabase()
 {
-    fechar();
+    close();
 }
 
-bool SQLiteDatabase::possuiMetodo(const std::string &nome) const
+Value SQLiteDatabase::capabilities() const
 {
-    return nome == "executar" || nome == "buscar" || nome == "buscarUm" || nome == "fechar" ||
-           nome == "iniciar" || nome == "confirmar" || nome == "cancelar" ||
-           nome == "ultimoId" || nome == "alterados";
+    auto* result = new Object();
+    for(const auto name : {"transactions", "parameters", "lastId", "changes", "blob"})
+        result->definir(name, Value::fromBoolean(true));
+    result->definir("placeholder", Value::fromString("?"));
+    return Value::fromObject(result);
 }
 
 void SQLiteDatabase::garantirAberto(const std::string &metodo) const
 {
-    if (!banco) throw std::runtime_error("#database: banco fechado ao chamar " + metodo + "().");
+    if (!banco) throw JLRuntimeError(JLErrorCode::DATABASE,"#database: banco fechado ao chamar " + metodo + "().","database."+metodo);
 }
 
 sqlite3_stmt *SQLiteDatabase::preparar(const std::string &sql) const
 {
     sqlite3_stmt *statement = nullptr;
-    const int codigo = sqlite3_prepare_v2(banco, sql.c_str(), static_cast<int>(sql.size()), &statement, nullptr);
+    const char* tail = nullptr;
+    const int codigo = sqlite3_prepare_v2(banco, sql.c_str(), static_cast<int>(sql.size()), &statement, &tail);
     if (codigo != SQLITE_OK)
-        throw std::runtime_error("#database: SQL inválido: " + std::string(sqlite3_errmsg(banco)));
+        throw JLRuntimeError(JLErrorCode::DATABASE,"#database: SQL inválido: " + std::string(sqlite3_errmsg(banco)),"database.sql");
+    if (!statement) throw JLRuntimeError(JLErrorCode::ARGUMENT,"SQL vazio.","database.query");
+    if (tail && *tail) {
+        sqlite3_stmt* extra = nullptr;
+        const auto next = sqlite3_prepare_v2(banco,tail,-1,&extra,nullptr);
+        if (extra || next != SQLITE_OK) {
+            sqlite3_finalize(extra); sqlite3_finalize(statement);
+            throw JLRuntimeError(JLErrorCode::ARGUMENT,"Execute um comando SQL por chamada.","database.query");
+        }
+    }
     return statement;
 }
 
-void SQLiteDatabase::vincular(sqlite3_stmt *statement, const Value &parametros) const
+void SQLiteDatabase::vincular(sqlite3_stmt *statement, const std::vector<Value>& parametros) const
 {
-    if (parametros.tipo == ValueType::NULL_VALUE) return;
-    if (parametros.tipo != ValueType::LISTA || !parametros.lista)
-        throw std::runtime_error("ArgumentError: parâmetros SQL devem ser uma lista.");
     const int esperados = sqlite3_bind_parameter_count(statement);
-    if (esperados != static_cast<int>(parametros.lista->valores.size()))
-        throw std::runtime_error("ArgumentError: SQL espera " + std::to_string(esperados) +
+    if (esperados != static_cast<int>(parametros.size()))
+        throw JLRuntimeError(JLErrorCode::ARGUMENT,"ArgumentError: SQL espera " + std::to_string(esperados) +
                                  " parâmetro(s), mas recebeu " +
-                                 std::to_string(parametros.lista->valores.size()) + ".");
+                                 std::to_string(parametros.size()) + ".","database.bind");
     for (int i = 0; i < esperados; ++i)
     {
-        const Value &valor = parametros.lista->valores[static_cast<std::size_t>(i)];
+        const Value &valor = parametros[static_cast<std::size_t>(i)];
         int codigo = SQLITE_MISMATCH;
         switch (valor.tipo)
         {
         case ValueType::NULL_VALUE: codigo = sqlite3_bind_null(statement, i + 1); break;
         case ValueType::NUMBER:
-            codigo = std::floor(valor.numero) == valor.numero
+            if(!std::isfinite(valor.numero))throw JLRuntimeError(JLErrorCode::ARGUMENT,"Parametro SQL nao finito.","database.bind");
+            codigo = std::floor(valor.numero) == valor.numero && valor.numero >= -9223372036854775808.0 && valor.numero < 9223372036854775808.0
                          ? sqlite3_bind_int64(statement, i + 1, static_cast<sqlite3_int64>(valor.numero))
                          : sqlite3_bind_double(statement, i + 1, valor.numero);
             break;
         case ValueType::BOOLEAN: codigo = sqlite3_bind_int(statement, i + 1, valor.booleano ? 1 : 0); break;
         case ValueType::DURATION: codigo = sqlite3_bind_int64(statement, i + 1, valor.duracaoMs); break;
         case ValueType::STRING:
-            codigo = sqlite3_bind_text(statement, i + 1, valor.texto.data(),
-                                       static_cast<int>(valor.texto.size()), SQLITE_TRANSIENT);
+            codigo = sqlite3_bind_text64(statement, i + 1, valor.texto.data(),
+                                       valor.texto.size(), SQLITE_TRANSIENT, SQLITE_UTF8);
             break;
+        case ValueType::BYTES:
+        {
+            if (!valor.bytes) throw JLRuntimeError(JLErrorCode::DATABASE, "Buffer BLOB invalido.", "database.bind");
+            const auto& dados = valor.bytes->data();
+            // Non-null pointer for zero bytes preserves BLOB, not SQL NULL.
+            static const std::uint8_t empty = 0;
+            codigo = sqlite3_bind_blob64(statement, i + 1, dados.empty() ? &empty : dados.data(),
+                                        dados.size(), SQLITE_TRANSIENT);
+            break;
+        }
         default:
-            throw std::runtime_error("ArgumentError: tipo não suportado no parâmetro SQL " + std::to_string(i + 1) + ".");
+            throw JLRuntimeError(JLErrorCode::ARGUMENT,"ArgumentError: tipo não suportado no parâmetro SQL " + std::to_string(i + 1) + ".","database.bind");
         }
         if (codigo != SQLITE_OK)
-            throw std::runtime_error("#database falhou ao vincular parâmetro SQL: " + std::string(sqlite3_errmsg(banco)));
+            throw JLRuntimeError(JLErrorCode::DATABASE,"#database falhou ao vincular parâmetro SQL: " + std::string(sqlite3_errmsg(banco)),"database.bind");
     }
 }
 
-Value SQLiteDatabase::executar(const std::vector<Value> &argumentos)
+Value SQLiteDatabase::execute(const std::string& sql, const std::vector<Value>& parameters)
 {
-    ModuleUtils::quantidade(argumentos, 1, 2, "database.executar");
-    const std::string sql = ModuleUtils::texto(argumentos, 0, "database.executar");
+    garantirAberto("execute");
     Statement statement(preparar(sql));
-    vincular(statement.get(), argumentos.size() == 2 ? argumentos[1] : Value::null());
+    vincular(statement.get(), parameters);
     int codigo;
     while ((codigo = sqlite3_step(statement.get())) == SQLITE_ROW) {}
     if (codigo != SQLITE_DONE)
-        throw std::runtime_error("#database.executar falhou: " + std::string(sqlite3_errmsg(banco)));
+        throw JLRuntimeError(JLErrorCode::DATABASE,"#database.executar falhou: " + std::string(sqlite3_errmsg(banco)),"database.execute");
     return Value::fromNumber(sqlite3_changes(banco));
 }
 
-Value SQLiteDatabase::buscar(const std::vector<Value> &argumentos, bool apenasUm)
+Value SQLiteDatabase::query(const std::string& sql, const std::vector<Value>& parameters, bool apenasUm)
 {
-    ModuleUtils::quantidade(argumentos, 1, 2, apenasUm ? "database.buscarUm" : "database.buscar");
-    Statement statement(preparar(ModuleUtils::texto(argumentos, 0, "database.buscar")));
-    vincular(statement.get(), argumentos.size() == 2 ? argumentos[1] : Value::null());
-    auto *linhas = new List();
+    garantirAberto("query");
+    Statement statement(preparar(sql));
+    vincular(statement.get(), parameters);
+    auto *linhas = apenasUm ? nullptr : new List();
     int codigo = SQLITE_ROW;
     while ((codigo = sqlite3_step(statement.get())) == SQLITE_ROW)
     {
@@ -146,7 +167,7 @@ Value SQLiteDatabase::buscar(const std::vector<Value> &argumentos, bool apenasUm
         linhas->adicionar(Value::fromObject(linha));
     }
     if (codigo != SQLITE_DONE)
-        throw std::runtime_error("#database.buscar falhou: " + std::string(sqlite3_errmsg(banco)));
+        throw JLRuntimeError(JLErrorCode::DATABASE,"#database.buscar falhou: " + std::string(sqlite3_errmsg(banco)),"database.query");
     return apenasUm ? Value::null() : Value::fromLista(linhas);
 }
 
@@ -156,34 +177,19 @@ Value SQLiteDatabase::comandoTransacao(const char *sql, const std::string &metod
     const int codigo = sqlite3_exec(banco, sql, nullptr, nullptr, &mensagem);
     const std::string erro = mensagem ? mensagem : "";
     sqlite3_free(mensagem);
-    if (codigo != SQLITE_OK) throw std::runtime_error("#database." + metodo + " falhou: " + erro);
+    if (codigo != SQLITE_OK) throw JLRuntimeError(JLErrorCode::DATABASE,"#database." + metodo + " falhou: " + erro,"database."+metodo);
     return Value::fromBoolean(true);
 }
 
-void SQLiteDatabase::fechar()
+void SQLiteDatabase::close()
 {
     if (!banco) return;
     sqlite3_close_v2(banco);
     banco = nullptr;
 }
 
-Value SQLiteDatabase::executarMetodo(const std::string &nome, const std::vector<Value> &argumentos)
-{
-    std::lock_guard<std::mutex> trava(mutex);
-    if (nome == "fechar")
-    {
-        ModuleUtils::quantidade(argumentos, 0, 0, "database.fechar");
-        fechar();
-        return Value::null();
-    }
-    garantirAberto(nome);
-    if (nome == "executar") return executar(argumentos);
-    if (nome == "buscar") return buscar(argumentos, false);
-    if (nome == "buscarUm") return buscar(argumentos, true);
-    if (nome == "iniciar") { ModuleUtils::quantidade(argumentos, 0, 0, "database.iniciar"); return comandoTransacao("BEGIN IMMEDIATE", nome); }
-    if (nome == "confirmar") { ModuleUtils::quantidade(argumentos, 0, 0, "database.confirmar"); return comandoTransacao("COMMIT", nome); }
-    if (nome == "cancelar") { ModuleUtils::quantidade(argumentos, 0, 0, "database.cancelar"); return comandoTransacao("ROLLBACK", nome); }
-    if (nome == "ultimoId") { ModuleUtils::quantidade(argumentos, 0, 0, "database.ultimoId"); return Value::fromNumber(static_cast<double>(sqlite3_last_insert_rowid(banco))); }
-    if (nome == "alterados") { ModuleUtils::quantidade(argumentos, 0, 0, "database.alterados"); return Value::fromNumber(sqlite3_changes(banco)); }
-    return NativeObject::executarMetodo(nome, argumentos);
-}
+void SQLiteDatabase::begin() { garantirAberto("begin"); comandoTransacao("BEGIN IMMEDIATE", "begin"); }
+void SQLiteDatabase::commit() { garantirAberto("commit"); comandoTransacao("COMMIT", "commit"); }
+void SQLiteDatabase::rollback() { garantirAberto("rollback"); comandoTransacao("ROLLBACK", "rollback"); }
+Value SQLiteDatabase::lastId() { garantirAberto("lastId"); return Value::fromNumber(static_cast<double>(sqlite3_last_insert_rowid(banco))); }
+Value SQLiteDatabase::changes() { garantirAberto("changes"); return Value::fromNumber(sqlite3_changes(banco)); }

@@ -1,11 +1,14 @@
-#include "file_module.hpp"
+#include "std/file/file_module.hpp"
 
-#include "../common/module_utils.hpp"
-#include "../../runtime/module.hpp"
+#include "std/common/module_utils.hpp"
+#include "runtime/core/module.hpp"
+#include "runtime/core/byte_buffer.hpp"
 
 #include <filesystem>
 #include <fstream>
 #include <system_error>
+#include <limits>
+#include <array>
 
 namespace fs = std::filesystem;
 
@@ -66,20 +69,100 @@ Value mover(const fs::path &origem, const fs::path &destino)
 }
 }
 
+Value FileModule::readBytes(const std::string &filename, std::size_t maxBytes)
+{
+    const fs::path path(filename);
+    std::ifstream input(path, std::ios::binary);
+    if (!input) throw JLRuntimeError(JLErrorCode::FILE_NOT_FOUND,
+        "Nao foi possivel abrir o arquivo binario: " + path.string(), "file.readBytes", "path");
+    std::vector<std::uint8_t> data;
+    std::array<char, 65536> chunk;
+    while (input.read(chunk.data(), static_cast<std::streamsize>(chunk.size())) || input.gcount() > 0)
+    {
+        const auto count = static_cast<std::size_t>(input.gcount());
+        if (count > maxBytes - data.size())
+            throw JLRuntimeError(JLErrorCode::ARGUMENT,
+                "Arquivo binario excede o limite de " + std::to_string(maxBytes) + " bytes.",
+                "file.readBytes", "path");
+        data.insert(data.end(), chunk.data(), chunk.data() + count);
+    }
+    if (!input.eof()) throw JLRuntimeError(JLErrorCode::INTERNAL,
+        "Falha durante leitura binaria: " + path.string(), "file.readBytes", "path");
+    return Value::fromBytes(std::move(data));
+}
+
 Module *FileModule::criar()
 {
     auto *arquivo = new Module("file");
     auto *pasta = new Module("file.folder");
 
-    arquivo->definirNativo("ler", [](const std::vector<Value> &a) {
-        ModuleUtils::quantidade(a, 1, 1, "file.ler");
-        const fs::path caminho(ModuleUtils::texto(a, 0, "file.ler"));
+    FunctionSpec read;
+    read.name = "ler";
+    read.parameters = {ParameterSpec("path", {ValueType::STRING, ValueType::OBJECT})};
+    read.parameters[0].aliases = {"caminho"};
+    read.returns.types = {ValueType::STRING};
+    read.documentation = "Le arquivo: caminho direto ou {path, encoding: utf-8}.";
+    arquivo->definirNativo(std::move(read), [](const std::vector<Value> &a) {
+        Value path = a[0];
+        if (path.tipo == ValueType::OBJECT && path.objeto)
+        {
+            FunctionSpec options;
+            options.name = "file.ler";
+            ParameterSpec filePath("path", {ValueType::STRING});
+            filePath.aliases = {"caminho"};
+            ParameterSpec encoding("encoding", {ValueType::STRING});
+            encoding.aliases = {"codificacao"};
+            encoding.optional(Value::fromString("utf-8"));
+            encoding.allowedValues = {"utf-8", "utf8"};
+            options.parameters = {filePath, encoding};
+            CallArguments fields;
+            for (const auto &[key, value] : path.objeto->itens()) fields.named.emplace(key, value);
+            path = options.bind(fields)[0];
+        }
+        NativeValidation::parameter(path, ParameterSpec("path", {ValueType::STRING}), "file.ler");
+        const fs::path caminho(path.texto);
         std::ifstream entrada(caminho, std::ios::binary);
         if (!entrada) throw std::runtime_error("Arquivo nao encontrado: " + caminho.string() + " (#file.ler)");
         return Value::fromString(std::string(std::istreambuf_iterator<char>(entrada), {}));
     });
     arquivo->definirNativo("escrever", [](const std::vector<Value> &a) { return escreverArquivo(a, false); });
     arquivo->definirNativo("adicionar", [](const std::vector<Value> &a) { return escreverArquivo(a, true); });
+    FunctionSpec readBytes;
+    readBytes.name = "readBytes";
+    readBytes.aliases = {"lerBytes"};
+    readBytes.parameters = {ParameterSpec("path", {ValueType::STRING})};
+    readBytes.parameters[0].aliases = {"caminho"};
+    readBytes.returns.types = {ValueType::BYTES};
+    readBytes.documentation = "Le todos os bytes sem conversao para texto.";
+    arquivo->definirNativo(std::move(readBytes), [](const std::vector<Value>& a) {
+        return FileModule::readBytes(a[0].texto);
+    });
+    for (bool append : {false, true})
+    {
+        FunctionSpec spec;
+        spec.name = append ? "appendBytes" : "writeBytes";
+        spec.aliases = {append ? "adicionarBytes" : "escreverBytes"};
+        spec.parameters = {ParameterSpec("path", {ValueType::STRING}), ParameterSpec("data", {ValueType::BYTES})};
+        spec.parameters[0].aliases = {"caminho"};
+        spec.parameters[1].aliases = {"dados"};
+        spec.returns.types = {ValueType::BOOLEAN};
+        arquivo->definirNativo(std::move(spec), [append](const std::vector<Value>& a) {
+            const std::string function = append ? "file.appendBytes" : "file.writeBytes";
+            if (!a[1].bytes) throw JLRuntimeError(JLErrorCode::INTERNAL, "Buffer binario invalido.", function);
+            const auto& data = a[1].bytes->data();
+            if (data.size() > static_cast<std::size_t>(std::numeric_limits<std::streamsize>::max()))
+                throw JLRuntimeError(JLErrorCode::ARGUMENT, "Buffer excede o limite de escrita.", function, "data");
+            const fs::path path(a[0].texto);
+            garantirPai(path, function);
+            std::ofstream output(path, std::ios::binary | (append ? std::ios::app : std::ios::trunc));
+            if (!output) throw JLRuntimeError(JLErrorCode::INTERNAL, "Nao foi possivel abrir: " + path.string(), function, "path");
+            if (!data.empty()) output.write(reinterpret_cast<const char*>(data.data()), static_cast<std::streamsize>(data.size()));
+            output.flush();
+            output.close();
+            if (!output) throw JLRuntimeError(JLErrorCode::INTERNAL, "Falha ao gravar bytes: " + path.string(), function, "path");
+            return Value::fromBoolean(true);
+        });
+    }
     arquivo->definirNativo("existe", [](const std::vector<Value> &a) {
         ModuleUtils::quantidade(a, 1, 1, "file.existe");
         std::error_code erro;
@@ -116,11 +199,16 @@ Module *FileModule::criar()
         const bool existe = fs::exists(caminho, erro);
         auto *info = new Object();
         info->definir("nome", Value::fromString(caminho.filename().string()));
+        info->definir("name", Value::fromString(caminho.filename().string()));
         info->definir("tamanho", Value::fromNumber(existe && fs::is_regular_file(caminho, erro)
                                                        ? static_cast<double>(fs::file_size(caminho, erro)) : 0));
+        info->definir("size", info->obter("tamanho"));
         info->definir("extensao", Value::fromString(caminho.extension().string()));
+        info->definir("extension", Value::fromString(caminho.extension().string()));
         info->definir("pasta", Value::fromString(caminho.parent_path().string()));
+        info->definir("folder", Value::fromString(caminho.parent_path().string()));
         info->definir("existe", Value::fromBoolean(existe));
+        info->definir("exists", Value::fromBoolean(existe));
         return Value::fromObject(info);
     });
 
@@ -166,6 +254,17 @@ Module *FileModule::criar()
         return mover(ModuleUtils::texto(a, 0, "file.pasta.mover"), ModuleUtils::texto(a, 1, "file.pasta.mover"));
     });
 
+    for (const auto &[alias, original] : std::vector<std::pair<std::string, std::string>>{
+             {"read", "ler"}, {"write", "escrever"}, {"append", "adicionar"},
+             {"exists", "existe"}, {"copy", "copiar"}, {"move", "mover"},
+             {"delete", "excluir"}, {"size", "tamanho"}})
+        arquivo->definirAliasNativo(alias, original);
+    for (const auto &[alias, original] : std::vector<std::pair<std::string, std::string>>{
+             {"create", "criar"}, {"list", "listar"}, {"delete", "excluir"},
+             {"exists", "existe"}, {"copy", "copiar"}, {"move", "mover"}})
+        pasta->definirAliasNativo(alias, original);
+
     arquivo->definir("pasta", Value::fromModule(pasta));
+    arquivo->definir("folder", Value::fromModule(pasta));
     return arquivo;
 }

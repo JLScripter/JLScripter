@@ -1,0 +1,101 @@
+import [#api, #whatsapp, #file, #json, #audio, #test]
+
+va root = "tests/fixtures/whatsapp"
+va receivedRoot = "tests/build/whatsapp-media"
+va audioBytes = file.readBytes(root + "/tone.mp3")
+va uploadCount = 0
+va messageCount = 0
+va server = api.create(39204)
+
+server.post("/vTeste/phone-123/media", func(req, res) {
+    se (req.header("Authorization") != "Bearer token-de-teste") {
+        res.status(401)
+        res.json({ error: { message: "Invalid access token" } })
+        retorne
+    }
+    va incoming = req.file("file")
+    test.equal(req.form("messaging_product"), "whatsapp")
+    test.equal(req.form("type"), incoming.contentType)
+    uploadCount = uploadCount + 1
+    incoming.save(receivedRoot + "/" + incoming.filename)
+    res.json({ id: "media-" + uploadCount, hex: incoming.readBytes().toHex() })
+})
+server.post("/vTeste/phone-123/messages", func(req, res) {
+    test.equal(req.header("Authorization"), "Bearer token-de-teste")
+    messageCount = messageCount + 1
+    res.json({ payload: req.json() })
+})
+server.post("/vTeste/badjson/media", func(req, res) { res.send("not JSON") })
+server.post("/vTeste/noid/media", func(req, res) { res.json({ accepted: true }) })
+server.post("/vTeste/emptyid/media", func(req, res) { res.json({ id: "" }) })
+server.post("/vTeste/rejected/messages", func(req, res) {
+    res.status(400)
+    res.json({ error: { message: "Rejected message" } })
+})
+server.listen()
+
+va client = whatsapp.create({ token: "token-de-teste", phoneNumberId: "phone-123", version: "vTeste", baseUrl: "http://127.0.0.1:39204" })
+va uploaded = client.media.upload(source: audioBytes, filename: "tone.mp3", mimeType: "audio/mpeg")
+test.equal(uploaded.id, "media-1")
+test.equal(uploaded.hex, audioBytes.toHex())
+test.equal(uploaded.size, audioBytes.size)
+test.equal(uploaded.tamanho, uploaded.size)
+test.equal(uploaded.tipoMime, uploaded.mimeType)
+test.equal(file.readBytes(receivedRoot + "/tone.mp3"), audioBytes)
+va response = client.message.sendAudio(recipient: "5511999999999", source: { id: uploaded.id })
+test.equal(response.ok, true)
+va payload = json.parse(response.corpo).payload
+test.equal(payload.audio.id, "media-1")
+test.equal(payload.type, "audio")
+test.equal(payload.to, "5511999999999")
+test.equal(uploadCount, 1)
+
+va enviado = client.mensagem.enviarAudio(destinatario: "5511999999999", origem: root + "/tone.mp3")
+test.equal(json.parsear(enviado.corpo).payload.audio.id, "media-2")
+va bytesEnviados = client.mensagem.enviarAudio(para: "5511999999999", midia: { dados: audioBytes, nomeArquivo: "bytes.mp3", tipoMime: "audio/mpeg" })
+test.equal(json.parse(bytesEnviados.corpo).payload.audio.id, "media-3")
+test.equal(file.lerBytes(receivedRoot + "/bytes.mp3"), audioBytes)
+va remoto = client.message.sendAudio("5511999999999", "https://example.com/audio.mp3")
+test.equal(json.parse(remoto.corpo).payload.audio.link, "https://example.com/audio.mp3")
+test.equal(uploadCount, 3)
+
+va image = client.message.sendImage("5511999999999", root + "/image.png", "Foto real")
+test.equal(json.parse(image.corpo).payload.image.id, "media-4")
+test.equal(json.parse(image.corpo).payload.image.caption, "Foto real")
+test.equal(file.readBytes(receivedRoot + "/image.png"), file.readBytes(root + "/image.png"))
+va video = client.mensagem.enviarVideo("5511999999999", root + "/video.mp4", "Vídeo real")
+test.equal(json.parse(video.corpo).payload.video.id, "media-5")
+test.equal(file.readBytes(receivedRoot + "/video.mp4"), file.readBytes(root + "/video.mp4"))
+va document = client.mensagem.enviarDocumento("5511999999999", root + "/document.txt", "document.txt")
+test.equal(json.parse(document.corpo).payload.document.id, "media-6")
+test.equal(json.parse(document.corpo).payload.document.filename, "document.txt")
+test.equal(file.readBytes(receivedRoot + "/document.txt"), file.readBytes(root + "/document.txt"))
+va carregado = client.midia.carregar(caminho: root + "/tone.mp3")
+test.equal(carregado.id, "media-7")
+
+va wav = audio.fromBytes(file.readBytes(root + "/tone.wav"))
+wav.cut(start: 0 ms, end: 100 ms)
+test.throws(func() { client.mensagem.enviarAudio("5511999999999", root + "/tone.wav") })
+test.throws(func() { client.message.sendAudio("5511999999999", { data: wav.toBytes(), filename: "false.mp3", mimeType: "audio/mpeg" }) })
+test.throws(func() { client.media.upload(audioBytes, "bad\r\nname.mp3", "audio/mpeg") })
+test.throws(func() { client.media.upload(audioBytes) })
+test.throws(func() { client.media.upload(audioBytes, "file.xyz", "application/octet-stream") })
+test.throws(func() { client.message.sendAudio("5511999999999", { id: "media-1", link: "https://example.com/audio.mp3" }) })
+test.throws(func() { client.message.sendVideo("5511999999999", { data: audioBytes, filename: "tone.mp3", mimeType: "audio/mpeg" }) })
+test.throws(func() { client.media.upload(source: audioBytes, origem: audioBytes, filename: "tone.mp3") })
+va denied = whatsapp.create({ token: "invalid", phoneNumberId: "phone-123", version: "vTeste", baseUrl: "http://127.0.0.1:39204" })
+test.throws(func() { denied.message.sendAudio("5511999999999", root + "/tone.mp3") })
+for (va phoneId = 1; phoneId <= 3; phoneId++) {
+    va failingIds = ["badjson", "noid", "emptyid"]
+    va failing = whatsapp.create({ token: "token-de-teste", phoneNumberId: failingIds[phoneId], version: "vTeste", baseUrl: "http://127.0.0.1:39204" })
+    test.throws(func() { failing.message.sendAudio("5511999999999", root + "/tone.mp3") })
+}
+va rejected = whatsapp.create({ token: "token-de-teste", phoneNumberId: "rejected", version: "vTeste", baseUrl: "http://127.0.0.1:39204" })
+va failure = rejected.message.sendAudio("5511999999999", "https://example.com/audio.mp3")
+test.equal(failure.ok, false)
+test.equal(failure.status, 400)
+test.equal(json.parse(failure.corpo).error.message, "Rejected message")
+test.equal(uploadCount, 7)
+test.equal(messageCount, 7)
+server.stop()
+mostrar("WHATSAPP_MEDIA_REAL_OK")

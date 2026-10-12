@@ -1,8 +1,8 @@
-#include "cli_module.hpp"
+#include "std/cli/cli_module.hpp"
 
-#include "cli_app.hpp"
-#include "../common/module_utils.hpp"
-#include "../../runtime/module.hpp"
+#include "std/cli/cli_app.hpp"
+#include "std/common/module_utils.hpp"
+#include "runtime/core/module.hpp"
 
 #include <memory>
 #include <mutex>
@@ -32,5 +32,6 @@ Module *CliModule::criar(CallbackFactory criarCallback)
         ModuleUtils::quantidade(a, 1, 1, "cli.criar");
         return Value::fromNative(std::make_shared<CliApp>(ModuleUtils::texto(a, 0, "cli.criar"), criarCallback));
     });
+    modulo->definirAliasNativo("create", "criar");
     return modulo;
 }

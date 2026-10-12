@@ -1,0 +1,2 @@
+import #crypto
+crypto.base64.decodeBytes("/w==").toString("utf-8")

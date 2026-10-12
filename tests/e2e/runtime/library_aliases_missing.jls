@@ -1,0 +1,24 @@
+import [#env, #json, #compiler, #thread, #test as check]
+
+// Cross-module contracts belong to runtime E2E, not a single std domain.
+
+env.definir("JLS_ALIAS_REGRESSION", "real")
+check.equal(env.get("JLS_ALIAS_REGRESSION"), env.obter("JLS_ALIAS_REGRESSION"))
+check.isTrue(env.remove("JLS_ALIAS_REGRESSION"))
+check.isNull(env.obter("JLS_ALIAS_REGRESSION"))
+check.isTrue(json.validate("{\"ok\":true}"))
+check.isFalse(json.validate("{broken}"))
+check.equal(compiler.featureStatus("arrays"), compiler.estadoRecurso("arrays"))
+check.equal(compiler.tokenize("return 42")[1].type, compiler.tokenizar("retorne 42")[1].type)
+va token = compiler.tokenizar("return 42")[1]
+check.equal(token.tipo, token.type)
+check.equal(token.valor, "return")
+check.equal(token.linha, token.line)
+check.equal(token.coluna, token.column)
+check.equal(token.inicio, token.start)
+check.equal(token.fim, token.end)
+check.equal(thread.create(func() { return 42 }).wait(1000), 42)
+check.throws(func() { thread.create(func() { return 42 }).wait(1000000000000000000000000) })
+check.throws(func() { thread.create(func() { return 42 }).wait(10000000000000) })
+check.throws(func() { thread.create(func() { return 42 }).wait(-1) })
+mostrar("MISSING_LIBRARY_ALIASES_OK")

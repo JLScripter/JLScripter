@@ -1,9 +1,9 @@
-#include "android_device.hpp"
+#include "std/mobile/android_device.hpp"
 
-#include "../connector/adb_adapter.hpp"
-#include "../../runtime/list.hpp"
-#include "../../runtime/object.hpp"
-#include "../../runtime/value.hpp"
+#include "std/connector/adb_adapter.hpp"
+#include "runtime/core/list.hpp"
+#include "runtime/core/object.hpp"
+#include "runtime/core/value.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -237,14 +237,16 @@ Value AndroidDevice::capacidades(bool ingles) const
 Value AndroidDevice::estatisticas(bool ingles) const
 {
     auto *objeto = new Object();
+    auto *erros = new Object();
     const auto tentar = [&](const std::string &nome, const std::function<Value()> &obter)
     {
         try
         {
             objeto->definir(nome, obter());
         }
-        catch (const std::exception &)
+        catch (const std::exception &erro)
         {
+            erros->definir(nome, Value::fromString(erro.what()));
         }
     };
     tentar(ingles ? "brand" : "marca", [&]
@@ -278,6 +280,10 @@ Value AndroidDevice::estatisticas(bool ingles) const
     dadosConexao->definir(ingles ? "address" : "endereco", Value::fromString(conexao->enderecoAtual()));
     dadosConexao->definir(ingles ? "port" : "porta", Value::fromNumber(conexao->portaAtual()));
     objeto->definir(ingles ? "connection" : "conexao", Value::fromObject(dadosConexao));
+    if (erros->tamanho() > 0)
+        objeto->definir(ingles ? "errors" : "erros", Value::fromObject(erros));
+    else
+        delete erros;
     return Value::fromObject(objeto);
 }
 

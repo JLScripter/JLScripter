@@ -1,0 +1,4 @@
+va projeto = "JLScript"
+va versaoTeste = 2 + 3
+mostrar(projeto + " build OK")
+mostrar(versaoTeste)

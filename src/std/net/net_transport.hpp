@@ -1,8 +1,8 @@
 #pragma once
 
-#include "net_module.hpp"
-#include "../../runtime/native_object.hpp"
-#include "../../runtime/value.hpp"
+#include "std/net/net_module.hpp"
+#include "runtime/core/native_object.hpp"
+#include "runtime/core/value.hpp"
 
 #include <mutex>
 #include <string>

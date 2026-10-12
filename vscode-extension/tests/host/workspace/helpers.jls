@@ -1,0 +1,4 @@
+func somaImportada(a, b) {
+    retorne a + b
+}
+va valorImportado = 42

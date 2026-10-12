@@ -1,6 +1,6 @@
-#include "system_module.hpp"
+#include "std/system/system_module.hpp"
 
-#include "../../runtime/list.hpp"
+#include "runtime/core/list.hpp"
 
 #include <cstdlib>
 #include <filesystem>

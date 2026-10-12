@@ -1,0 +1,6 @@
+import [#audio, #file como arquivo]
+va som = audio.abrir("tests/assets/audio-pcm-real.wav")
+som.cortar(inicio: 100 ms, fim: 400 ms)
+som.volume(80)
+mostrar(som.salvar("tests/build/compiler-audio/corte.wav"))
+mostrar(arquivo.existe("tests/build/compiler-audio/corte.wav"))

@@ -1,8 +1,9 @@
-#include "api_module.hpp"
+#include "std/api/api_module.hpp"
 
-#include "../../api/api_functions.hpp"
-#include "../../runtime/object.hpp"
-#include "../common/module_utils.hpp"
+#include "network/http/server/api_functions.hpp"
+#include "runtime/core/object.hpp"
+#include "runtime/core/list.hpp"
+#include "std/common/module_utils.hpp"
 
 #include <cmath>
 #include <stdexcept>
@@ -15,9 +16,45 @@ namespace
         if (argumentos.empty())
             return 3000;
         const double porta = ModuleUtils::numero(argumentos, 0, nome);
-        if (!std::isfinite(porta) || porta != std::floor(porta) || porta < 1 || porta > 65535)
-            throw std::runtime_error("ArgumentError: #api." + nome + " exige porta inteira entre 1 e 65535.");
+        ParameterSpec port("port", {ValueType::NUMBER});
+        port.minimum = 1;
+        port.maximum = 65535;
+        NativeValidation::parameter(argumentos[0], port, "api." + nome);
+        if (porta != std::floor(porta))
+            throw JLRuntimeError(JLErrorCode::ARGUMENT, "A porta deve ser um inteiro.", "api." + nome, "port", "INTEGER", "NUMBER", argumentos[0].toString());
         return static_cast<int>(porta);
+    }
+
+    Value criarServidorConfigurado(const std::vector<Value> &argumentos, const std::string &nome)
+    {
+        ModuleUtils::quantidade(argumentos, 0, 1, nome);
+        if (argumentos.empty()) return criarApiValor(3000);
+        if (argumentos[0].tipo == ValueType::NUMBER)
+            return criarApiValor(portaServidor(argumentos, nome));
+        if (argumentos[0].tipo != ValueType::OBJECT || !argumentos[0].objeto)
+            throw std::runtime_error("ArgumentError: #api." + nome + " espera porta ou {host, port}.");
+        Object *config = argumentos[0].objeto;
+        int porta = 3000;
+        std::string host = "127.0.0.1";
+        FunctionSpec options;
+        options.name = "api." + nome;
+        ParameterSpec port("port", {ValueType::NUMBER});
+        port.aliases = {"porta"};
+        port.optional(Value::fromNumber(3000));
+        port.minimum = 1;
+        port.maximum = 65535;
+        ParameterSpec bindHost("host", {ValueType::STRING});
+        bindHost.optional(Value::fromString("127.0.0.1"));
+        options.parameters = {port, bindHost};
+        CallArguments fields;
+        for (const auto &[key, value] : config->itens()) fields.named.emplace(key, value);
+        const auto values = options.bind(fields);
+        if (values[0].numero != std::floor(values[0].numero))
+            throw JLRuntimeError(JLErrorCode::ARGUMENT, "A porta deve ser um inteiro.", "api." + nome, "port", "INTEGER", "NUMBER", values[0].toString());
+        porta = static_cast<int>(values[0].numero);
+        host = values[1].texto;
+        if (porta < 1 || porta > 65535) throw std::runtime_error("ArgumentError: porta HTTP deve estar entre 1 e 65535.");
+        return criarApiValor(porta, host);
     }
 }
 
@@ -26,18 +63,16 @@ Module *ApiModule::criar()
     auto *modulo = new Module("api");
 
     // Servidor HTTP.
-    modulo->definirNativo("criarApi", [](const std::vector<Value> &argumentos)
-                          { return criarApiValor(portaServidor(argumentos, "criarApi")); });
-    modulo->definirNativo("criarServidor", [](const std::vector<Value> &argumentos)
-                          { return criarApiValor(portaServidor(argumentos, "criarServidor")); });
-    modulo->definirNativo("servidor", [](const std::vector<Value> &argumentos)
-                          { return criarApiValor(portaServidor(argumentos, "servidor")); });
-    modulo->definirNativo("criar", [](const std::vector<Value> &argumentos)
-                          { return criarApiValor(portaServidor(argumentos, "criar")); });
-    modulo->definirNativo("create", [](const std::vector<Value> &argumentos)
-                          { return criarApiValor(portaServidor(argumentos, "create")); });
-    modulo->definirNativo("server", [](const std::vector<Value> &argumentos)
-                          { return criarApiValor(portaServidor(argumentos, "server")); });
+    FunctionSpec server;
+    server.name = "servidor";
+    server.aliases = {"criarApi", "criarServidor", "criar", "create", "server"};
+    ParameterSpec config("config", {ValueType::NUMBER, ValueType::OBJECT});
+    config.optional(Value::fromNumber(3000));
+    server.parameters = {config};
+    server.returns.types = {ValueType::NATIVE_OBJECT};
+    server.documentation = "Cria servidor HTTP real: porta ou {host, port/porta}.";
+    modulo->definirNativo(std::move(server), [](const std::vector<Value> &argumentos)
+                          { return criarServidorConfigurado(argumentos, "servidor"); });
 
     // Cliente HTTP.
     modulo->definirNativo("api", [](const std::vector<Value> &argumentos)

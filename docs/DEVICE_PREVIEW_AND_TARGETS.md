@@ -40,4 +40,4 @@ jls clean --all
 - Android/Android TV: detecção real de JDK, SDK, NDK, Gradle e ADB; backend e geração de APK/AAB ainda planejados.
 - iOS/macOS/Linux: planejados e não anunciados como prontos.
 
-Essa separação fica em `src/build/`: `ProjectManifest` lê configuração, `ToolchainManager` detecta dependências e `BuildManager` produz artefatos somente para backends realmente implementados.
+Essa separação fica em `src/tooling/build/`: `ProjectManifest` lê configuração, `ToolchainManager` detecta dependências e `BuildManager` produz artefatos somente para backends realmente implementados.

@@ -1,0 +1,26 @@
+dobro(numero) {
+    return numero * 2
+}
+
+func soma(a, b) {
+    retorne a + b
+}
+
+let incrementar = func(numero) {
+    return numero + 1
+}
+
+func primeiroMaior(limite) {
+    while(limite < 5) {
+        if(limite < 3) {
+            return 3
+        }
+        retorne 4
+    }
+    retorne -1
+}
+
+show(dobro(incrementar(4)))
+mostrar(soma(20, 22))
+show(primeiroMaior(2))
+mostrar(primeiroMaior(9))

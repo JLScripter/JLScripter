@@ -1,3 +1,0 @@
-lastCheck=1789694264
-lastNotice=0
-latestVersion=9.9.9

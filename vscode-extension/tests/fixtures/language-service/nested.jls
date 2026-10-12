@@ -1,0 +1,4 @@
+import "./helpers.jls"
+func criarObjeto() {
+    retorne { titulo: "JLScript", config: { ativo: true } }
+}

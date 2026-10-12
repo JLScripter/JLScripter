@@ -1,0 +1,51 @@
+import [#file, #test, #database, #thread]
+
+func makeCounter() {
+    va n = 40
+    retorne func() { n = n + 1; retorne n }
+}
+va counter = makeCounter()
+test.equal(counter(), 41)
+test.equal(counter(), 42)
+
+func makeCycle() {
+    va self = null
+    va expected = 42
+    self = func() { test.equal(self, self); retorne expected }
+    retorne self
+}
+va cyclic = makeCycle()
+test.equal(cyclic(), 42)
+va total = 0
+for (va i = 0; i < 2000; i = i + 1) {
+    va callback = makeCycle()
+    total = total + callback()
+}
+test.equal(total, 84000)
+
+func databaseClosure() {
+    va self = null
+    va db = database.sqlite("tests/build/scope-lifetime.db")
+    db.execute("CREATE TABLE IF NOT EXISTS values_table (n INTEGER)")
+    db.execute("DELETE FROM values_table")
+    db.execute("INSERT INTO values_table VALUES (?)", [42])
+    self = func() { test.equal(self, self); retorne db.queryOne("SELECT n FROM values_table").n }
+    retorne self
+}
+va query = databaseClosure()
+test.equal(query(), 42)
+func taskCycle() {
+    va self = null
+    va task = thread.create(func() {
+        import #file
+        esperar(50 ms)
+        file.write("tests/build/scope-shutdown-worker.txt", "shutdown-worker-finished")
+        retorne 42
+    })
+    task.start()
+    self = func() { test.equal(self, self); retorne task.finished }
+    retorne self
+}
+va workerCycle = taskCycle()
+file.write("tests/build/scope-lifetime-result.txt", "84000|42")
+mostrar("SCOPE_LIFETIME_E2E_OK")

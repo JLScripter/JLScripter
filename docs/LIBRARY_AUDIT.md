@@ -1,4 +1,4 @@
-# Auditoria das bibliotecas oficiais — 26/09/2026
+# Auditoria das bibliotecas oficiais — 28/09/2026
 
 Esta auditoria não considera uma biblioteca pronta apenas porque o import funciona. Para cada módulo foi verificado o caminho `import -> módulo nativo -> backend -> efeito observável`, os testes existentes e as limitações que dependem de credencial, hardware ou infraestrutura externa.
 
@@ -22,7 +22,7 @@ Não restou biblioteca oficial classificada como **QUEBRADA** nesta revisão. Is
 | `#connector` | **PARCIAL** | TCP loopback, erros TCP, descoberta Bluetooth e comandos ADB/pareamento exercitados. | Conexão física depende de aparelho, ADB e autorização presentes. |
 | `#mobile` | **PARCIAL** | Backend Android via ADB e rejeição correta de conexão TCP genérica. | Marca, bateria, armazenamento e memória só podem ser validados com Android físico autorizado. |
 | `#file` | **PRONTA** | Leitura, escrita, append, cópia, movimento, remoção, metadados e diretórios em disco real. | Operações seguem permissões do sistema operacional. |
-| `#database` | **PRONTA** | SQLite em arquivo real, parâmetros, consultas, transações, `ultimoId` e fechamento. | MySQL/PostgreSQL não são anunciados sem drivers próprios. |
+| `#database` | **PRONTA** | SQLite em arquivo real, parâmetros, consultas, transações, `ultimoId`, fechamento e remoção idempotente; SQL inválido gera JL860. | MySQL/PostgreSQL não são anunciados sem drivers próprios. |
 | `#crypto` | **PRONTA** | Hashes, HMAC, Base64, UUID, aleatoriedade e AES-GCM autenticado verificados. | Gestão de chaves/segredos pertence à aplicação. |
 | `#process` | **PRONTA** | Criação, captura, PID, espera e encerramento de subprocesso real. | Permissões e sinais variam por plataforma. |
 | `#env` | **PRONTA** | Variáveis de ambiente e carregamento `.env` reais. | O módulo não é cofre de segredos. |
@@ -34,9 +34,9 @@ Não restou biblioteca oficial classificada como **QUEBRADA** nesta revisão. Is
 | `#csv` | **PRONTA** | Leitura/escrita real com aspas, separadores e UTF-8. | Não é mecanismo de planilha ou inferência de esquema. |
 | `#xml` | **PRONTA** | Parse, criação, salvamento e leitura em arquivo; XXE/DTD bloqueados. | XPath/XSLT não estão expostos. |
 | `#cli` | **PRONTA** | Aplicação real com comandos, argumentos, flags, versão e ajuda. | Prompt interativo avançado pertence ao REPL. |
-| `#email` | **PRONTA** | Entrega SMTP real a servidor local, MIME HTML e anexo de imagem binária verificados. | Produção depende de servidor, credenciais e política TLS válidos. |
+| `#email` | **PRONTA** | Entrega SMTP real a servidor local, MIME HTML e anexo de imagem binária verificados; configuração, mensagem e método aceitam nomes PT/EN no mesmo backend. | Produção depende de servidor, credenciais e política TLS válidos. |
 | `#image` | **PRONTA** | PNG/JPEG/BMP reais; abrir, medir, redimensionar, cortar, girar, espelhar, salvar e reabrir. | Outros codecs não são anunciados. |
-| `#audio` | **PRONTA** | WAV PCM real; validação RIFF/WAVE/fmt/data, edição, salvamento e playback `waveOut` com play/pause/resume/stop e estado/posição. | Playback é READY no Windows; MP3/AAC retornam JL851 sem simulação. |
+| `#audio` | **PRONTA** | WAV PCM real versionado; execução direta valida leitura, edição, salvamento e playback `waveOut` com frames efetivamente enviados. | Playback é READY no Windows; MP3/AAC retornam JL851 sem simulação. |
 | `#style` | **PARCIAL** | Modelo, aliases PT/EN, temas, composição e validações estão prontos; o renderer aplica dimensões, espaçamento, cores, fontes, bordas básicas, posição e estado disabled. | Grid, estados interativos, transições, transforms, sombras e responsividade ainda são apenas modelo, não resultado visual. |
 | `#compiler` | **PARCIAL** | LDK real com lexer/parser/AST/bytecode/VM para a fatia MiniLang e build E2E. | Arrays, loops, classes, nativas, JIT, LSP e self-hosting completo permanecem planejados. |
 | `#compilador` | **PARCIAL** | Mesmo backend real de `#compiler`, com API em português. | Possui exatamente os limites do LDK atual. |
@@ -62,14 +62,26 @@ Não restou biblioteca oficial classificada como **QUEBRADA** nesta revisão. Is
 - nenhum token é devolvido por `cliente.info()`;
 - teste E2E intercepta e valida a requisição real sem fingir uma entrega na Meta.
 
+### Consistência PT/EN e integração
+
+- aliases nativos reutilizam a mesma callback, sem duplicar lógica de negócio;
+- arquivo, processo, ambiente, rede, thread, teste, log, compressão, CSV, XML, CLI, imagem, matemática, criptografia e e-mail possuem a superfície PT/EN auditada;
+- o IntelliSense deriva uma árvore sincronizada com esses nomes e possui teste de regressão próprio;
+- o catálogo da JLS AI inclui o tópico de áudio usado pelos diagnósticos JL850/JL851.
+
 ## Evidência reproduzível
 
 ```powershell
-cmake -S . -B tests/style-build -G Ninja -DCMAKE_BUILD_TYPE=Release -DJLS_WARNINGS_AS_ERRORS=ON
-cmake --build tests/style-build -j 4
-ctest --test-dir tests/style-build --output-on-failure -j 4
+cmake -S . -B artifacts/builds/style -G Ninja -DCMAKE_BUILD_TYPE=Release -DJLS_WARNINGS_AS_ERRORS=ON
+cmake --build artifacts/builds/style -j 4
+ctest --test-dir artifacts/builds/style --output-on-failure -j 4
 python -m unittest discover -s JLS_AI/tests
 Push-Location vscode-extension; npm test; Pop-Location
 ```
 
-A suíte C++/runtime desta revisão contém **83 testes**, todos aprovados. Testes que exigem aparelho físico ou credenciais reais continuam identificados como opt-in ou como limite externo; não são usados para fabricar uma conclusão de sucesso.
+A suíte C++/runtime desta revisão contém **86 testes**, todos aprovados no build atual. O build limpo anterior aprovou 85/85; a regressão acrescentada depois cobre especificamente `JL860`. A JLS AI aprovou **83 testes** e a extensão VS Code aprovou sua suíte completa. Testes que exigem aparelho físico ou credenciais reais continuam identificados como opt-in ou como limite externo; não são usados para fabricar uma conclusão de sucesso.
+
+Esta contagem é a evidência histórica da revisão acima. Na reorganização de
+04/10/2026, o build antigo `tests/style-build` foi preservado em
+`archive/builds/style-build`. Não reutilize seu cache CMake após a mudança de
+diretório; os comandos acima criam um build separado em `artifacts/`.

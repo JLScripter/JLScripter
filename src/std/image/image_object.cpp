@@ -1,6 +1,6 @@
-#include "image_object.hpp"
+#include "std/image/image_object.hpp"
 
-#include "../common/module_utils.hpp"
+#include "std/common/module_utils.hpp"
 
 #define STBI_ONLY_PNG
 #define STBI_ONLY_JPEG
@@ -16,6 +16,8 @@
 #include <filesystem>
 #include <limits>
 #include <stdexcept>
+#include <memory>
+#include <exception>
 
 namespace
 {
@@ -43,23 +45,58 @@ ImageObject::ImageObject(const std::string &caminho) : NativeObject("image")
         throw std::runtime_error("#image.abrir não reconheceu a imagem: " + caminho);
     if (larguraImagem <= 0 || alturaImagem <= 0 || static_cast<std::uint64_t>(larguraImagem) * alturaImagem > MAX_PIXELS)
         throw std::runtime_error("#image.abrir bloqueou dimensões inválidas ou grandes demais.");
-    unsigned char *dados = stbi_load(caminho.c_str(), &larguraImagem, &alturaImagem, &canais, 4);
+    std::unique_ptr<unsigned char, decltype(&stbi_image_free)> dados(
+        stbi_load(caminho.c_str(), &larguraImagem, &alturaImagem, &canais, 4), &stbi_image_free);
     if (!dados) throw std::runtime_error("#image.abrir falhou: " + std::string(stbi_failure_reason() ? stbi_failure_reason() : "erro desconhecido"));
-    pixels.assign(dados, dados + static_cast<std::size_t>(larguraImagem) * alturaImagem * 4);
-    stbi_image_free(dados);
+    pixels.assign(dados.get(), dados.get() + static_cast<std::size_t>(larguraImagem) * alturaImagem * 4);
     formatoImagem = extensao(caminho);
     if (formatoImagem == "jpeg") formatoImagem = "jpg";
 }
 
-bool ImageObject::possuiPropriedade(const std::string &nome) const { return nome == "largura" || nome == "altura" || nome == "formato"; }
+ImageObject::ImageObject(const std::vector<std::uint8_t>& encoded) : NativeObject("image")
+{
+    if (encoded.empty() || encoded.size() > static_cast<std::size_t>(std::numeric_limits<int>::max()))
+        throw JLRuntimeError(JLErrorCode::ARGUMENT, "Buffer de imagem vazio ou grande demais.", "image.fromBytes", "data");
+    int channels = 0;
+    const int size = static_cast<int>(encoded.size());
+    if (!stbi_info_from_memory(encoded.data(), size, &larguraImagem, &alturaImagem, &channels) ||
+        larguraImagem <= 0 || alturaImagem <= 0 || static_cast<std::uint64_t>(larguraImagem) * alturaImagem > MAX_PIXELS)
+        throw JLRuntimeError(JLErrorCode::ARGUMENT, "Imagem binaria invalida ou dimensoes excessivas.", "image.fromBytes", "data");
+    std::unique_ptr<unsigned char, decltype(&stbi_image_free)> decoded(
+        stbi_load_from_memory(encoded.data(), size, &larguraImagem, &alturaImagem, &channels, 4), &stbi_image_free);
+    if (!decoded) throw JLRuntimeError(JLErrorCode::ARGUMENT, "Falha ao decodificar imagem binaria.", "image.fromBytes", "data");
+    pixels.assign(decoded.get(), decoded.get() + static_cast<std::size_t>(larguraImagem) * alturaImagem * 4);
+    if (encoded.size() >= 8 && encoded[0] == 0x89 && encoded[1] == 'P' && encoded[2] == 'N' && encoded[3] == 'G') formatoImagem = "png";
+    else if (encoded.size() >= 2 && encoded[0] == 'B' && encoded[1] == 'M') formatoImagem = "bmp";
+    else formatoImagem = "jpg";
+}
+
+Value ImageObject::pngBytes() const
+{
+    struct Output { std::vector<std::uint8_t> bytes; std::exception_ptr error; } output;
+    const auto write = [](void* context, void* data, int size) {
+        auto& result = *static_cast<Output*>(context);
+        if (result.error) return;
+        try {
+            const auto* begin = static_cast<const std::uint8_t*>(data);
+            result.bytes.insert(result.bytes.end(), begin, begin + size);
+        } catch (...) { result.error = std::current_exception(); }
+    };
+    const int ok = stbi_write_png_to_func(write, &output, larguraImagem, alturaImagem, 4, pixels.data(), larguraImagem * 4);
+    if (output.error) std::rethrow_exception(output.error);
+    if (!ok) throw JLRuntimeError(JLErrorCode::INTERNAL, "Falha ao codificar PNG.", "image.toBytes");
+    return Value::fromBytes(std::move(output.bytes));
+}
+
+bool ImageObject::possuiPropriedade(const std::string &nome) const { return nome == "largura" || nome == "width" || nome == "altura" || nome == "height" || nome == "formato" || nome == "format"; }
 Value ImageObject::obterPropriedade(const std::string &nome) const
 {
-    if (nome == "largura") return Value::fromNumber(larguraImagem);
-    if (nome == "altura") return Value::fromNumber(alturaImagem);
-    if (nome == "formato") return Value::fromString(formatoImagem);
+    if (nome == "largura" || nome == "width") return Value::fromNumber(larguraImagem);
+    if (nome == "altura" || nome == "height") return Value::fromNumber(alturaImagem);
+    if (nome == "formato" || nome == "format") return Value::fromString(formatoImagem);
     return NativeObject::obterPropriedade(nome);
 }
-bool ImageObject::possuiMetodo(const std::string &nome) const { return nome == "redimensionar" || nome == "cortar" || nome == "girar" || nome == "espelhar" || nome == "salvar"; }
+bool ImageObject::possuiMetodo(const std::string &nome) const { return nome == "redimensionar" || nome == "resize" || nome == "cortar" || nome == "crop" || nome == "girar" || nome == "rotate" || nome == "espelhar" || nome == "mirror" || nome == "salvar" || nome == "save" || nome == "toBytes" || nome == "paraBytes"; }
 
 void ImageObject::redimensionar(int novaLargura, int novaAltura)
 {
@@ -89,7 +126,9 @@ void ImageObject::redimensionar(int novaLargura, int novaAltura)
 
 void ImageObject::cortar(int x, int y, int largura, int altura)
 {
-    if (x < 0 || y < 0 || largura <= 0 || altura <= 0 || x + largura > larguraImagem || y + altura > alturaImagem)
+    if (x < 0 || y < 0 || largura <= 0 || altura <= 0 ||
+        x > larguraImagem || y > alturaImagem ||
+        largura > larguraImagem - x || altura > alturaImagem - y)
         throw std::runtime_error("#image.cortar recebeu região fora da imagem.");
     std::vector<unsigned char> saida(static_cast<std::size_t>(largura) * altura * 4);
     for (int linha = 0; linha < altura; ++linha)
@@ -141,10 +180,11 @@ void ImageObject::salvar(const std::string &caminho) const
 
 Value ImageObject::executarMetodo(const std::string &nome, const std::vector<Value> &a)
 {
-    if (nome == "redimensionar") { ModuleUtils::quantidade(a, 2, 2, "image.redimensionar"); redimensionar(inteiro(a[0], nome), inteiro(a[1], nome)); return Value::null(); }
-    if (nome == "cortar") { ModuleUtils::quantidade(a, 4, 4, "image.cortar"); cortar(inteiro(a[0], nome), inteiro(a[1], nome), inteiro(a[2], nome), inteiro(a[3], nome)); return Value::null(); }
-    if (nome == "girar") { ModuleUtils::quantidade(a, 1, 1, "image.girar"); girar(inteiro(a[0], nome)); return Value::null(); }
-    if (nome == "espelhar") { ModuleUtils::quantidade(a, 0, 0, "image.espelhar"); espelhar(); return Value::null(); }
-    if (nome == "salvar") { ModuleUtils::quantidade(a, 1, 1, "image.salvar"); salvar(ModuleUtils::texto(a, 0, "image.salvar")); return Value::fromBoolean(true); }
+    if (nome == "toBytes" || nome == "paraBytes") { ModuleUtils::quantidade(a, 0, 0, "image." + nome); return pngBytes(); }
+    if (nome == "redimensionar" || nome == "resize") { ModuleUtils::quantidade(a, 2, 2, "image." + nome); redimensionar(inteiro(a[0], nome), inteiro(a[1], nome)); return Value::null(); }
+    if (nome == "cortar" || nome == "crop") { ModuleUtils::quantidade(a, 4, 4, "image." + nome); cortar(inteiro(a[0], nome), inteiro(a[1], nome), inteiro(a[2], nome), inteiro(a[3], nome)); return Value::null(); }
+    if (nome == "girar" || nome == "rotate") { ModuleUtils::quantidade(a, 1, 1, "image." + nome); girar(inteiro(a[0], nome)); return Value::null(); }
+    if (nome == "espelhar" || nome == "mirror") { ModuleUtils::quantidade(a, 0, 0, "image." + nome); espelhar(); return Value::null(); }
+    if (nome == "salvar" || nome == "save") { ModuleUtils::quantidade(a, 1, 1, "image." + nome); salvar(ModuleUtils::texto(a, 0, "image." + nome)); return Value::fromBoolean(true); }
     return NativeObject::executarMetodo(nome, a);
 }

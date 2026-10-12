@@ -1,9 +1,9 @@
-#include "cli_app.hpp"
+#include "std/cli/cli_app.hpp"
 
-#include "../common/module_utils.hpp"
-#include "../../runtime/function.hpp"
-#include "../../runtime/list.hpp"
-#include "../../runtime/object.hpp"
+#include "std/common/module_utils.hpp"
+#include "runtime/core/function.hpp"
+#include "runtime/core/list.hpp"
+#include "runtime/core/object.hpp"
 
 #include <algorithm>
 #include <iostream>
@@ -35,7 +35,8 @@ CliApp::CliApp(std::string nome, CliModule::CallbackFactory fabrica)
 
 bool CliApp::possuiMetodo(const std::string &nome) const
 {
-    return nome == "comando" || nome == "arg" || nome == "flag" || nome == "versao" || nome == "executar";
+    return nome == "comando" || nome == "command" || nome == "arg" || nome == "flag" ||
+           nome == "versao" || nome == "version" || nome == "executar" || nome == "run";
 }
 
 void CliApp::ajuda() const
@@ -105,7 +106,7 @@ Value CliApp::executar()
 
 Value CliApp::executarMetodo(const std::string &nome, const std::vector<Value> &a)
 {
-    if (nome == "comando")
+    if (nome == "comando" || nome == "command")
     {
         ModuleUtils::quantidade(a, 2, 2, "cli.comando");
         const std::string comando = ModuleUtils::texto(a, 0, "cli.comando");
@@ -120,14 +121,15 @@ Value CliApp::executarMetodo(const std::string &nome, const std::vector<Value> &
         const std::string chave = ModuleUtils::texto(a, 0, "cli." + nome);
         if (a[1].tipo != ValueType::OBJECT || !a[1].objeto) throw std::runtime_error("ArgumentError: cli." + nome + " exige objeto de configuração.");
         Opcao opcao; opcao.nome = chave; opcao.flag = nome == "flag";
-        opcao.tipo = opcao.flag ? "bool" : opcaoTexto(a[1].objeto, "tipo", "str");
-        opcao.descricao = opcaoTexto(a[1].objeto, "descricao");
+        opcao.tipo = opcao.flag ? "bool" : opcaoTexto(a[1].objeto, "tipo", opcaoTexto(a[1].objeto, "type", "str"));
+        opcao.descricao = opcaoTexto(a[1].objeto, "descricao", opcaoTexto(a[1].objeto, "description"));
         if (a[1].objeto->existe("padrao")) opcao.padrao = a[1].objeto->obter("padrao");
+        else if (a[1].objeto->existe("default")) opcao.padrao = a[1].objeto->obter("default");
         if (!opcoes.count(chave)) ordemOpcoes.push_back(chave);
         opcoes[chave] = opcao;
         return Value::null();
     }
-    if (nome == "versao") { ModuleUtils::quantidade(a, 1, 1, "cli.versao"); versaoApp = ModuleUtils::texto(a, 0, "cli.versao"); return Value::null(); }
-    if (nome == "executar") { ModuleUtils::quantidade(a, 0, 0, "cli.executar"); return executar(); }
+    if (nome == "versao" || nome == "version") { ModuleUtils::quantidade(a, 1, 1, "cli." + nome); versaoApp = ModuleUtils::texto(a, 0, "cli." + nome); return Value::null(); }
+    if (nome == "executar" || nome == "run") { ModuleUtils::quantidade(a, 0, 0, "cli." + nome); return executar(); }
     return NativeObject::executarMetodo(nome, a);
 }

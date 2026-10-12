@@ -1,4 +1,14 @@
 {
   "C_Cpp.errorSquiggles": "enabled",
-  "C_Cpp.dimInactiveRegions": false
+  "C_Cpp.dimInactiveRegions": false,
+  "files.exclude": {
+    "archive": true,
+    "artifacts": true,
+    "bin": true,
+    "build": true,
+    "**/node_modules": true,
+    "**/__pycache__": true,
+    "**/.jls-cache": true,
+    "**/.pytest_cache": true
+  }
 }

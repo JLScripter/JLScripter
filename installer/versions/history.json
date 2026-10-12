@@ -7,6 +7,14 @@
       "releaseDate": "2026-08-07",
       "releaseTag": "v2.3.0",
       "notes": "Infraestrutura de instalacao profissional unificada."
+    },
+    {
+      "version": "3.2.0",
+      "build": 146,
+      "channel": "stable",
+      "releaseDate": "2026-10-07",
+      "releaseTag": "v3.2.0",
+      "notes": "Release sincronizada automaticamente."
     }
   ]
 }

@@ -1,7 +1,7 @@
 const assert = require("assert");
 const fs = require("fs");
 const path = require("path");
-const api = require("../language/api-tree");
+const api = require("../language/registry/api-tree");
 
 assert(api.imports.includes("connector"));
 assert(api.imports.includes("mobile"));
@@ -15,7 +15,9 @@ assert(api.roots.connector.children.adb);
 assert(api.roots.connector.children.adbPair);
 assert(api.roots.connector.children.adbDevices);
 
-const snippets = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../snippets/jls.json"), "utf8"));
+const snippets = JSON.parse(
+  fs.readFileSync(path.resolve(__dirname, "../snippets/jls.json"), "utf8"),
+);
 assert(snippets["Conectar Android por USB"]);
 assert(snippets["Conectar Android por ADB"]);
 assert(snippets["Parear Android por IP"]);
@@ -23,8 +25,14 @@ assert(snippets["Conexão TCP genérica"]);
 assert(snippets["Listar dispositivos ADB"]);
 assert(snippets["Listar dispositivos"]);
 
-const grammar = fs.readFileSync(path.resolve(__dirname, "../syntaxes/jls.tmLanguage.json"), "utf8");
-assert(grammar.includes("connector|mobile"));
+const grammar = fs.readFileSync(
+  path.resolve(__dirname, "../syntaxes/jls.tmLanguage.json"),
+  "utf8",
+);
+// Imports are highlighted generically: grammar must not duplicate the registry.
+assert(grammar.includes("entity.name.namespace"));
 assert(!grammar.includes("conector|connector"));
 
-console.log("device-language: connector/mobile imports, completions, snippets and grammar validated");
+console.log(
+  "device-language: connector/mobile imports, completions, snippets and grammar validated",
+);

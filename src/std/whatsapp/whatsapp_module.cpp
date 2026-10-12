@@ -1,8 +1,10 @@
-#include "whatsapp_module.hpp"
+#include "std/whatsapp/whatsapp_module.hpp"
+#include "std/whatsapp/whatsapp_link.hpp"
+#include "std/whatsapp/whatsapp_media.hpp"
 
-#include "../../api/api_functions.hpp"
-#include "../../runtime/list.hpp"
-#include "../../runtime/object.hpp"
+#include "network/http/server/api_functions.hpp"
+#include "runtime/core/list.hpp"
+#include "runtime/core/object.hpp"
 
 #include <algorithm>
 #include <memory>
@@ -81,12 +83,10 @@ namespace
     {
         if (!cliente || cliente->token.empty() || cliente->phoneNumberId.empty())
             throw std::runtime_error("Cliente WhatsApp nao esta configurado.");
-        auto *cabecalhos = new Object();
-        cabecalhos->definir("Authorization", Value::fromString("Bearer " + cliente->token));
-        cabecalhos->definir("Content-Type", Value::fromString("application/json; charset=utf-8"));
         const std::string endpoint = cliente->baseUrl + "/" + cliente->versao + "/" +
-                                     cliente->phoneNumberId + "/messages";
-        return requisicaoValor("POST", endpoint, Value::fromString(json), Value::fromObject(cabecalhos));
+                                     cliente->phoneNumberId;
+        return WhatsAppMedia::request({endpoint, cliente->token}, "messages", Value::fromString(json),
+                                      "application/json; charset=utf-8");
     }
 
     std::string envelopeTexto(const std::string &para, const std::string &texto)
@@ -116,10 +116,13 @@ namespace
             auto *info = new Object();
             info->definir("id", Value::fromNumber(cliente->id));
             info->definir("nome", Value::fromString(cliente->nome));
+            info->definir("name", Value::fromString(cliente->nome));
             info->definir("phoneNumberId", Value::fromString(cliente->phoneNumberId));
             info->definir("versao", Value::fromString(cliente->versao));
+            info->definir("version", Value::fromString(cliente->versao));
             info->definir("baseUrl", Value::fromString(cliente->baseUrl));
             info->definir("configurado", Value::fromBoolean(true));
+            info->definir("configured", Value::fromBoolean(true));
             return Value::fromObject(info);
         });
 
@@ -132,31 +135,9 @@ namespace
         mensagem->definirNativo("enviar", enviarTexto);
         mensagem->definirNativo("send", enviarTexto);
 
-        auto enviarImagem = [cliente](const std::vector<Value> &argumentos) -> Value {
-            if (argumentos.size() < 2 || argumentos.size() > 3)
-                throw std::runtime_error("mensagem.enviarImagem espera destinatario, URL e legenda opcional.");
-            std::string media = "{\"link\":\"" + escaparJson(argumentos[1].toString()) + "\"";
-            if (argumentos.size() == 3) media += ",\"caption\":\"" + escaparJson(argumentos[2].toString()) + "\"";
-            media += "}";
-            const std::string json = "{\"messaging_product\":\"whatsapp\",\"to\":\"" +
-                escaparJson(argumentos[0].toString()) + "\",\"type\":\"image\",\"image\":" + media + "}";
-            return enviarCloudApi(cliente, json);
-        };
-        mensagem->definirNativo("enviarImagem", enviarImagem);
-        mensagem->definirNativo("sendImage", enviarImagem);
-
-        auto enviarDocumento = [cliente](const std::vector<Value> &argumentos) -> Value {
-            if (argumentos.size() < 2 || argumentos.size() > 3)
-                throw std::runtime_error("mensagem.enviarDocumento espera destinatario, URL e nome opcional.");
-            std::string media = "{\"link\":\"" + escaparJson(argumentos[1].toString()) + "\"";
-            if (argumentos.size() == 3) media += ",\"filename\":\"" + escaparJson(argumentos[2].toString()) + "\"";
-            media += "}";
-            const std::string json = "{\"messaging_product\":\"whatsapp\",\"to\":\"" +
-                escaparJson(argumentos[0].toString()) + "\",\"type\":\"document\",\"document\":" + media + "}";
-            return enviarCloudApi(cliente, json);
-        };
-        mensagem->definirNativo("enviarDocumento", enviarDocumento);
-        mensagem->definirNativo("sendDocument", enviarDocumento);
+        const WhatsAppMedia::Transport transport{
+            cliente->baseUrl + "/" + cliente->versao + "/" + cliente->phoneNumberId, cliente->token};
+        WhatsAppMedia::registerMethods(transport, *modulo, *mensagem);
 
         auto enviarTemplate = [cliente](const std::vector<Value> &argumentos) -> Value {
             if (argumentos.size() != 3)
@@ -189,6 +170,7 @@ namespace
 Module *WhatsAppModule::criar()
 {
     auto *raiz = new Module("whatsapp");
+    WhatsAppLink::registerMethods(*raiz);
     const auto estado = std::make_shared<EstadoWhatsApp>();
     auto criarCliente = [estado](const std::vector<Value> &argumentos) -> Value {
         if (argumentos.size() != 1)

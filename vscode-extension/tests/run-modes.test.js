@@ -14,10 +14,16 @@ function outputChannel(name) {
   const output = {
     name,
     text: "",
-    clear() { this.text = ""; },
+    clear() {
+      this.text = "";
+    },
     show() {},
-    append(value) { this.text += value; },
-    appendLine(value = "") { this.text += `${value}\n`; },
+    append(value) {
+      this.text += value;
+    },
+    appendLine(value = "") {
+      this.text += `${value}\n`;
+    },
     dispose() {},
   };
   outputs.set(name, output);
@@ -43,16 +49,22 @@ const vscode = {
   },
   window: {
     activeTextEditor: { document },
-    showErrorMessage(message) { errors.push(message); },
+    showErrorMessage(message) {
+      errors.push(message);
+    },
     showInformationMessage() {},
-    createOutputChannel(name) { return outputChannel(name); },
+    createOutputChannel(name) {
+      return outputChannel(name);
+    },
     createTerminal(options) {
       const terminal = {
         options,
         sent: [],
         processId: Promise.resolve(1234),
         show() {},
-        sendText(text) { this.sent.push(text); },
+        sendText(text) {
+          this.sent.push(text);
+        },
       };
       terminals.push(terminal);
       return terminal;
@@ -64,7 +76,9 @@ const vscode = {
   },
   workspace: {
     getConfiguration: () => ({ get: () => "jls.exe" }),
-    getWorkspaceFolder: () => ({ uri: { fsPath: path.resolve(__dirname, "..") } }),
+    getWorkspaceFolder: () => ({
+      uri: { fsPath: path.resolve(__dirname, "..") },
+    }),
     onDidChangeTextDocument: () => disposable(),
     onDidCloseTextDocument: () => disposable(),
     onDidOpenTextDocument: () => disposable(),
@@ -79,7 +93,7 @@ const vscode = {
 };
 
 const originalLoad = Module._load;
-Module._load = function(request, parent, isMain) {
+Module._load = function (request, parent, isMain) {
   if (request === "vscode") return vscode;
   if (request === "child_process") {
     return {
@@ -90,7 +104,10 @@ Module._load = function(request, parent, isMain) {
         child.stderr = new EventEmitter();
         process.nextTick(() => {
           if (spawnFailure) {
-            child.stderr.emit("data", Buffer.from("✗ JL701 — conexão indisponível\n"));
+            child.stderr.emit(
+              "data",
+              Buffer.from("✗ JL701 — conexão indisponível\n"),
+            );
             child.emit("close", 1);
           } else {
             child.stdout.emit("data", Buffer.from("oi\n"));
@@ -113,7 +130,11 @@ async function main() {
   assert(registered.has("jls.executarIA"));
 
   await registered.get("jls.executar")();
-  assert.equal(terminals.length, 0, "normal execution must not create a terminal");
+  assert.equal(
+    terminals.length,
+    0,
+    "normal execution must not create a terminal",
+  );
   assert.deepEqual(spawned[0].args, ["--no-color", "run", document.fileName]);
   assert(outputs.get("JLScript").text.includes("[ JLScript ]"));
   assert(outputs.get("JLScript").text.includes("oi"));
@@ -129,15 +150,32 @@ async function main() {
   document.fileName = path.resolve(__dirname, "..", "main.jls");
 
   await registered.get("jls.executarIA")();
-  assert.equal(terminals.length, 1, "JLS AI must create its persistent terminal");
+  assert.equal(
+    terminals.length,
+    1,
+    "JLS AI must create its persistent terminal",
+  );
   assert.equal(terminals[0].options.name, "JLSAI");
-  assert.equal(path.basename(terminals[0].options.shellPath).toLowerCase(), "jls.exe");
-  assert.deepEqual(terminals[0].options.shellArgs, ["ai", "--run", document.fileName]);
-  assert.equal(spawned.length, 2, "JLS AI execution belongs to the persistent CLI process");
+  assert.equal(
+    path.basename(terminals[0].options.shellPath).toLowerCase(),
+    "jls.exe",
+  );
+  assert.deepEqual(terminals[0].options.shellArgs, [
+    "ai",
+    "--run",
+    document.fileName,
+  ]);
+  assert.equal(
+    spawned.length,
+    2,
+    "JLS AI execution belongs to the persistent CLI process",
+  );
 
   await registered.get("jls.executarIA")();
   assert.equal(terminals.length, 1, "JLS AI must reuse the same terminal");
-  assert.deepEqual(terminals[0].sent, [`.run "${document.fileName.replace(/\\/g, "/")}"`]);
+  assert.deepEqual(terminals[0].sent, [
+    `.run "${document.fileName.replace(/\\/g, "/")}"`,
+  ]);
 
   const count = terminals.length;
   document.languageId = "plaintext";
@@ -148,7 +186,9 @@ async function main() {
   assert.equal(errors.length, 2);
 
   assert.equal(typeof closeTerminalHandler, "function");
-  console.log("run-modes: JLScript Output and persistent JLS AI terminal validated");
+  console.log(
+    "run-modes: JLScript Output and persistent JLS AI terminal validated",
+  );
 }
 
 main().catch((error) => {

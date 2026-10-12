@@ -1,0 +1,6 @@
+va primeiro = ler("Primeiro \"nome\":\n")
+va segundo = ler("Segundo nome: ")
+va segredo = senha("Senha: ")
+mostrar("PRIMEIRO=" + primeiro)
+mostrar("SEGUNDO=" + segundo)
+mostrar("TERCEIRO=" + segredo)

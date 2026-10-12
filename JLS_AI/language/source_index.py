@@ -16,24 +16,67 @@ class SourceIndex:
     error_codes: Set[str]
 
 
+def _official_modules(source: str) -> Set[str]:
+    """Read the current factory table and registrar calls, not the resolver."""
+    tokens = re.findall(
+        r'//[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"|'
+        r"'(?:\\.|[^'\\])*'|[A-Za-z_]\w*|[^\s]",
+        source,
+    )
+    tokens = [token for token in tokens if not token.startswith(("//", "/*"))]
+    factories = {
+        tokens[index + 1][1:-1]
+        for index in range(len(tokens) - 7)
+        if tokens[index] == "{"
+        and tokens[index + 1].startswith('"')
+        and tokens[index + 2] == ","
+        and tokens[index + 4:index + 8] == [":", ":", "criar", "}"]
+    }
+    modules: Set[str] = set()
+    closing = {")": "(", "]": "[", "}": "{"}
+    for index, token in enumerate(tokens[:-1]):
+        if token != "registrar" or tokens[index + 1] != "(":
+            continue
+        arguments: List[List[str]] = []
+        stack = ["("]
+        start = index + 2
+        for cursor in range(start, len(tokens)):
+            current = tokens[cursor]
+            if current in ("(", "[", "{"):
+                stack.append(current)
+            elif current in closing:
+                if not stack or stack.pop() != closing[current]:
+                    break
+                if not stack:
+                    arguments.append(tokens[start:cursor])
+                    break
+            elif current == "," and len(stack) == 1:
+                arguments.append(tokens[start:cursor])
+                start = cursor + 1
+        if len(arguments) < 3 or (len(arguments) > 3 and arguments[3] == ["false"]):
+            continue
+        name = arguments[0]
+        if len(name) == 1 and name[0].startswith('"'):
+            modules.add(name[0][1:-1])
+            modules.update(value[1:-1] for value in arguments[1] if value.startswith('"'))
+        elif name == ["entry", ".", "first"]:
+            modules.update(factories)
+    return modules
+
+
 def extract_source_index(project_root: Path) -> SourceIndex:
     read = lambda relative: (project_root / relative).read_text(
         encoding="utf-8", errors="replace"
     )
-    keyword_source = read("src/lexer/keywords.cpp")
-    builtin_source = read("src/runtime/builtin.cpp")
-    module_source = read("src/modules/module_resolver.cpp")
-    error_source = read("src/errors/jerror.cpp")
+    keyword_source = read("src/frontend/lexer/keywords.cpp")
+    builtin_source = read("src/runtime/core/builtin.cpp")
+    module_source = read("src/runtime/modules/official_modules.cpp")
+    error_source = read("src/diagnostics/jerror.cpp")
     keywords = set(
         re.findall(r'\{"([A-Za-z_][A-Za-z0-9_]*)",\s*TokenType::', keyword_source)
     )
     builtins = set(re.findall(r'funcoes\["([^"]+)"\]', builtin_source))
-    modules_match = re.search(r"modulosNativos\(\{(.*?)\}\)", module_source, re.DOTALL)
-    modules = (
-        set(re.findall(r'"([^"]+)"', modules_match.group(1)))
-        if modules_match
-        else set()
-    )
+    modules = _official_modules(module_source)
     error_codes = set(re.findall(r'return\s+"(JL\d{3})"', error_source))
     return SourceIndex(keywords, builtins, modules, error_codes)
 

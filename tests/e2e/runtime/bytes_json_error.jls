@@ -1,0 +1,2 @@
+import [#json, #crypto]
+json.stringify({ data: crypto.base64.decodeBytes("AA==") })

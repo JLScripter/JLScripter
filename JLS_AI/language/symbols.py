@@ -36,14 +36,18 @@ def extract_symbols(code: str) -> SymbolTable:
         "switch",
         "escolha",
         "mostrar",
+        "return",
+        "retorne",
     }
     functions.extend(name for name in short_functions if name not in excluded)
-    imports = [
-        f"#{name}"
-        for name in re.findall(
-            r"\bimport\s*#([A-Za-z_]\w*)", stripped
-        )
-    ]
+    imports = []
+    for declaration in re.finditer(
+        r"\bimport\s*(?:\[([^\]]*)\]|(#[A-Za-z_]\w*(?:\s+(?:como|as)\s+[A-Za-z_]\w*)?))",
+        stripped,
+    ):
+        imports.extend(f"#{name}" for name in re.findall(
+            r"#([A-Za-z_]\w*)", declaration.group(1) or declaration.group(2)
+        ))
     objects = [
         name
         for name in re.findall(r"(?m)^\s*([A-Za-z_]\w*)\s*\{\s*$", stripped)

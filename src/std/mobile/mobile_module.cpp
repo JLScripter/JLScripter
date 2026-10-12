@@ -1,9 +1,9 @@
-#include "mobile_module.hpp"
+#include "std/mobile/mobile_module.hpp"
 
-#include "android_device.hpp"
-#include "../connector/connection.hpp"
-#include "../../runtime/module.hpp"
-#include "../../runtime/value.hpp"
+#include "std/mobile/android_device.hpp"
+#include "std/connector/connection.hpp"
+#include "runtime/core/module.hpp"
+#include "runtime/core/value.hpp"
 
 #include <memory>
 #include <stdexcept>

@@ -1,7 +1,7 @@
-#include "style_schema.hpp"
+#include "std/style/style_schema.hpp"
 
-#include "../../runtime/list.hpp"
-#include "../../runtime/object.hpp"
+#include "runtime/core/list.hpp"
+#include "runtime/core/object.hpp"
 
 #include <algorithm>
 #include <cmath>

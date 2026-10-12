@@ -1,0 +1,94 @@
+import #test as assertions
+import [#file as files, #audio como som, #json]
+
+assertions.isTrue(files.exists("tests/e2e/runtime/functions/function_return_bilingual_test.jls"))
+assertions.isNotNull(som)
+
+dobro(numero) { return numero * 2 }
+func soma(a, b) { retorne a + b }
+let incrementar = func(numero) { return numero + 1 }
+assertions.equal(dobro(incrementar(4)), 10)
+assertions.equal(soma(20, 22), 42)
+
+func valorPadrao(numero = 7) { return numero }
+assertions.equal(valorPadrao(), 7)
+assertions.equal(valorPadrao(numero: 13), 13)
+
+func retornoNoLoop(limite) {
+    let indice = 0
+    while(indice < 5) {
+        indice = indice + 1
+        if(indice > limite) { return indice }
+    }
+    retorne -1
+}
+assertions.equal(retornoNoLoop(2), 3)
+assertions.equal(retornoNoLoop(9), -1)
+
+func criarContador(inicial) {
+    va contador = inicial
+    return func(passo) {
+        contador = contador + passo
+        retorne contador
+    }
+}
+va contador = criarContador(10)
+assertions.equal(contador(2), 12)
+assertions.equal(contador(3), 15)
+
+func zero() { return 0 }
+func falso() { retorne false }
+func textoVazio() { return "" }
+func nuloEn() { return null }
+func nuloPt() { retorne; }
+func vazioEn() { return; }
+assertions.equal(zero(), 0)
+assertions.equal(falso(), false)
+assertions.equal(textoVazio(), "")
+assertions.isNull(nuloEn())
+assertions.isNull(nuloPt())
+assertions.isNull(vazioEn())
+
+func objeto() { return { valor: 42 } }
+assertions.equal(objeto().valor, 42)
+
+func audioBytes() { return files.readBytes("tests/assets/audio-pcm-real.wav") }
+func audioRetornado(dados) { retorne som.fromBytes(dados) }
+va audioOriginal = audioBytes()
+va audioProcessavel = audioRetornado(audioOriginal)
+assertions.isTrue(audioOriginal.size > 44)
+assertions.isTrue(audioProcessavel.loaded)
+assertions.equal(audioProcessavel.toBytes(), audioOriginal)
+
+va execucao = ""
+func antesDoFim() {
+    return "cedo"
+    execucao = "INCORRETO"
+}
+assertions.equal(antesDoFim(), "cedo")
+assertions.equal(execucao, "")
+
+func retornoComFinally() {
+    try {
+        try { return false }
+        catch (erro) { return true }
+        finally { execucao = execucao + "A" }
+    } finally { execucao = execucao + "B" }
+}
+assertions.equal(retornoComFinally(), false)
+assertions.equal(execucao, "AB")
+
+func retornoDoCapture() {
+    tente { json.parse(42) }
+    capture (erro) { retorne erro.codigo }
+    finalmente { execucao = execucao + "C" }
+}
+assertions.equal(retornoDoCapture(), "JL013")
+assertions.equal(execucao, "ABC")
+
+func finallySubstitui() {
+    try { return 1 }
+    finally { retorne 2 }
+}
+assertions.equal(finallySubstitui(), 2)
+show("FUNCTION_RETURN_BILINGUAL_E2E_OK")

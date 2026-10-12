@@ -1,7 +1,7 @@
-#include "compress_module.hpp"
+#include "std/compress/compress_module.hpp"
 
-#include "../common/module_utils.hpp"
-#include "../../runtime/module.hpp"
+#include "std/common/module_utils.hpp"
+#include "runtime/core/module.hpp"
 
 #include <archive.h>
 #include <archive_entry.h>
@@ -11,6 +11,8 @@
 #include <fstream>
 #include <memory>
 #include <stdexcept>
+#include <cerrno>
+#include <cmath>
 
 namespace fs = std::filesystem;
 
@@ -20,6 +22,23 @@ struct ArchiveReadDeleter { void operator()(archive *a) const { if (a) archive_r
 struct ArchiveWriteDeleter { void operator()(archive *a) const { if (a) archive_write_free(a); } };
 using ArchiveRead = std::unique_ptr<archive, ArchiveReadDeleter>;
 using ArchiveWrite = std::unique_ptr<archive, ArchiveWriteDeleter>;
+
+constexpr std::size_t MAX_BINARY_ARCHIVE = 512U * 1024U * 1024U;
+struct BinaryOutput { std::vector<std::uint8_t> data; };
+la_ssize_t escreverBuffer(archive* handle, void* context, const void* data, std::size_t size)
+{
+    auto& output = *static_cast<BinaryOutput*>(context);
+    if (size > MAX_BINARY_ARCHIVE - output.data.size())
+    {
+        archive_set_error(handle, ENOMEM, "gzip output exceeds binary limit");
+        return -1;
+    }
+    try {
+        const auto* begin = static_cast<const std::uint8_t*>(data);
+        output.data.insert(output.data.end(), begin, begin + size);
+        return static_cast<la_ssize_t>(size);
+    } catch (...) { archive_set_error(handle, ENOMEM, "cannot allocate gzip output"); return -1; }
+}
 
 void verificar(int codigo, archive *a, const std::string &operacao)
 {
@@ -73,6 +92,77 @@ ArchiveRead abrirLeitura(const std::string &caminho)
 Module *CompressModule::criar()
 {
     auto *compress = new Module("compress");
+    FunctionSpec gzipBytes;
+    gzipBytes.name = "gzipBytes";
+    gzipBytes.aliases = {"compactarBytes"};
+    gzipBytes.parameters = {ParameterSpec("data", {ValueType::BYTES})};
+    gzipBytes.parameters[0].aliases = {"dados"};
+    gzipBytes.returns.types = {ValueType::BYTES};
+    compress->definirNativo(std::move(gzipBytes), [](const std::vector<Value>& args) {
+        if (!args[0].bytes || args[0].bytes->data().size() > MAX_BINARY_ARCHIVE)
+            throw JLRuntimeError(JLErrorCode::ARGUMENT, "Buffer gzip invalido ou maior que 512 MiB.", "compress.gzipBytes", "data");
+        BinaryOutput output;
+        ArchiveWrite writer(archive_write_new());
+        verificar(archive_write_add_filter_gzip(writer.get()), writer.get(), "gzipBytes");
+        verificar(archive_write_set_format_raw(writer.get()), writer.get(), "gzipBytes");
+        verificar(archive_write_open(writer.get(), &output, nullptr, escreverBuffer, nullptr), writer.get(), "gzipBytes");
+        std::unique_ptr<archive_entry, decltype(&archive_entry_free)> entry(archive_entry_new(), &archive_entry_free);
+        archive_entry_set_pathname(entry.get(), "data");
+        archive_entry_set_filetype(entry.get(), AE_IFREG);
+        archive_entry_set_perm(entry.get(), 0644);
+        const auto& input = args[0].bytes->data();
+        archive_entry_set_size(entry.get(), static_cast<la_int64_t>(input.size()));
+        verificar(archive_write_header(writer.get(), entry.get()), writer.get(), "gzipBytes");
+        std::size_t position = 0;
+        while (position < input.size())
+        {
+            const auto count = archive_write_data(writer.get(), input.data() + position, input.size() - position);
+            if (count <= 0) verificar(ARCHIVE_FATAL, writer.get(), "gzipBytes");
+            position += static_cast<std::size_t>(count);
+        }
+        verificar(archive_write_close(writer.get()), writer.get(), "gzipBytes");
+        return Value::fromBytes(std::move(output.data));
+    });
+    FunctionSpec gunzipBytes;
+    gunzipBytes.name = "gunzipBytes";
+    gunzipBytes.aliases = {"descompactarBytes"};
+    gunzipBytes.parameters = {ParameterSpec("data", {ValueType::BYTES}), ParameterSpec("maxBytes", {ValueType::NUMBER})};
+    gunzipBytes.parameters[0].aliases = {"dados"};
+    gunzipBytes.parameters[1].aliases = {"maximoBytes"};
+    gunzipBytes.parameters[1].optional(Value::fromNumber(64U * 1024U * 1024U));
+    gunzipBytes.parameters[1].minimum = 0;
+    gunzipBytes.parameters[1].maximum = MAX_BINARY_ARCHIVE;
+    gunzipBytes.returns.types = {ValueType::BYTES};
+    compress->definirNativo(std::move(gunzipBytes), [](const std::vector<Value>& args) {
+        if (!args[0].bytes || std::floor(args[1].numero) != args[1].numero)
+            throw JLRuntimeError(JLErrorCode::ARGUMENT, "Buffer ou limite gzip invalido.", "compress.gunzipBytes");
+        const auto& input = args[0].bytes->data();
+        if (input.empty() || input.size() > MAX_BINARY_ARCHIVE)
+            throw JLRuntimeError(JLErrorCode::ARGUMENT, "Entrada gzip vazia ou excessiva.", "compress.gunzipBytes", "data");
+        const auto limit = static_cast<std::size_t>(args[1].numero);
+        ArchiveRead reader(archive_read_new());
+        archive_read_support_filter_gzip(reader.get());
+        archive_read_support_format_raw(reader.get());
+        archive_read_support_format_empty(reader.get());
+        verificar(archive_read_open_memory(reader.get(), input.data(), input.size()), reader.get(), "gunzipBytes");
+        archive_entry* entry = nullptr;
+        const int header = archive_read_next_header(reader.get(), &entry);
+        if (archive_filter_code(reader.get(), 0) != ARCHIVE_FILTER_GZIP)
+            throw JLRuntimeError(JLErrorCode::ARGUMENT, "Entrada nao e gzip.", "compress.gunzipBytes", "data");
+        if (header == ARCHIVE_EOF) return Value::fromBytes({});
+        verificar(header, reader.get(), "gunzipBytes");
+        std::vector<std::uint8_t> output;
+        std::array<std::uint8_t, 65536> chunk;
+        la_ssize_t count;
+        while ((count = archive_read_data(reader.get(), chunk.data(), chunk.size())) > 0)
+        {
+            if (static_cast<std::size_t>(count) > limit - output.size())
+                throw JLRuntimeError(JLErrorCode::ARGUMENT, "Descompactacao excede maxBytes.", "compress.gunzipBytes", "maxBytes");
+            output.insert(output.end(), chunk.begin(), chunk.begin() + count);
+        }
+        if (count < 0) verificar(static_cast<int>(count), reader.get(), "gunzipBytes");
+        return Value::fromBytes(std::move(output));
+    });
     compress->definirNativo("criar", [](const std::vector<Value> &a) {
         ModuleUtils::quantidade(a, 2, 2, "compress.criar");
         const fs::path origem(ModuleUtils::texto(a, 0, "compress.criar"));
@@ -163,5 +253,8 @@ Module *CompressModule::criar()
         if (lidos < 0) verificar(static_cast<int>(lidos), entrada.get(), "gunzip");
         return Value::fromString(destino);
     });
+    compress->definirAliasNativo("create", "criar");
+    compress->definirAliasNativo("list", "listar");
+    compress->definirAliasNativo("extract", "extrair");
     return compress;
 }

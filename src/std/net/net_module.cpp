@@ -1,9 +1,9 @@
-#include "net_module.hpp"
+#include "std/net/net_module.hpp"
 
-#include "net_transport.hpp"
-#include "../common/module_utils.hpp"
-#include "../../runtime/module.hpp"
-#include "../../runtime/object.hpp"
+#include "std/net/net_transport.hpp"
+#include "std/common/module_utils.hpp"
+#include "runtime/core/module.hpp"
+#include "runtime/core/object.hpp"
 
 #include <array>
 #include <algorithm>
@@ -101,6 +101,7 @@ Module *NetModule::criar(CallbackFactory callbackFactory)
     modulo->definirNativo("hostname", [](const std::vector<Value> &a) { ModuleUtils::quantidade(a, 0, 0, "net.hostname"); return Value::fromString(hostname()); });
     modulo->definirNativo("ipLocal", [](const std::vector<Value> &a) { ModuleUtils::quantidade(a, 0, 0, "net.ipLocal"); return Value::fromString(resolver(hostname()).front()); });
     modulo->definirNativo("ping", [](const std::vector<Value> &a) { ModuleUtils::quantidade(a, 1, 1, "net.ping"); return ping(ModuleUtils::texto(a, 0, "net.ping")); });
+    modulo->definirAliasNativo("localIp", "ipLocal");
 
     auto *tcp = new Module("net.tcp");
     tcp->definirNativo("conectar", [callbackFactory](const std::vector<Value> &a) {
@@ -131,10 +132,13 @@ Module *NetModule::criar(CallbackFactory callbackFactory)
         if (p < 0 || p > 65535 || p != static_cast<unsigned short>(p)) throw std::runtime_error("ArgumentError: porta TCP inválida.");
         return Value::fromNative(std::make_shared<TcpServer>(static_cast<unsigned short>(p), callbackFactory));
     });
+    tcp->definirAliasNativo("connect", "conectar");
+    tcp->definirAliasNativo("server", "servidor");
     modulo->definir("tcp", Value::fromModule(tcp));
 
     auto *udp = new Module("net.udp");
     udp->definirNativo("criar", [](const std::vector<Value> &a) { ModuleUtils::quantidade(a, 0, 0, "net.udp.criar"); return Value::fromNative(std::make_shared<UdpSocket>()); });
+    udp->definirAliasNativo("create", "criar");
     modulo->definir("udp", Value::fromModule(udp));
     return modulo;
 }

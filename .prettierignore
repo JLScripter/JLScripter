@@ -1,0 +1,5 @@
+# JSON Lines catalogs must keep exactly one complete JSON value per line.
+JLS_AI/data/*.jsonl
+registry/archives/
+artifacts/
+archive/

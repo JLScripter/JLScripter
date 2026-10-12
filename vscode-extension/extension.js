@@ -3,10 +3,6 @@ const path = require("path");
 const fs = require("fs");
 
 
-const completion = require("./language/completion");
-const symbolParser = require("./language/parser");
-const hover = require("./language/hover");
-const verificar = require("./language/diagnostics");
 const { JLScriptRunner } = require("./execution/jls-runner");
 
 function exigirWorkspaceConfiavel()
@@ -125,7 +121,7 @@ function activate(context) {
 
 
 
-                if (document.languageId !== "jlscript" && path.extname(document.fileName).toLowerCase() !== ".jls") {
+                if (!["jls", "jlscript"].includes(document.languageId) && path.extname(document.fileName).toLowerCase() !== ".jls") {
 
                     vscode.window.showErrorMessage(
                         "Este comando só executa arquivos .jls."
@@ -195,7 +191,7 @@ function activate(context) {
                     return;
                 }
 
-                if (editor.document.languageId !== "jlscript" && path.extname(editor.document.fileName).toLowerCase() !== ".jls") {
+                if (!["jls", "jlscript"].includes(editor.document.languageId) && path.extname(editor.document.fileName).toLowerCase() !== ".jls") {
                     vscode.window.showErrorMessage("Executar JLSAI está disponível para arquivos JLScript.");
                     return;
                 }
@@ -235,10 +231,19 @@ function activate(context) {
 
     context.subscriptions.push(executarIA);
 
+    context.subscriptions.push(vscode.commands.registerCommand("jls.parar", () => {
+        jlsRunner.dispose();
+        jlsOutput.appendLine("Execução JLS interrompida pelo usuário.");
+    }));
+    context.subscriptions.push(vscode.commands.registerCommand("jls.ajuda", () =>
+        vscode.commands.executeCommand("markdown.showPreview",
+            vscode.Uri.file(path.join(context.extensionPath || __dirname, "README.md")))
+    ));
+
     const acompanharIA = vscode.commands.registerCommand("jls.acompanharIA", () => {
         if (!exigirWorkspaceConfiavel()) return;
         const editor = vscode.window.activeTextEditor;
-        if (!editor || editor.document.languageId !== "jlscript") {
+        if (!editor || !["jls", "jlscript"].includes(editor.document.languageId)) {
             vscode.window.showErrorMessage("Abra um arquivo .jls para a JLS_AI acompanhar.");
             return;
         }
@@ -276,135 +281,12 @@ function activate(context) {
     // =====================================
 
 
-    const auto =
-        vscode.languages.registerCompletionItemProvider(
-
-            {
-                language: "jlscript"
-            },
-
-            completion,
-
-            ".",
-            "#",
-            " ",
-            "("
-
-        );
-
-
-
-    context.subscriptions.push(auto);
-
-    // O índice de símbolos é invalidado somente quando um documento JLScript
-    // muda ou fecha; o provider não reanalisa arquivos do projeto inteiro.
-    context.subscriptions.push(
-        vscode.workspace.onDidChangeTextDocument((event) => {
-            if (event.document.languageId === "jlscript") symbolParser.clear(event.document);
-        }),
-        vscode.workspace.onDidCloseTextDocument((document) => {
-            if (document.languageId === "jlscript") symbolParser.clear(document);
-        })
-    );
+    require('./language/service').register(context);
 
 
 
 
 
-
-    // =====================================
-    // HOVER
-    // =====================================
-
-
-    const hoverProvider =
-        vscode.languages.registerHoverProvider(
-
-            {
-                language: "jlscript"
-            },
-
-            hover
-
-        );
-
-
-
-    context.subscriptions.push(
-        hoverProvider
-    );
-
-
-
-
-
-
-    // =====================================
-    // DIAGNOSTICO
-    // =====================================
-
-
-    const diagnostics =
-        vscode.languages.createDiagnosticCollection(
-            "jls"
-        );
-
-
-
-    context.subscriptions.push(
-        diagnostics
-    );
-
-
-
-
-
-    function atualizar(document) {
-
-        if (document.languageId !== "jlscript")
-            return;
-
-
-        diagnostics.set(
-
-            document.uri,
-
-            verificar(document)
-
-        );
-
-    }
-
-
-
-
-
-    vscode.workspace.onDidOpenTextDocument(
-        atualizar
-    );
-
-
-
-
-    vscode.workspace.onDidChangeTextDocument(
-
-        evento => {
-
-            atualizar(
-                evento.document
-            );
-
-        }
-
-    );
-
-
-
-
-
-    console.log(
-        ">> JLScript carregada"
-    );
 
 
 }

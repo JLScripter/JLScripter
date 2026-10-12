@@ -2,6 +2,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { spawn } = require("child_process");
+const { StringDecoder } = require("string_decoder");
 
 function parseBoolean(value, fallback) {
   if (value === undefined) return fallback;
@@ -13,7 +14,7 @@ function parseBoolean(value, fallback) {
 }
 
 function loadJlsAiSettings() {
-  const explicit = process.env.JLS_AI_SETTINGS_PATH;
+  const explicit = process.env.JLS_CONFIG_PATH || process.env.JLS_AI_SETTINGS_PATH;
   const configPath = explicit || path.join(os.homedir(), ".jls", "config.txt");
   const values = {};
   try {
@@ -29,7 +30,8 @@ function loadJlsAiSettings() {
   const diagnostics = String(values.aiDiagnostics || "both").toLowerCase();
   return {
     agentEnabled: parseBoolean(values.aiAgentEnabled, true),
-    watch: parseBoolean(values.aiWatch, true),
+    // A legacy flag is not a running filesystem watcher or user consent.
+    watch: false,
     aiDiagnostics: parseBoolean(
       values.aiDiagnosticsEnabled,
       diagnostics === "ai" || diagnostics === "both",
@@ -52,23 +54,32 @@ function processResult(
   onData,
   spawnProcess = spawn,
   onSpawn,
+  filterData,
 ) {
   return new Promise((resolve) => {
     let stdout = "";
     let stderr = "";
     let settled = false;
+    const stdoutDecoder = new StringDecoder("utf8");
+    const stderrDecoder = new StringDecoder("utf8");
     const child = spawnProcess(executable, args, { ...options, shell: false });
     onSpawn?.(child);
 
+    function append(raw, isStderr) {
+      const text = filterData ? filterData(raw, isStderr) : raw;
+      if (!text) return;
+      if (isStderr) stderr += text;
+      else stdout += text;
+      onData?.(text, isStderr);
+    }
+
     child.stdout?.on("data", (data) => {
-      const text = data.toString();
-      stdout += text;
-      onData?.(text, false);
+      const raw = stdoutDecoder.write(Buffer.isBuffer(data) ? data : Buffer.from(data));
+      append(raw, false);
     });
     child.stderr?.on("data", (data) => {
-      const text = data.toString();
-      stderr += text;
-      onData?.(text, true);
+      const raw = stderrDecoder.write(Buffer.isBuffer(data) ? data : Buffer.from(data));
+      append(raw, true);
     });
     child.on("error", (error) => {
       if (settled) return;
@@ -77,6 +88,8 @@ function processResult(
     });
     child.on("close", (exitCode) => {
       if (settled) return;
+      append(stdoutDecoder.end(), false);
+      append(stderrDecoder.end(), true);
       settled = true;
       resolve({ exitCode, stdout, stderr, error: null });
     });

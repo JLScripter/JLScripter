@@ -25,8 +25,12 @@ class ResponsePlanner:
         "THANK": ResponsePlan("PLAN_THANK_SHORT", "THANK"),
         "STOP": ResponsePlan("PLAN_STOP", "STOP"),
         "REPEAT": ResponsePlan("PLAN_REPEAT", "REPEAT", repeat_previous=True),
-        "CONTINUE": ResponsePlan("PLAN_CONTINUE", "CONTINUE", include_example=True, use_previous_topic=True),
-        "CLARIFY": ResponsePlan("PLAN_CLARIFY", "CLARIFY", include_example=True, use_previous_topic=True),
+        "CONTINUE": ResponsePlan(
+            "PLAN_CONTINUE", "CONTINUE", include_example=True, use_previous_topic=True
+        ),
+        "CLARIFY": ResponsePlan(
+            "PLAN_CLARIFY", "CLARIFY", include_example=True, use_previous_topic=True
+        ),
         "CORRECT": ResponsePlan("PLAN_CORRECT", "CORRECT"),
         "DISAGREE": ResponsePlan("PLAN_DISAGREE", "DISAGREE"),
         "GREETING": ResponsePlan("PLAN_GREETING", "GREETING"),

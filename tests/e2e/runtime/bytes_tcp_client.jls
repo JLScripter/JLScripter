@@ -1,0 +1,20 @@
+import [#net, #env, #crypto, #test, #file]
+va binary = crypto.base64.decodeBytes("AP+AQQ==")
+va client = net.tcp.connect("127.0.0.1", int(env.get("JLS_BYTES_TCP_PORT")))
+test.equal(client.send(binary), 4)
+va chunk = client.receiveBytes()
+test.isTrue(chunk.size > 0)
+file.writeBytes("tests/build/bytes-real/tcp.bin", chunk)
+va received = chunk.size
+while (received < 4) {
+    va next = client.receberBytes()
+    test.isTrue(next.size > 0)
+    file.appendBytes("tests/build/bytes-real/tcp.bin", next)
+    received = received + next.size
+}
+test.equal(file.readBytes("tests/build/bytes-real/tcp.bin"), binary)
+client.close()
+va udp = net.udp.create()
+test.equal(udp.send("127.0.0.1", int(env.get("JLS_BYTES_UDP_PORT")), binary), 4)
+udp.close()
+mostrar("BYTES_TCP_UDP_OK")

@@ -1,13 +1,15 @@
 import #whatsapp
 
-whatsapp.conectar()
+// Conversa sem API: não configura uma sessão nem envia automaticamente.
+// Substitua pelo destinatário desejado, incluindo DDI e DDD.
+va telefone = "+55 (61) 99441-6869"
+va texto = "Olá! Estou usando a JLScript. 🚀"
+va endereco = whatsapp.ligacao(telefone: telefone, texto: texto)
+mostrar(endereco)
 
-va empresa = whatsapp.adicionar({
-    numero: "+5561994416869",
-})
+// Para abrir no aplicativo/navegador e confirmar o envio, descomente:
+// whatsapp.abrir(telefone: telefone, texto: texto)
 
-mostrar(
-    empresa.mensagem.enviar(
-        "Olá! Mensagem enviada pela JLScript."
-    )
-)
+// English: the same implementation, not a separate backend.
+// whatsapp.link(phone: telefone, message: texto)
+// whatsapp.open(phone: telefone, message: texto)

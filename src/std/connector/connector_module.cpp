@@ -1,17 +1,17 @@
-#include "connector_module.hpp"
+#include "std/connector/connector_module.hpp"
 
-#include "adb_adapter.hpp"
-#include "adb_connection.hpp"
-#include "bluetooth_connection.hpp"
-#include "connection.hpp"
-#include "tcp_connection.hpp"
-#include "usb_connection.hpp"
-#include "../../platform/external_process.hpp"
-#include "../../runtime/list.hpp"
-#include "../../runtime/module.hpp"
-#include "../../runtime/object.hpp"
-#include "../../runtime/value.hpp"
-#include "../time/time_runtime.hpp"
+#include "std/connector/adb_adapter.hpp"
+#include "std/connector/adb_connection.hpp"
+#include "std/connector/bluetooth_connection.hpp"
+#include "std/connector/connection.hpp"
+#include "std/connector/tcp_connection.hpp"
+#include "std/connector/usb_connection.hpp"
+#include "platform/external_process.hpp"
+#include "runtime/core/list.hpp"
+#include "runtime/core/module.hpp"
+#include "runtime/core/object.hpp"
+#include "runtime/core/value.hpp"
+#include "runtime/time/time_runtime.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -538,6 +538,8 @@ Module *ConnectorModule::criar()
             lista->adicionar(dispositivoAdbValor(dispositivo));
         return Value::fromLista(lista);
     });
+    conector->definirAliasNativo("parearAdb", "adbPair");
+    conector->definirAliasNativo("dispositivosAdb", "adbDevices");
     conector->definirNativo("bluetooth", [](const std::vector<Value> &argumentos)
                             { return Value::fromNative(conexaoBluetooth(argumentos)); });
 

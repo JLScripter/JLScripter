@@ -53,7 +53,7 @@ continua sendo um fragmento de string com possível erro, nunca uma saudação.
   terminal e contrato estruturado do VS Code.
 - `agent/`: acesso autorizado ao workspace, diagnósticos e propostas de correção.
   A IA não grava código silenciosamente.
-- `src/ai/jlai_renderer.cpp`: experiência real do JLShell/CLI, incluindo spinner,
+- `src/application/ai/jlai_renderer.cpp`: experiência real do JLShell/CLI, incluindo spinner,
   digitação progressiva e realce de sintaxe JLScript.
 
 ## Dados declarativos e IDs
@@ -119,6 +119,52 @@ jls config ai-emoji on
 As velocidades aceitas são `fast`, `normal` e `slow`. A variável
 `JLS_AI_NO_ANIMATION=1` desativa animações temporariamente sem alterar o arquivo
 de configuração.
+
+### Configuração interativa e permissões
+
+Execute `jls config` para abrir o menu nativo. A instalação local recebeu o
+executável e `tools/JLS_AI` compatíveis. Para distribuir a outra máquina,
+atualize ambos juntos; não basta copiar somente o Python ou somente o `.exe`.
+Os subcomandos antigos de configuração continuam disponíveis. Em pipes/CI, o
+comando sem argumentos mostra uma lista somente leitura, sem aguardar teclas.
+
+Primeira tela: **Idioma, Cache, Tema, Permissões, Restaurar, Close**. A opção
+selecionada recebe `<` à direita. Setas selecionam e Enter abre o submenu.
+Restaurar > Restaurar configurações abre outra tela, com **Y/N**, selecionáveis
+pelas setas; Enter confirma a escolha. N é o padrão seguro. Tema oferece cores
+para modo escuro/claro e modo monocromático; `NO_COLOR` continua respeitado.
+Cache permite consultar e limpar somente o histórico/cache local da IA, sem
+apagar arquivos de outros programas. Restaurar não limpa cache ou fonte.
+
+Navegação adicional: `/` busca, Escape volta e `q`/Ctrl+C saem. `g`, `p` e `s`
+selecionam global, projeto e sessão do menu. A sessão
+do menu não é uma autorização persistente nem a sessão de outra janela/REPL.
+
+O mesmo `core/settings.py` atende a TUI e o motor. Global permanece em
+`~/.jls/config.txt`; `JLS_CONFIG_PATH` precede `JLS_AI_SETTINGS_PATH`, também no
+C++ e no loader da extensão. Projeto usa `.jls/ai/settings.json` (schema 1),
+sem segredos. Precedência: override > sessão > projeto > global > padrão.
+Aparência/efeitos do renderer nativo são globais nesta etapa.
+
+Leitura de disco por `.open`, `.reload`, `.files` e `.run`, e execução por
+`.run`/`.test`, exigem autorização no menu em **Permissões**. O padrão `ask`
+bloqueia a ação até uma confirmação explícita. Grants persistentes são
+específicos do workspace, não de todo o computador. Projeto/importação não
+podem conceder acesso. Nas confirmações Y/N, Enter aceita a opção selecionada;
+como a seleção inicial é N, Enter sem mudar a seleção significa **Não**.
+Permitir execução **não é sandbox**: um programa confiável pode usar suas
+bibliotecas de rede, arquivos e dispositivos; autorize conscientemente.
+
+Salvar usa lock compartilhado Python/C++, merge e substituição atômica, com
+erro visível se falhar. Exportação é allowlist, sem tokens/endpoints/permissões,
+sem código/conversas e sem sobrescrever arquivos existentes. Importação é
+validada integralmente antes de gravar; reset exige confirmação e preserva
+opções desconhecidas de outros módulos.
+
+Observação nativa e aplicação automática de correções **continuam pendentes**.
+`.watch 1`/`.autofix 1` não ativam serviços inexistentes. Flags antigas não são
+tratadas como consentimento. Detalhes e limites:
+[`docs/JLS_AI_SETTINGS_STAGE1.md`](../docs/JLS_AI_SETTINGS_STAGE1.md).
 
 Comandos iniciados por ponto são tratados antes da conversa. Eles não exibem o
 spinner de consulta, não recebem avatar de resposta da IA e não caem no motor

@@ -5,6 +5,8 @@ param(
 )
 
 $ErrorActionPreference = "Continue"
+$releaseMetadata = Get-Content -LiteralPath (Join-Path $ProjectRoot "installer/version.json") -Raw | ConvertFrom-Json
+$expectedVersion = "JLScript $($releaseMetadata.version)"
 $env:JLS_NO_UPDATE_CHECK = "1"
 $env:JLS_HISTORY_PATH = Join-Path $WorkDir "history.txt"
 $env:JLS_CONFIG_PATH = Join-Path $WorkDir "config.txt"
@@ -24,7 +26,7 @@ function Invoke-Jls {
 }
 
 $result = Invoke-Jls @("--version")
-if ($result.Exit -ne 0 -or $result.Out.Trim() -ne "JLScript 2.3.0" -or $result.Err) {
+if ($result.Exit -ne 0 -or $result.Out.Trim() -ne $expectedVersion -or $result.Err) {
     throw "--version nao e estavel: $($result | Out-String)"
 }
 
@@ -91,7 +93,7 @@ if ($result.Exit -ne 0) { throw "lint rejeitou fonte valida: $($result | Out-Str
 
 $manifest = Join-Path $WorkDir "release-assets.json"
 $cache = Join-Path $WorkDir "update-cache.txt"
-[IO.File]::WriteAllText($manifest, '{"version":"2.3.0"}', [Text.UTF8Encoding]::new($false))
+[IO.File]::WriteAllText($manifest, (@{version=[string]$releaseMetadata.version} | ConvertTo-Json -Compress), [Text.UTF8Encoding]::new($false))
 $env:JLS_UPDATE_MANIFEST = $manifest
 $env:JLS_UPDATE_CACHE_PATH = $cache
 Remove-Item Env:JLS_NO_UPDATE_CHECK -ErrorAction SilentlyContinue

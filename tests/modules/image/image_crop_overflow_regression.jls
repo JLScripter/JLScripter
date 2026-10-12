@@ -1,0 +1,23 @@
+import [#file, #image, #test]
+
+va encoded = file.readBytes("tests/assets/jlscript-vscode-real.png")
+va photo = image.fromBytes(encoded)
+va width = photo.width
+va height = photo.height
+test.isTrue(width > 0)
+test.isTrue(height > 0)
+test.throws(func() { photo.crop(2147483647, 0, 1, 1) })
+test.throws(func() { photo.crop(0, 2147483647, 1, 1) })
+test.throws(func() { photo.crop(1, 0, 2147483647, 1) })
+test.throws(func() { photo.crop(0, 1, 1, 2147483647) })
+test.throws(func() { photo.crop(-1, 0, 1, 1) })
+test.equal(photo.width, width)
+test.equal(photo.height, height)
+photo.crop(0, 0, 1, 1)
+test.equal(photo.width, 1)
+test.equal(photo.height, 1)
+test.equal(image.fromBytes(photo.toBytes()).width, 1)
+test.isTrue(photo.save("tests/build/image-regressions/crop-valid.png"))
+test.isTrue(file.exists("tests/build/image-regressions/crop-valid.png"))
+test.equal(image.open("tests/build/image-regressions/crop-valid.png").width, 1)
+mostrar("IMAGE_CROP_OVERFLOW_OK")

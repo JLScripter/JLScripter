@@ -1,10 +1,11 @@
 #pragma once
 
-#include "thread_module.hpp"
-#include "../../runtime/native_object.hpp"
-#include "../../runtime/value.hpp"
+#include "std/thread/thread_module.hpp"
+#include "runtime/core/native_object.hpp"
+#include "runtime/core/value.hpp"
 
 #include <atomic>
+#include <condition_variable>
 #include <exception>
 #include <mutex>
 #include <thread>
@@ -22,14 +23,17 @@ public:
 
     void iniciar();
     Value esperar();
+    Value esperarPor(long long timeoutMs);
 
 private:
+    void iniciarInterno(bool rejeitarSeIniciada);
     ThreadModule::IsolatedCallback callback;
     std::thread worker;
     std::atomic<bool> iniciada{false};
     std::atomic<bool> ativa{false};
     std::atomic<bool> finalizada{false};
     std::mutex mutex;
+    std::condition_variable condicao;
     Value resultado;
     std::exception_ptr falha;
 };

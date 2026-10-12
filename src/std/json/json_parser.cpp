@@ -1,7 +1,7 @@
-#include "json_parser.hpp"
+#include "std/json/json_parser.hpp"
 
-#include "../../runtime/object.hpp"
-#include "../../runtime/list.hpp"
+#include "runtime/core/object.hpp"
+#include "runtime/core/list.hpp"
 
 #include <stdexcept>
 #include <cctype>

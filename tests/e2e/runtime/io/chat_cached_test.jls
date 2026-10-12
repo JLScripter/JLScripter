@@ -1,0 +1,5 @@
+va nome = chat("Qual é seu nome: ")
+mostrar("ANTES_DA_ENTRADA")
+mostrar(nome)
+show(nome)
+mostrar("RESPOSTA=" + nome)

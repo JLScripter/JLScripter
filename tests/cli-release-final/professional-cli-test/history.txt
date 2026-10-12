@@ -1,7 +1,0 @@
-﻿va x = 10
-x
-func soma(a, b) {
-soma(2, 3)
-mostrar(nome_inexistente)
-x
-sair

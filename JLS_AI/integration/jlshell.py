@@ -1,4 +1,4 @@
-"""Compatibilidade com ``src/ai/jlai_engine.cpp``."""
+"""Compatibilidade com ``src/application/ai/jlai_engine.cpp``."""
 
 from __future__ import annotations
 

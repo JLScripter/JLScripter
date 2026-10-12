@@ -50,7 +50,10 @@ class SemanticMapper:
         self.patterns = [
             (
                 definition,
-                [Normalizer._fold(pattern) for pattern in definition.get("patterns", [])],
+                [
+                    Normalizer._fold(pattern)
+                    for pattern in definition.get("patterns", [])
+                ],
             )
             for definition in self.definitions
         ]
@@ -80,11 +83,7 @@ class SemanticMapper:
 
     @staticmethod
     def _best_pattern(text: str, patterns: List[str]) -> Optional[str]:
-        matches = [
-            pattern
-            for pattern in patterns
-            if contains_phrase(text, pattern)
-        ]
+        matches = [pattern for pattern in patterns if contains_phrase(text, pattern)]
         return max(matches, key=len) if matches else None
 
     @staticmethod

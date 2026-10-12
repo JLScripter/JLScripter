@@ -1,0 +1,61 @@
+import [#file, #env, #csv, #database, #process, #thread, #test, #math, #crypto, #xml]
+
+let root = "tests/build/library-aliases-en"
+let textPath = root + "/sample.txt"
+let copyPath = root + "/copy.txt"
+let movedPath = root + "/moved.txt"
+let csvPath = root + "/items.csv"
+let dbPath = root + "/items.db"
+
+if(file.folder.exists(root)) {
+    file.folder.delete(root)
+}
+file.folder.create(root)
+file.write(textPath, "A")
+file.append(textPath, "B")
+test.equal(file.read(textPath), "AB")
+file.copy(textPath, copyPath)
+file.move(copyPath, movedPath)
+test.isTrue(file.exists(movedPath))
+test.equal(file.info(movedPath).name, "moved.txt")
+
+env.set("JLS_ALIAS_E2E", "ready")
+test.isTrue(env.has("JLS_ALIAS_E2E"))
+test.equal(env.get("JLS_ALIAS_E2E"), "ready")
+env.remove("JLS_ALIAS_E2E")
+
+csv.write(csvPath, [{ name: "Ana", age: 20 }], { separator: ";" })
+let rows = csv.read(csvPath, { separator: ";" })
+test.equal(rows[1].name, "Ana")
+
+let db = database.sqlite(dbPath)
+db.execute("CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT)")
+db.begin()
+db.execute("INSERT INTO items(name) VALUES (?)", ["book"])
+db.commit()
+test.equal(db.queryOne("SELECT name FROM items").name, "book")
+test.equal(db.changes(), 1)
+db.close()
+
+let command = process.run("echo alias-en")
+test.equal(command.code, 0)
+
+let task = thread.create(func() {
+    retorne 7
+})
+test.equal(task.wait(), 7)
+test.isTrue(task.finished)
+
+test.equal(math.sqrt(81), 9)
+test.equal(math.sum([1, 2, 3]), 6)
+let encoded = crypto.base64.encode("JLScript")
+test.equal(crypto.base64.decode(encoded), "JLScript")
+let xmlText = xml.create({ root: { value: "ok" } })
+test.equal(xml.parse(xmlText).root.value, "ok")
+
+file.delete(textPath)
+file.delete(movedPath)
+file.delete(csvPath)
+file.delete(dbPath)
+file.folder.delete(root)
+show("ALIASES_EN_OK")

@@ -4,7 +4,7 @@
 #include <vector>
 #include <unordered_map>
 
-#include "../parser/ast.hpp"
+#include "frontend/ast/ast.hpp"
 
 class CppGenerator
 {

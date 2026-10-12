@@ -1,5 +1,7 @@
 const path = require("path");
+const { randomBytes } = require("crypto");
 const { processResult } = require("./jlsai-bridge");
+const { EditorInput } = require("./editor-input");
 
 class JLScriptRunner {
   constructor(vscode, executableResolver, output, options = {}) {
@@ -8,10 +10,13 @@ class JLScriptRunner {
     this.output = output;
     this.spawnProcess = options.spawnProcess;
     this.activeChild = null;
+    this.editorInput = null;
     this.runSerial = 0;
   }
 
   stopActiveRun() {
+    this.editorInput?.dispose();
+    this.editorInput = null;
     const child = this.activeChild;
     this.activeChild = null;
     if (!child || child.exitCode !== null || child.killed) return;
@@ -28,6 +33,8 @@ class JLScriptRunner {
     const runId = ++this.runSerial;
     const executable = this.executableResolver();
     const args = ["--no-color", "run", document.fileName];
+    const inputToken = randomBytes(16).toString("hex");
+    let editorInput = null;
     this.output.clear();
     this.output.show(true);
     this.output.appendLine("[ JLScript ]");
@@ -38,18 +45,25 @@ class JLScriptRunner {
     const result = await processResult(
       executable,
       args,
-      { cwd: path.dirname(document.fileName), windowsHide: true },
+      { cwd: path.dirname(document.fileName), windowsHide: true,
+        env: { ...process.env, JLS_EDITOR_INPUT_TOKEN: inputToken } },
       (text) => {
         if (runId === this.runSerial) this.output.append(text);
       },
       this.spawnProcess,
       (child) => {
-        if (runId === this.runSerial) this.activeChild = child;
+        if (runId === this.runSerial) {
+          this.activeChild = child;
+          this.editorInput = editorInput = new EditorInput(this.vscode, child, inputToken, this.output, () => runId === this.runSerial);
+        }
         else if (typeof child.kill === "function") child.kill();
       },
+      (text, stderr) => editorInput ? editorInput.filter(text, stderr) : text,
     );
     if (runId !== this.runSerial) return { ...result, cancelled: true };
     this.activeChild = null;
+    editorInput?.dispose();
+    this.editorInput = null;
     if (result.error) {
       this.output.appendLine(
         `Falha ao iniciar o runtime JLScript: ${result.error.message}`,

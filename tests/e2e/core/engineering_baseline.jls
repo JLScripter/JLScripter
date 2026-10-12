@@ -1,0 +1,3 @@
+va projeto = "JLScript"
+mostrar(projeto + " BASELINE_OK")
+mostrar(20 + 22)

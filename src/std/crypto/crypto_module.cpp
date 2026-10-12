@@ -1,7 +1,8 @@
-#include "crypto_module.hpp"
+#include "std/crypto/crypto_module.hpp"
 
-#include "../common/module_utils.hpp"
-#include "../../runtime/module.hpp"
+#include "std/common/module_utils.hpp"
+#include "runtime/core/module.hpp"
+#include "runtime/core/byte_buffer.hpp"
 
 #include <openssl/evp.h>
 #include <openssl/hmac.h>
@@ -14,10 +15,16 @@
 #include <sstream>
 #include <stdexcept>
 #include <vector>
+#include <limits>
 
 namespace
 {
 using Bytes = std::vector<unsigned char>;
+
+std::string binaryInput(const Value& value, const std::string& function)
+{
+    return ModuleUtils::dadosBrutos(value, function);
+}
 
 struct CtxDeleter { void operator()(EVP_CIPHER_CTX *ctx) const { EVP_CIPHER_CTX_free(ctx); } };
 using CipherCtx = std::unique_ptr<EVP_CIPHER_CTX, CtxDeleter>;
@@ -54,13 +61,7 @@ std::string hash(const std::string &texto, const EVP_MD *algoritmo, const std::s
 
 std::string base64Codificar(const Bytes &dados)
 {
-    if (dados.empty()) return "";
-    std::string saida(4 * ((dados.size() + 2) / 3), '\0');
-    const int tamanho = EVP_EncodeBlock(reinterpret_cast<unsigned char *>(saida.data()),
-                                        dados.data(), static_cast<int>(dados.size()));
-    if (tamanho < 0) throw std::runtime_error("#crypto.base64.codificar falhou.");
-    saida.resize(static_cast<std::size_t>(tamanho));
-    return saida;
+    return ByteBuffer(dados).executarMetodo("toBase64", {}).texto;
 }
 
 std::string base64Codificar(const std::string &texto)
@@ -71,16 +72,26 @@ std::string base64Codificar(const std::string &texto)
 Bytes base64Decodificar(const std::string &texto)
 {
     if (texto.empty()) return {};
-    if (texto.size() % 4 != 0) throw std::runtime_error("#crypto.base64.decodificar recebeu Base64 inválido.");
+    auto invalid = [] { return JLRuntimeError(JLErrorCode::ARGUMENT, "Base64 invalido.",
+        "crypto.base64.decode", "data", "canonical Base64", "STRING"); };
+    if (texto.size() % 4 != 0 || texto.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) throw invalid();
+    const std::size_t padding = texto.back() == '=' ? (texto[texto.size() - 2] == '=' ? 2 : 1) : 0;
+    for (std::size_t i = 0; i < texto.size() - padding; ++i)
+    {
+        const char ch = texto[i];
+        if (!((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') ||
+              (ch >= '0' && ch <= '9') || ch == '+' || ch == '/')) throw invalid();
+    }
     Bytes saida(3 * texto.size() / 4 + 1);
     const int bruto = EVP_DecodeBlock(saida.data(),
                                       reinterpret_cast<const unsigned char *>(texto.data()),
                                       static_cast<int>(texto.size()));
-    if (bruto < 0) throw std::runtime_error("#crypto.base64.decodificar recebeu Base64 inválido.");
+    if (bruto < 0 || static_cast<std::size_t>(bruto) < padding) throw invalid();
     std::size_t tamanho = static_cast<std::size_t>(bruto);
     if (!texto.empty() && texto.back() == '=') --tamanho;
     if (texto.size() > 1 && texto[texto.size() - 2] == '=') --tamanho;
     saida.resize(tamanho);
+    if (base64Codificar(saida) != texto) throw invalid();
     return saida;
 }
 
@@ -150,9 +161,18 @@ Module *CryptoModule::criar()
     auto *hmac = new Module("crypto.hmac");
     auto *aes = new Module("crypto.aes");
 
-    crypto->definirNativo("sha1", [](const std::vector<Value> &a) { ModuleUtils::quantidade(a, 1, 1, "crypto.sha1"); return Value::fromString(hash(ModuleUtils::texto(a, 0, "crypto.sha1"), EVP_sha1(), "sha1")); });
-    crypto->definirNativo("sha256", [](const std::vector<Value> &a) { ModuleUtils::quantidade(a, 1, 1, "crypto.sha256"); return Value::fromString(hash(ModuleUtils::texto(a, 0, "crypto.sha256"), EVP_sha256(), "sha256")); });
-    crypto->definirNativo("sha512", [](const std::vector<Value> &a) { ModuleUtils::quantidade(a, 1, 1, "crypto.sha512"); return Value::fromString(hash(ModuleUtils::texto(a, 0, "crypto.sha512"), EVP_sha512(), "sha512")); });
+    for (const auto& entry : std::vector<std::pair<std::string, const EVP_MD*>>{
+             {"sha1", EVP_sha1()}, {"sha256", EVP_sha256()}, {"sha512", EVP_sha512()}})
+    {
+        FunctionSpec spec;
+        spec.name = entry.first;
+        spec.parameters = {ParameterSpec("data", {ValueType::STRING, ValueType::BYTES})};
+        spec.parameters[0].aliases = {"dados", "texto"};
+        spec.returns.types = {ValueType::STRING};
+        crypto->definirNativo(std::move(spec), [entry](const std::vector<Value>& a) {
+            return Value::fromString(hash(binaryInput(a[0], "crypto." + entry.first), entry.second, entry.first));
+        });
+    }
     crypto->definirNativo("uuid", [](const std::vector<Value> &a) {
         ModuleUtils::quantidade(a, 0, 0, "crypto.uuid");
         Bytes id = aleatorios(16); id[6] = static_cast<unsigned char>((id[6] & 0x0f) | 0x40); id[8] = static_cast<unsigned char>((id[8] & 0x3f) | 0x80);
@@ -165,8 +185,17 @@ Module *CryptoModule::criar()
         if (valor < 0 || valor > 1048576 || std::floor(valor) != valor) throw std::runtime_error("#crypto.random exige tamanho inteiro entre 0 e 1048576.");
         return Value::fromString(base64Codificar(aleatorios(static_cast<std::size_t>(valor))));
     });
-    base64->definirNativo("codificar", [](const std::vector<Value> &a) { ModuleUtils::quantidade(a, 1, 1, "crypto.base64.codificar"); return Value::fromString(base64Codificar(ModuleUtils::texto(a, 0, "crypto.base64.codificar"))); });
+    base64->definirNativo("codificar", [](const std::vector<Value> &a) { ModuleUtils::quantidade(a, 1, 1, "crypto.base64.codificar"); return Value::fromString(base64Codificar(binaryInput(a[0], "crypto.base64.codificar"))); });
     base64->definirNativo("decodificar", [](const std::vector<Value> &a) { ModuleUtils::quantidade(a, 1, 1, "crypto.base64.decodificar"); const Bytes b = base64Decodificar(ModuleUtils::texto(a, 0, "crypto.base64.decodificar")); return Value::fromString(std::string(b.begin(), b.end())); });
+    FunctionSpec decodeBytes;
+    decodeBytes.name = "decodeBytes";
+    decodeBytes.aliases = {"decodificarBytes"};
+    decodeBytes.parameters = {ParameterSpec("data", {ValueType::STRING})};
+    decodeBytes.parameters[0].aliases = {"dados", "texto"};
+    decodeBytes.returns.types = {ValueType::BYTES};
+    base64->definirNativo(std::move(decodeBytes), [](const std::vector<Value>& a) {
+        return Value::fromBytes(base64Decodificar(a[0].texto));
+    });
     hmac->definirNativo("sha256", [](const std::vector<Value> &a) {
         ModuleUtils::quantidade(a, 2, 2, "crypto.hmac.sha256");
         const std::string mensagem = ModuleUtils::texto(a, 0, "crypto.hmac.sha256");
@@ -180,6 +209,12 @@ Module *CryptoModule::criar()
     aes->definirNativo("chave", [](const std::vector<Value> &a) { ModuleUtils::quantidade(a, 0, 0, "crypto.aes.chave"); return Value::fromString(base64Codificar(aleatorios(32))); });
     aes->definirNativo("criptografar", [](const std::vector<Value> &a) { ModuleUtils::quantidade(a, 2, 2, "crypto.aes.criptografar"); return Value::fromString(aesCriptografar(ModuleUtils::texto(a, 0, "crypto.aes.criptografar"), ModuleUtils::texto(a, 1, "crypto.aes.criptografar"))); });
     aes->definirNativo("descriptografar", [](const std::vector<Value> &a) { ModuleUtils::quantidade(a, 2, 2, "crypto.aes.descriptografar"); return Value::fromString(aesDescriptografar(ModuleUtils::texto(a, 0, "crypto.aes.descriptografar"), ModuleUtils::texto(a, 1, "crypto.aes.descriptografar"))); });
+
+    base64->definirAliasNativo("encode", "codificar");
+    base64->definirAliasNativo("decode", "decodificar");
+    aes->definirAliasNativo("key", "chave");
+    aes->definirAliasNativo("encrypt", "criptografar");
+    aes->definirAliasNativo("decrypt", "descriptografar");
 
     crypto->definir("base64", Value::fromModule(base64));
     crypto->definir("hmac", Value::fromModule(hmac));

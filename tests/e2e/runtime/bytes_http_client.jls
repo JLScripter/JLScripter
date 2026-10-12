@@ -1,0 +1,11 @@
+import [#api, #file, #env, #crypto, #test]
+va base = "http://127.0.0.1:" + env.get("JLS_BYTES_HTTP_PORT")
+va response = api.obter(base + "/png")
+test.equal(response.status, 200)
+test.equal(response.bodyBytes, file.readBytes("tests/assets/jlscript-vscode-real.png"))
+file.writeBytes("tests/build/bytes-real/http.png", response.dadosBinarios)
+va binary = crypto.base64.decodeBytes("AP+AQQ==")
+va echo = api.enviar(base + "/echo", binary)
+test.equal(echo.status, 200)
+test.equal(echo.bodyBytes, binary)
+mostrar("BYTES_HTTP_CLIENT_OK")

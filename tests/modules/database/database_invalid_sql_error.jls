@@ -1,0 +1,4 @@
+import #database
+
+va banco = database.sqlite(":memory:")
+banco.executar("SQL QUE NAO EXISTE")

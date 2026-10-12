@@ -1,0 +1,3 @@
+import [#file, #json]
+try { json.parse(42) }
+finally { file.write("tests/build/exception-finally-error.txt", "finally-real") }

@@ -1,7 +1,7 @@
-#include "csv_module.hpp"
+#include "std/csv/csv_module.hpp"
 
-#include "../common/module_utils.hpp"
-#include "../../runtime/module.hpp"
+#include "std/common/module_utils.hpp"
+#include "runtime/core/module.hpp"
 
 #include <fstream>
 #include <sstream>
@@ -58,7 +58,9 @@ Tabela analisarCsv(const std::string &texto, char separador)
 char separador(const std::vector<Value> &argumentos, const std::string &funcao)
 {
     if (argumentos.size() < 2) return ',';
-    const std::string valor = ModuleUtils::opcaoTexto(argumentos[1], "separador", ",", funcao);
+    const std::string valor = argumentos[1].tipo == ValueType::OBJECT && argumentos[1].objeto && argumentos[1].objeto->existe("separator")
+                                  ? ModuleUtils::opcaoTexto(argumentos[1], "separator", ",", funcao)
+                                  : ModuleUtils::opcaoTexto(argumentos[1], "separador", ",", funcao);
     if (valor.size() != 1) throw std::runtime_error("#" + funcao + ": separador deve ter um caractere.");
     return valor.front();
 }
@@ -102,7 +104,9 @@ Module *CsvModule::criar()
             throw std::runtime_error("ArgumentError: #csv.escrever exige uma lista de objetos.");
         const char sep = a.size() >= 3
                              ? ([](const Value &opcao) {
-                                   const std::string valor = ModuleUtils::opcaoTexto(opcao, "separador", ",", "csv.escrever");
+                                   const std::string valor = opcao.tipo == ValueType::OBJECT && opcao.objeto && opcao.objeto->existe("separator")
+                                                                 ? ModuleUtils::opcaoTexto(opcao, "separator", ",", "csv.escrever")
+                                                                 : ModuleUtils::opcaoTexto(opcao, "separador", ",", "csv.escrever");
                                    if (valor.size() != 1) throw std::runtime_error("#csv.escrever: separador deve ter um caractere.");
                                    return valor.front();
                                })(a[2])
@@ -131,5 +135,7 @@ Module *CsvModule::criar()
         }
         return Value::fromNumber(static_cast<double>(a[1].lista->valores.size()));
     });
+    csv->definirAliasNativo("read", "ler");
+    csv->definirAliasNativo("write", "escrever");
     return csv;
 }

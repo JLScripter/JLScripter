@@ -1,0 +1,3 @@
+import [#compress, #crypto]
+va data = crypto.base64.decodeBytes("AP+AQQ==")
+compress.gunzipBytes(compress.gzipBytes(data), maxBytes: 3)

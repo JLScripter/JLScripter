@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../../runtime/module.hpp"
+#include "runtime/core/module.hpp"
 
 // Modulo oficial #api: servidor HTTP embutido e cliente HTTP nativo.
 // Disponivel por import #api (ou globalmente via api()/criarApi()).

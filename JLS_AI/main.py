@@ -127,6 +127,22 @@ def main(argv: list[str] | None = None) -> int:
     if args.version:
         print(f"JLS_AI {__version__}")
         return 0
+    if args.command == "settings":
+        from JLS_AI.integration.settings_tui import settings_main
+        return settings_main()
+    if args.command == "status":
+        from JLS_AI.core.settings import SettingsManager
+        from JLS_AI.core.permissions import PermissionManager
+        settings = SettingsManager()
+        engine = make_engine()
+        print("JLS AI: motor determinístico local carregado; sem LLM/API/telemetria.")
+        print("Catálogos carregados: " + str(len(engine.knowledge.documents)))
+        print("Observação: desligada (watcher nativo ainda não implementado).")
+        print("Permissões deste workspace: " + json.dumps(PermissionManager(settings).status(), ensure_ascii=False))
+        print("Configuração: " + str(settings.path))
+        for issue in settings.issues:
+            print("Aviso: " + issue)
+        return 0 if not settings.issues else 1
     if args.validate or args.command == "update":
         issues, summary = validate_all(Path(__file__).resolve().parent)
         print(json.dumps(summary, ensure_ascii=False, indent=2))

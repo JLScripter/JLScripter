@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from JLS_AI.language.analyzer import JLSAnalyzer
 from JLS_AI.language.formatter import JLSFormatter
@@ -17,14 +18,45 @@ class LanguageTests(unittest.TestCase):
         cls.project = Path(__file__).resolve().parents[2]
         cls.ai_root = Path(__file__).resolve().parents[1]
         configured = os.environ.get("JLS_EXECUTABLE")
-        cls.executable = Path(configured).resolve() if configured else cls.project / "jls.exe"
+        cls.executable = Path(configured).resolve() if configured else cls.project / "bin" / "jls.exe"
         cls.analyzer = JLSAnalyzer(cls.executable)
+
+    def test_finds_runtime_in_bin_and_supports_legacy_layout(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            project = Path(directory)
+            source = project / "examples" / "nested" / "program.jls"
+            source.parent.mkdir(parents=True)
+            filename = "jls.exe" if os.name == "nt" else "jls"
+            legacy = project / filename
+            legacy.touch()
+            runtime = project / "bin" / filename
+            runtime.parent.mkdir()
+            with patch.dict(os.environ, {"JLS_EXECUTABLE": ""}), patch(
+                "JLS_AI.language.analyzer.shutil.which", return_value=None
+            ):
+                analyzer = JLSAnalyzer()
+                self.assertEqual(analyzer._find_executable(source), legacy)
+                runtime.touch()
+                self.assertEqual(analyzer._find_executable(source), runtime)
 
     def test_extracts_context_symbols(self) -> None:
         result = self.analyzer.analyze_code("import #math\nva total = 0\nfunc soma(a,b){ retorne a+b }")
         self.assertEqual(result.symbols.variables, ["total"])
         self.assertEqual(result.symbols.functions, ["soma"])
         self.assertEqual(result.symbols.imports, ["#math"])
+
+    def test_bilingual_return_and_composed_import_context(self) -> None:
+        from JLS_AI.language.code_detector import CodeDetector
+
+        self.assertTrue(CodeDetector().detect("return 42").has_code)
+        self.assertTrue(self.analyzer.analyze_code("return 42").has_code)
+        result = self.analyzer.analyze_code(
+            'import [#file as files, #audio como som]\n'
+            'func answer() { return 42 }\nshow(answer())\n'
+            '// import #whatsapp\nva example = "import #database"'
+        )
+        self.assertEqual(result.symbols.imports, ["#file", "#audio"])
+        self.assertEqual(result.symbols.functions, ["answer"])
 
     def test_analyzes_only_authorized_jls(self) -> None:
         result = self.analyzer.analyze_file(self.project / "examples" / "loops.jls", self.project)

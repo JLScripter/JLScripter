@@ -68,6 +68,43 @@ vcpkg_installed/
 Testing/
 .cache/
 .jls-cache/
+.jls/packages/
+.jls/install.lock
+.jls/transaction/
 
-# JLScript executable
-!/jls.exe
+# Local JLScript runtime (generated from build/)
+/bin/
+
+# Generated artifacts and preserved build/binary history
+/artifacts/
+/registry/archives/
+/archive/builds/
+/archive/binaries/
+/archive/sources/pre-src-layout-*/
+*.vsix
+
+# Dependency trees and language caches
+node_modules/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+vscode-extension/tests/artifacts/
+
+# Local backups, installed profiles and duplicate source archives (kept on disk)
+/archive/
+/src.zip
+/vscode-extension.zip
+/examples.zip
+/jls.json
+/jls.lock
+
+# Never upload local service credentials or runtime sessions
+.env
+.env.*
+!.env.example
+!.env.sample
+.jls/
+.jls-languages/
+/tests/artifacts/
+/dist/
+/installer/output/

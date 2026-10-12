@@ -1,4 +1,0 @@
-D:/JLScripter/tests/warnings-gate/CMakeFiles/jls.dir
-D:/JLScripter/tests/warnings-gate/CMakeFiles/jls_sqlite.dir
-D:/JLScripter/tests/warnings-gate/CMakeFiles/edit_cache.dir
-D:/JLScripter/tests/warnings-gate/CMakeFiles/rebuild_cache.dir

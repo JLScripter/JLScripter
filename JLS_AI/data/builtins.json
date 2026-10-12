@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source": "src/runtime/builtin.cpp",
+  "source": "src/runtime/core/builtin.cpp",
   "functions": [
     {
       "name": "mostrar",

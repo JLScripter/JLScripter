@@ -1,0 +1,8 @@
+import #database como store
+
+func somar(a, b = 1) {
+    retorne a + b
+}
+
+va compartilhado = "do arquivo real"
+va conta = store.sqlite("language-service.db")

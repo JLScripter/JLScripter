@@ -24,26 +24,49 @@ class ConversationAct:
 
 class ConversationActDetector:
     TECHNICAL_SEMANTICS = {
-        "ASK_HOW", "ASK_CAUSE", "ASK_PURPOSE", "ASK_DEFINITION", "ASK_DIFFERENCE",
-        "CREATE", "USE", "EXPLAIN", "FIX", "FORMAT", "ANALYZE", "OTHER_EXAMPLE",
-        "EXAMPLE", "RETURN_VALUE", "ERROR_SIGNAL", "EXECUTION_PROBLEM",
+        "ASK_HOW",
+        "ASK_CAUSE",
+        "ASK_PURPOSE",
+        "ASK_DEFINITION",
+        "ASK_DIFFERENCE",
+        "CREATE",
+        "USE",
+        "EXPLAIN",
+        "FIX",
+        "FORMAT",
+        "ANALYZE",
+        "OTHER_EXAMPLE",
+        "EXAMPLE",
+        "RETURN_VALUE",
+        "ERROR_SIGNAL",
+        "EXECUTION_PROBLEM",
     }
 
     def __init__(self, path: Path | None = None):
-        source = path or Path(__file__).resolve().parents[1] / "data" / "conversation_acts.json"
+        source = (
+            path
+            or Path(__file__).resolve().parents[1] / "data" / "conversation_acts.json"
+        )
         self.definitions = json.loads(source.read_text(encoding="utf-8"))["acts"]
         self.patterns = [
-            (definition, [Normalizer._fold(pattern) for pattern in definition["patterns"]])
+            (
+                definition,
+                [Normalizer._fold(pattern) for pattern in definition["patterns"]],
+            )
             for definition in self.definitions
         ]
 
-    def detect(self, normalized_text: str, semantic: SemanticAnalysis) -> ConversationAct:
+    def detect(
+        self, normalized_text: str, semantic: SemanticAnalysis
+    ) -> ConversationAct:
         text = normalized_text.strip()
         matches: list[tuple[int, str, str]] = []
         for definition, patterns in self.patterns:
             for pattern in patterns:
                 if contains_phrase(text, pattern):
-                    matches.append((int(definition.get("priority", 0)), definition["id"], pattern))
+                    matches.append(
+                        (int(definition.get("priority", 0)), definition["id"], pattern)
+                    )
                     break
         if not matches:
             return ConversationAct(None)
@@ -52,7 +75,9 @@ class ConversationActDetector:
         matched = [item[2] for item in matches]
         remainder = text
         for pattern in sorted(matched, key=len, reverse=True):
-            remainder = re.sub(r"(?<!\w)" + re.escape(pattern) + r"(?!\w)", " ", remainder)
+            remainder = re.sub(
+                r"(?<!\w)" + re.escape(pattern) + r"(?!\w)", " ", remainder
+            )
         remainder = re.sub(
             r"\b(?:mas|e|entao|então|agora|so|só|please|then|but|and|now)\b|[^\w]+",
             " ",

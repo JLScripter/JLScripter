@@ -1,0 +1,11 @@
+import [#api, #file, #env]
+va app = api.server(int(env.get("JLS_BYTES_HTTP_PORT")))
+app.get("/png", func(req, res) { res.sendBytes(file.readBytes("tests/assets/jlscript-vscode-real.png")) })
+app.post("/echo", func(req, res) { res.enviarBytes(req.dadosBinarios()) })
+app.post("/upload", func(req, res) {
+    va received = req.file("image")
+    file.writeBytes("tests/build/bytes-real/upload.png", received.lerBytes())
+    res.send("UPLOAD_BYTES_OK")
+})
+app.get("/shutdown", func(req, res) { res.send("stopping"); app.stop() })
+app.listen()

@@ -17,6 +17,11 @@ $buildExecutable = Join-Path $projectRoot 'build\jls.exe'
 if (-not (Test-Path -LiteralPath $buildExecutable)) {
     throw "Executavel da CLI nao encontrado: $buildExecutable. Execute o build CMake antes do instalador."
 }
+$versionMetadata = Get-Content -LiteralPath (Join-Path $installerRoot 'version.json') -Raw | ConvertFrom-Json
+$runtimeVersion = & $buildExecutable --version
+if ($LASTEXITCODE -ne 0 -or ($runtimeVersion -join "`n").Trim() -ne "JLScript $($versionMetadata.version)") {
+    throw 'O runtime compilado diverge de installer/version.json. Recompile antes de empacotar.'
+}
 $runtimeDlls = @(
     'libgcc_s_seh-1.dll','libwinpthread-1.dll','libstdc++-6.dll','libarchive-13.dll',
     'libcrypto-3-x64.dll','libcurl-4.dll','libb2-1.dll','libbz2-1.dll','libexpat-1.dll',

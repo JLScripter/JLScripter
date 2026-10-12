@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
   "sources": [
-    "src/lexer/token.hpp",
-    "src/lexer/keywords.cpp",
-    "src/lexer/operators.cpp",
-    "src/parser/declarations.cpp",
-    "src/parser/statements.cpp",
-    "src/parser/expressions.cpp",
-    "src/parser/primary.cpp",
-    "src/parser/calls.cpp"
+    "src/frontend/lexer/token.hpp",
+    "src/frontend/lexer/keywords.cpp",
+    "src/frontend/lexer/operators.cpp",
+    "src/frontend/parser/declarations.cpp",
+    "src/frontend/parser/statements.cpp",
+    "src/frontend/parser/expressions.cpp",
+    "src/frontend/parser/primary.cpp",
+    "src/frontend/parser/calls.cpp"
   ],
   "keywords": [
     {
@@ -68,6 +68,11 @@
     },
     {
       "lexeme": "retorne",
+      "token": "RETORNE",
+      "category": "function"
+    },
+    {
+      "lexeme": "return",
       "token": "RETORNE",
       "category": "function"
     },
@@ -162,12 +167,47 @@
       "category": "flow"
     },
     {
+      "lexeme": "try",
+      "token": "TRY",
+      "category": "flow"
+    },
+    {
+      "lexeme": "tente",
+      "token": "TRY",
+      "category": "flow"
+    },
+    {
+      "lexeme": "catch",
+      "token": "CATCH",
+      "category": "flow"
+    },
+    {
+      "lexeme": "capture",
+      "token": "CATCH",
+      "category": "flow"
+    },
+    {
+      "lexeme": "finally",
+      "token": "FINALLY",
+      "category": "flow"
+    },
+    {
+      "lexeme": "finalmente",
+      "token": "FINALLY",
+      "category": "flow"
+    },
+    {
       "lexeme": "import",
       "token": "IMPORT",
       "category": "module"
     },
     {
       "lexeme": "como",
+      "token": "AS",
+      "category": "module"
+    },
+    {
+      "lexeme": "as",
       "token": "AS",
       "category": "module"
     },

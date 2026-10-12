@@ -1,0 +1,10 @@
+import [
+    #audio,
+    #file como arquivo
+]
+
+
+va corte = audio.abrir("/mudules/build/windows/native_build_simple/corte.mp3")
+
+mostrar(corte.tocar())
+

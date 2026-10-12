@@ -1,6 +1,7 @@
-#include "watch_module.hpp"
-#include "../../runtime/object.hpp"
-#include "../../runtime/list.hpp"
+#include "std/watch/watch_module.hpp"
+#include "network/http/client/http_client.hpp"
+#include "runtime/core/object.hpp"
+#include "runtime/core/list.hpp"
 
 #include <chrono>
 #include <algorithm>
@@ -9,11 +10,6 @@
 #include <iomanip>
 #include <sstream>
 #include <stdexcept>
-
-#ifdef _WIN32
-#include <windows.h>
-#include <winhttp.h>
-#endif
 
 namespace
 {
@@ -31,13 +27,6 @@ namespace
         saida << std::put_time(&local, "%Y-%m-%dT%H:%M:%S");
         return saida.str();
     }
-
-    struct HttpResposta
-    {
-        int status = 0;
-        std::string corpo;
-        long long tempoMs = 0;
-    };
 
     std::string minusculo(std::string texto)
     {
@@ -76,66 +65,10 @@ namespace
         {
             throw std::runtime_error("watch aceita apenas URLs HTTPS, por exemplo: https://api.github.com.");
         }
-#ifdef _WIN32
-        const auto inicio = std::chrono::steady_clock::now();
-        const int tamanho = MultiByteToWideChar(CP_UTF8, 0, endereco.c_str(), -1, nullptr, 0);
-        std::wstring url(tamanho, L'\0');
-        MultiByteToWideChar(CP_UTF8, 0, endereco.c_str(), -1, url.data(), tamanho);
-
-        wchar_t host[512]{};
-        wchar_t caminho[4096]{};
-        wchar_t extra[4096]{};
-        URL_COMPONENTS partes{};
-        partes.dwStructSize = sizeof(partes);
-        partes.lpszHostName = host;
-        partes.dwHostNameLength = 511;
-        partes.lpszUrlPath = caminho;
-        partes.dwUrlPathLength = 4095;
-        partes.lpszExtraInfo = extra;
-        partes.dwExtraInfoLength = 4095;
-        if (!WinHttpCrackUrl(url.c_str(), 0, 0, &partes))
-            throw std::runtime_error("URL HTTPS invalida.");
-
-        HINTERNET sessao = WinHttpOpen(L"JLScript Watch/1.0", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
-        if (!sessao)
-            throw std::runtime_error("Nao foi possivel iniciar a conexao HTTPS.");
-        HINTERNET conexao = WinHttpConnect(sessao, std::wstring(host, partes.dwHostNameLength).c_str(), partes.nPort, 0);
-        std::wstring rota(caminho, partes.dwUrlPathLength);
-        rota += std::wstring(extra, partes.dwExtraInfoLength);
-        if (rota.empty())
-            rota = L"/";
-        HINTERNET requisicao = conexao ? WinHttpOpenRequest(conexao, L"GET", rota.c_str(), nullptr, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE) : nullptr;
-        if (!requisicao || !WinHttpSendRequest(requisicao, WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA, 0, 0, 0) || !WinHttpReceiveResponse(requisicao, nullptr))
-        {
-            if (requisicao)
-                WinHttpCloseHandle(requisicao);
-            if (conexao)
-                WinHttpCloseHandle(conexao);
-            WinHttpCloseHandle(sessao);
-            throw std::runtime_error("Falha ao consultar a fonte HTTPS.");
-        }
-
-        DWORD status = 0;
-        DWORD tamanhoStatus = sizeof(status);
-        WinHttpQueryHeaders(requisicao, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_HEADER_NAME_BY_INDEX, &status, &tamanhoStatus, WINHTTP_NO_HEADER_INDEX);
-        std::string corpo;
-        DWORD disponivel = 0;
-        while (WinHttpQueryDataAvailable(requisicao, &disponivel) && disponivel > 0 && corpo.size() < 65536)
-        {
-            std::string bloco(disponivel, '\0');
-            DWORD lido = 0;
-            if (!WinHttpReadData(requisicao, bloco.data(), disponivel, &lido))
-                break;
-            corpo.append(bloco.data(), lido);
-        }
-        WinHttpCloseHandle(requisicao);
-        WinHttpCloseHandle(conexao);
-        WinHttpCloseHandle(sessao);
-        const auto fim = std::chrono::steady_clock::now();
-        return {static_cast<int>(status), corpo, std::chrono::duration_cast<std::chrono::milliseconds>(fim - inicio).count()};
-#else
-        throw std::runtime_error("Consulta HTTPS do #watch ainda nao foi implementada neste sistema operacional.");
-#endif
+        HttpResposta respostaHttp = HttpClient::obter(endereco);
+        if (!respostaHttp.sucesso())
+            throw std::runtime_error("Falha ao consultar a fonte HTTPS: " + respostaHttp.erro);
+        return respostaHttp;
     }
 
     Value resposta(const std::string &tipo, const std::vector<Value> &argumentos)

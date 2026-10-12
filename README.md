@@ -1,6 +1,32 @@
-# JLScript v2.3.0
+# JLScript v3.2.0
+
+Pacotes/providers: `jls install postgresql`, dependências persistentes e
+`database.connect(...)` pela biblioteca oficial. Veja [comandos, arquitetura
+e testes reais](docs/PACKAGE_MANAGER.md).
+Resultados da integração local: [entrega de 12/10/2026](docs/PACKAGE_MANAGER_DELIVERY_2026-10-12.md).
 
 Linguagem de programação em português, com CLI, interpretador, biblioteca padrão e extensão para VS Code.
+
+## Organização do projeto
+
+O código ativo fica em `src/`, `JLS_AI/`, `libs/`, `vscode-extension/` e `site/`.
+Testes ficam em `tests/`, exemplos em `examples/` e ferramentas em `scripts/`.
+`build/` é o build CMake; `bin/` reúne o runtime local e suas DLLs. Backups e
+builds antigos estão preservados em `archive/`, separados do código ativo.
+
+Veja a árvore, os caminhos atualizados e as regras de manutenção em
+[docs/REPOSITORY_LAYOUT.md](docs/REPOSITORY_LAYOUT.md).
+
+```powershell
+cmake -S . -B build
+cmake --build build --parallel 4
+.\build\jls.exe --version
+.\build\jls.exe run examples/ola_mundo.jls
+```
+
+O CMake gera `build/jls.exe`; `.\build\jls.exe dev build`, executado dentro do
+projeto, sincroniza o runtime em `bin/` e a instalação configurada. Para testar
+somente o build sem atualizar a instalação, execute diretamente `build/jls.exe`.
 
 ## Destaques desta versão
 
@@ -10,18 +36,27 @@ Linguagem de programação em português, com CLI, interpretador, biblioteca pad
 - recursos nativos de console, confirmação, progresso e conversões;
 - durações e timers nativos com `esperar`, `tempo.agora`, `tempo.depois` e `tempo.cada`;
 - conexões autorizadas com Android por USB/IP através de `#connector` e `#mobile`;
-- extensão VS Code 2.3.0 com novos snippets, hover e cores de sintaxe.
+- extensão VS Code 3.2.0 com IntelliSense contextual, aliases PT/EN, snippets e diagnósticos;
+- `return`/`retorne`, imports `as`/`como` e composição binária entre `#file`, `#audio` e mídia WhatsApp.
+
+`installer/version.json` é a fonte oficial da versão **3.2.0**, build **146**,
+canal `stable`. CLI, terminal, recursos PE, extensão e distribuição devem
+corresponder a esse registro. [Verificação da release local](docs/RELEASE_3_2_0.md).
+A versão não implica que todo o roadmap está
+pronto: veja [estado real das funcionalidades](docs/FEATURE_STATUS.md).
 
 ## Instalação no Windows
 
-Baixe `JLScript-2.3.0-windows-x64-setup.exe` na Release. Após instalar:
+O instalador desta versão é `JLScript-3.2.0-windows-x64-setup.exe` e o pacote
+portátil é `JLScript-3.2.0-windows-x64.zip`. A geração local não publica uma
+release no GitHub nem equivale a uma assinatura Authenticode. Após instalar:
 
 ```powershell
 jls version
 jls --help
 ```
 
-Consulte [docs/INSTALL.md](docs/INSTALL.md) e [docs/CHANGELOG.md](docs/CHANGELOG.md).
+Consulte [installer/README.md](installer/README.md) e [CHANGELOG.md](CHANGELOG.md).
 
 ## Tempo nativo
 

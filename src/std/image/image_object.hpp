@@ -1,7 +1,7 @@
 #pragma once
 
-#include "../../runtime/native_object.hpp"
-#include "../../runtime/value.hpp"
+#include "runtime/core/native_object.hpp"
+#include "runtime/core/value.hpp"
 
 #include <string>
 #include <vector>
@@ -10,6 +10,7 @@ class ImageObject final : public NativeObject
 {
 public:
     explicit ImageObject(const std::string &caminho);
+    explicit ImageObject(const std::vector<std::uint8_t>& encoded);
     bool possuiPropriedade(const std::string &nome) const override;
     Value obterPropriedade(const std::string &nome) const override;
     bool possuiMetodo(const std::string &nome) const override;
@@ -26,4 +27,5 @@ private:
     void girar(int graus);
     void espelhar();
     void salvar(const std::string &caminho) const;
+    Value pngBytes() const;
 };

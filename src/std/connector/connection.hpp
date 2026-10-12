@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../../runtime/native_object.hpp"
+#include "runtime/core/native_object.hpp"
 
 #include <cstdint>
 #include <functional>

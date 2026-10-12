@@ -25,15 +25,23 @@ class SelfCheck:
         command_expected: bool = False,
     ) -> SelfCheckResult:
         checks = [
-            "response_not_empty", "language_matches", "conversation_act_plan",
-            "topic_consistency", "command_routing", "code_provenance", "feature_policy",
+            "response_not_empty",
+            "language_matches",
+            "conversation_act_plan",
+            "topic_consistency",
+            "command_routing",
+            "code_provenance",
+            "feature_policy",
         ]
         failures: List[str] = []
         if not response.text.strip():
             failures.append("empty_response")
         if plan and plan.act == "ACKNOWLEDGE":
             checks.append("acknowledge_has_no_technical_content")
-            if response.code_blocks or any(section.get("kind") in {"code", "heading", "tip"} for section in response.sections):
+            if response.code_blocks or any(
+                section.get("kind") in {"code", "heading", "tip"}
+                for section in response.sections
+            ):
                 failures.append("acknowledge_contains_technical_section")
             if len(response.text) > 120:
                 failures.append("acknowledge_too_long")

@@ -1,7 +1,7 @@
-#include "process_handle.hpp"
+#include "std/process/process_handle.hpp"
 
-#include "../common/module_utils.hpp"
-#include "../../runtime/value.hpp"
+#include "std/common/module_utils.hpp"
+#include "runtime/core/value.hpp"
 
 #include <stdexcept>
 
@@ -96,15 +96,16 @@ Value ProcessHandle::obterPropriedade(const std::string &nome) const
 
 bool ProcessHandle::possuiMetodo(const std::string &nome) const
 {
-    return nome == "ativo" || nome == "esperar" || nome == "encerrar";
+    return nome == "ativo" || nome == "active" || nome == "esperar" || nome == "wait" ||
+           nome == "encerrar" || nome == "terminate";
 }
 
 Value ProcessHandle::executarMetodo(const std::string &nome, const std::vector<Value> &argumentos)
 {
     ModuleUtils::quantidade(argumentos, 0, 0, "process." + nome);
     std::lock_guard<std::mutex> trava(mutex);
-    if (nome == "ativo") return Value::fromBoolean(ativoSemTrava());
-    if (nome == "esperar") return Value::fromNumber(esperarSemTrava());
-    if (nome == "encerrar") { encerrarSemTrava(); return Value::null(); }
+    if (nome == "ativo" || nome == "active") return Value::fromBoolean(ativoSemTrava());
+    if (nome == "esperar" || nome == "wait") return Value::fromNumber(esperarSemTrava());
+    if (nome == "encerrar" || nome == "terminate") { encerrarSemTrava(); return Value::null(); }
     return NativeObject::executarMetodo(nome, argumentos);
 }

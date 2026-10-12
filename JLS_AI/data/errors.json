@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "sources": [
-    "src/errors/jerror.cpp",
-    "src/ai/jlai_locator.cpp"
+    "src/diagnostics/jerror.cpp",
+    "src/application/ai/jlai_locator.cpp"
   ],
   "errors": [
     {
@@ -11,7 +11,7 @@
       "topic": "variavel",
       "explanation": "Uma variável foi usada antes de ser declarada no escopo acessível.",
       "suggestion": "Declare com va/let/ins ou confira a grafia e o escopo.",
-      "source": "src/errors/jerror.cpp",
+      "source": "src/diagnostics/jerror.cpp",
       "origin": "jerror",
       "status": "classified"
     },
@@ -21,7 +21,7 @@
       "topic": "biblioteca",
       "explanation": "O resolvedor não encontrou um módulo oficial ou biblioteca externa.",
       "suggestion": "Confira o nome; módulos oficiais implementados usam import #nome.",
-      "source": "src/errors/jerror.cpp",
+      "source": "src/diagnostics/jerror.cpp",
       "origin": "jerror",
       "status": "classified"
     },
@@ -31,7 +31,7 @@
       "topic": "erro_sintaxe",
       "explanation": "O parser recebeu uma estrutura diferente da gramática implementada.",
       "suggestion": "Revise parênteses, chaves, aspas e separadores perto da linha informada.",
-      "source": "src/errors/jerror.cpp",
+      "source": "src/diagnostics/jerror.cpp",
       "origin": "jerror",
       "status": "classified"
     },
@@ -41,7 +41,7 @@
       "topic": "tempo",
       "explanation": "Uma operação recebeu um valor incompatível, incluindo duração negativa, texto ou unidade de tempo desconhecida.",
       "suggestion": "Use uma quantidade não negativa e uma unidade válida, como 500 ms ou 2 segundos.",
-      "source": "src/errors/jerror.cpp",
+      "source": "src/diagnostics/jerror.cpp",
       "origin": "jerror",
       "status": "classified"
     },
@@ -51,7 +51,7 @@
       "topic": "arquivo",
       "explanation": "O caminho informado não existe ou não pôde ser aberto.",
       "suggestion": "Confira caminho, extensão .jls e diretório atual.",
-      "source": "src/errors/jerror.cpp",
+      "source": "src/diagnostics/jerror.cpp",
       "origin": "jerror",
       "status": "classified"
     },
@@ -61,7 +61,7 @@
       "topic": "api",
       "explanation": "Código reservado para falhas de API não localizada.",
       "suggestion": "Envie a mensagem completa; o classificador atual não atribui automaticamente esse código.",
-      "source": "src/errors/jerror.cpp",
+      "source": "src/diagnostics/jerror.cpp",
       "origin": "jerror",
       "status": "reserved"
     },
@@ -71,7 +71,7 @@
       "topic": "api",
       "explanation": "Código reservado para falhas HTTP.",
       "suggestion": "Inclua URL, método e mensagem retornada; o classificador atual não o atribui automaticamente.",
-      "source": "src/errors/jerror.cpp",
+      "source": "src/diagnostics/jerror.cpp",
       "origin": "jerror",
       "status": "reserved"
     },
@@ -81,7 +81,7 @@
       "topic": "import",
       "explanation": "Código reservado para importações inválidas.",
       "suggestion": "Confira se o módulo oficial usa # e se está na lista do ModuleResolver.",
-      "source": "src/errors/jerror.cpp",
+      "source": "src/diagnostics/jerror.cpp",
       "origin": "jerror",
       "status": "reserved"
     },
@@ -91,7 +91,7 @@
       "topic": "funcao",
       "explanation": "A função, o método ou o membro chamado não foi encontrado no contexto atual.",
       "suggestion": "Confira a grafia, o import e se a função foi declarada antes da chamada.",
-      "source": "src/errors/jerror.cpp",
+      "source": "src/diagnostics/jerror.cpp",
       "origin": "jerror",
       "status": "classified"
     },
@@ -101,7 +101,7 @@
       "topic": "erro_runtime",
       "explanation": "Fallback do sistema de erros quando nenhuma categoria mais específica é reconhecida.",
       "suggestion": "Guarde a mensagem completa e o menor trecho que reproduz a falha.",
-      "source": "src/errors/jerror.cpp",
+      "source": "src/diagnostics/jerror.cpp",
       "origin": "jerror",
       "status": "classified"
     },
@@ -111,7 +111,7 @@
       "topic": "jls_ai",
       "explanation": "O localizador da JLS AI não encontrou python, python3 ou py no PATH.",
       "suggestion": "Instale/configure Python e reabra o terminal.",
-      "source": "src/ai/jlai_locator.cpp",
+      "source": "src/application/ai/jlai_locator.cpp",
       "origin": "locator",
       "status": "classified"
     },
@@ -121,7 +121,7 @@
       "topic": "jls_ai",
       "explanation": "O arquivo JLS_AI/main.py não foi localizado no projeto ou instalação.",
       "suggestion": "Confirme a instalação ou defina JLS_AI_PATH para o main.py correto.",
-      "source": "src/ai/jlai_locator.cpp",
+      "source": "src/application/ai/jlai_locator.cpp",
       "origin": "locator",
       "status": "classified"
     },
@@ -131,7 +131,7 @@
       "topic": "servidor",
       "explanation": "A porta HTTP é inválida, já está em uso ou não pôde ser vinculada.",
       "suggestion": "Encerre o processo conflitante ou use outra porta, por exemplo criarApi(3001).",
-      "source": "src/errors/jerror.cpp",
+      "source": "src/diagnostics/jerror.cpp",
       "origin": "jerror",
       "status": "classified"
     },
@@ -141,7 +141,7 @@
       "topic": "argumentos_nomeados",
       "explanation": "A chamada usa argumento inexistente, duplicado, fora de ordem ou omite um parâmetro obrigatório.",
       "suggestion": "Confira os nomes declarados pela função e mantenha argumentos posicionais antes dos nomeados.",
-      "source": "src/errors/jerror.cpp",
+      "source": "src/diagnostics/jerror.cpp",
       "origin": "jerror",
       "status": "classified"
     },
@@ -151,7 +151,7 @@
       "topic": "conector_mobile",
       "explanation": "A conexão USB, IP, Bluetooth ou Android falhou, está indisponível, não foi autorizada ou não suporta a operação solicitada.",
       "suggestion": "Confira transporte, identificador, pareamento/autorização, Android Platform Tools e disponibilidade do dispositivo.",
-      "source": "src/errors/jerror.cpp",
+      "source": "src/diagnostics/jerror.cpp",
       "origin": "jerror",
       "status": "classified"
     },
@@ -161,7 +161,7 @@
       "topic": "style",
       "explanation": "A propriedade não faz parte do esquema oficial de #style; o diagnóstico pode sugerir o nome correto.",
       "suggestion": "Confira a grafia da propriedade e os aliases em português e inglês de #style.",
-      "source": "src/errors/jerror.cpp",
+      "source": "src/diagnostics/jerror.cpp",
       "origin": "jerror",
       "status": "classified"
     },
@@ -171,57 +171,229 @@
       "topic": "style",
       "explanation": "O valor informado não atende ao tipo, intervalo ou unidade exigidos pela propriedade de #style.",
       "suggestion": "Siga o valor esperado indicado na mensagem, como opacidade entre 0 e 1.",
-      "source": "src/errors/jerror.cpp",
+      "source": "src/diagnostics/jerror.cpp",
       "origin": "jerror",
       "status": "classified"
     },
     {
-      "code": "JL803", "title": "Unidade de estilo inválida", "topic": "ui",
+      "code": "JL803",
+      "title": "Unidade de estilo inválida",
+      "topic": "ui",
       "explanation": "A medida usa uma unidade fora do conjunto visual tipado da JLScript.",
       "suggestion": "Use px, %, vh, vw, rem ou em.",
-      "source": "src/errors/jerror.cpp", "origin": "jerror", "status": "classified"
+      "source": "src/diagnostics/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
     },
     {
-      "code": "JL901", "title": "Elemento visual inválido", "topic": "ui",
+      "code": "JL901",
+      "title": "Elemento visual inválido",
+      "topic": "ui",
       "explanation": "A árvore #ui contém um elemento desconhecido ou um valor incompatível.",
       "suggestion": "Use div { text = \"...\" button = \"...\" }.",
-      "source": "src/errors/jerror.cpp", "origin": "jerror", "status": "classified"
+      "source": "src/diagnostics/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
     },
     {
-      "code": "JL902", "title": "Estilo visual inválido", "topic": "ui",
+      "code": "JL902",
+      "title": "Estilo visual inválido",
+      "topic": "ui",
       "explanation": "A janela nativa V1 não consegue aplicar o estilo informado.",
       "suggestion": "Use as propriedades e unidades suportadas pelo renderer Win32 V1.",
-      "source": "src/errors/jerror.cpp", "origin": "jerror", "status": "classified"
+      "source": "src/diagnostics/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
     },
     {
-      "code": "JL903", "title": "Janela inválida", "topic": "ui",
+      "code": "JL903",
+      "title": "Janela inválida",
+      "topic": "ui",
       "explanation": "A janela não foi configurada antes de abrir ou recebeu argumentos incorretos.",
       "suggestion": "Crie com ui.janela(), defina ui() e chame abrir().",
-      "source": "src/errors/jerror.cpp", "origin": "jerror", "status": "classified"
+      "source": "src/diagnostics/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
     },
     {
-      "code": "JL904", "title": "Falha na janela nativa", "topic": "ui",
+      "code": "JL904",
+      "title": "Falha na janela nativa",
+      "topic": "ui",
       "explanation": "O backend gráfico não conseguiu criar ou operar a janela.",
       "suggestion": "Execute em uma sessão Windows com desktop disponível.",
-      "source": "src/errors/jerror.cpp", "origin": "jerror", "status": "classified"
+      "source": "src/diagnostics/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
     },
     {
-      "code": "JL905", "title": "Atributo visual inválido", "topic": "ui",
+      "code": "JL905",
+      "title": "Atributo visual inválido",
+      "topic": "ui",
       "explanation": "O atributo não existe, possui tipo incorreto ou não pode ser usado nesse elemento.",
       "suggestion": "Confira os atributos globais e os atributos específicos de formulário.",
-      "source": "src/errors/jerror.cpp", "origin": "jerror", "status": "classified"
+      "source": "src/diagnostics/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
     },
     {
-      "code": "JL850", "title": "Falha de áudio", "topic": "audio",
+      "code": "JL850",
+      "title": "Falha de áudio",
+      "topic": "audio",
       "explanation": "O WAV PCM, o buffer ou o dispositivo de saída do Windows não conseguiu concluir a operação.",
       "suggestion": "Confira o arquivo WAV PCM e a disponibilidade do dispositivo de áudio do Windows.",
-      "source": "src/errors/jerror.cpp", "origin": "jerror", "status": "classified"
+      "source": "src/diagnostics/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
     },
     {
-      "code": "JL851", "title": "Formato de áudio não suportado", "topic": "audio",
+      "code": "JL851",
+      "title": "Formato de áudio não suportado",
+      "topic": "audio",
       "explanation": "O formato não possui decoder e backend reais integrados ao runtime atual.",
       "suggestion": "Use WAV PCM de 8, 16, 24 ou 32 bits; MP3 e AAC não são simulados.",
-      "source": "src/errors/jerror.cpp", "origin": "jerror", "status": "classified"
+      "source": "src/diagnostics/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
+    },
+    {
+      "code": "JL860",
+      "title": "Falha no banco de dados",
+      "topic": "database",
+      "explanation": "O driver SQL rejeitou a abertura, o comando, os parâmetros ou a transação solicitada.",
+      "suggestion": "Confira o caminho, o esquema, a sintaxe SQL e se a tabela ou transação já existe.",
+      "source": "src/diagnostics/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
+    },
+    {
+      "code": "JL870",
+      "title": "Pacote nao encontrado",
+      "topic": "pacotes",
+      "explanation": "O registry configurado nao fornece o pacote solicitado.",
+      "suggestion": "Use jls search ou configure --registry.",
+      "source": "src/diagnostics/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
+    },
+    {
+      "code": "JL871",
+      "title": "Versao de pacote incompativel",
+      "topic": "pacotes",
+      "explanation": "A versao nao existe ou nao atende SemVer/JLScript.",
+      "suggestion": "Confira jls info e o intervalo de versao do manifesto.",
+      "source": "src/diagnostics/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
+    },
+    {
+      "code": "JL872",
+      "title": "Manifesto de pacote invalido",
+      "topic": "pacotes",
+      "explanation": "O manifesto nao cumpre o contrato de pacotes.",
+      "suggestion": "Confira campos, caminhos, nomes reservados e schema.",
+      "source": "src/diagnostics/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
+    },
+    {
+      "code": "JL873",
+      "title": "Integridade do pacote invalida",
+      "topic": "pacotes",
+      "explanation": "O SHA-256 ou tamanho diverge do registry.",
+      "suggestion": "Confira a origem; a transacao foi revertida.",
+      "source": "src/diagnostics/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
+    },
+    {
+      "code": "JL874",
+      "title": "Dependencias incompativeis",
+      "topic": "pacotes",
+      "explanation": "As dependencias nao podem compartilhar as versoes exigidas.",
+      "suggestion": "Revise os intervalos em jls.json.",
+      "source": "src/diagnostics/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
+    },
+    {
+      "code": "JL875",
+      "title": "Dependencia circular",
+      "topic": "pacotes",
+      "explanation": "O grafo de dependencias contem um ciclo.",
+      "suggestion": "Corrija os manifestos dos pacotes envolvidos.",
+      "source": "src/diagnostics/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
+    },
+    {
+      "code": "JL876",
+      "title": "Plataforma incompativel",
+      "topic": "pacotes",
+      "explanation": "Pacote nao suporta a plataforma/arquitetura atual.",
+      "suggestion": "Use um artefato compativel com seu sistema.",
+      "source": "src/diagnostics/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
+    },
+    {
+      "code": "JL877",
+      "title": "Falha ao obter pacote",
+      "topic": "pacotes",
+      "explanation": "A origem local ou HTTPS nao entregou o artefato.",
+      "suggestion": "Confira registry, rede e permissao de leitura.",
+      "source": "src/diagnostics/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
+    },
+    {
+      "code": "JL878",
+      "title": "Falha ao extrair pacote",
+      "topic": "pacotes",
+      "explanation": "Arquivo invalido, caminho inseguro, link ou limite excedido.",
+      "suggestion": "Use um arquivo seguro e completo do registry.",
+      "source": "src/diagnostics/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
+    },
+    {
+      "code": "JL879",
+      "title": "Falha na transacao de pacotes",
+      "topic": "pacotes",
+      "explanation": "Ha concorrencia, mudanca de projeto ou transacao interrompida.",
+      "suggestion": "Recalcule o plano ou recupere com jls install --yes.",
+      "source": "src/diagnostics/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
+    },
+    {
+      "code": "JL880",
+      "title": "Pacote corrompido",
+      "topic": "pacotes",
+      "explanation": "Os arquivos instalados nao correspondem ao lockfile.",
+      "suggestion": "Execute jls install <pacote> --force --yes.",
+      "source": "src/diagnostics/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
+    },
+    {
+      "code": "JL881",
+      "title": "Provider nao instalado",
+      "topic": "database",
+      "explanation": "A biblioteca oficial nao encontrou a capacidade pedida no projeto.",
+      "suggestion": "Execute o jls install sugerido na mensagem.",
+      "source": "src/diagnostics/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
+    },
+    {
+      "code": "JL882",
+      "title": "Driver incompativel",
+      "topic": "database",
+      "explanation": "O provider nao possui adaptador compativel ou nao pode carregar suas dependencias.",
+      "suggestion": "Confira driver, capacidades e dependencias nativas.",
+      "source": "src/diagnostics/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
     }
   ]
 }

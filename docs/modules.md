@@ -1,15 +1,22 @@
 # Bibliotecas oficiais JLScript
 
-Bibliotecas oficiais usam `import #nome`. O alias é sempre declarado com
-`como`, inclusive em importações múltiplas:
+Bibliotecas oficiais usam `import #nome`. O alias pode ser declarado com
+`como` ou `as`, inclusive em importações múltiplas:
 
 ```jls
 import [#file como arquivo, #database como db, #env, #log]
+import [#audio as sound, #json as data]
 ```
 
 Quando há alias, somente o alias é criado no escopo. Os valores retornados são
 valores JLScript reais (objeto, lista, número, booleano ou texto), não JSON
 disfarçado de string. Falhas entram no diagnóstico oficial JLScript.
+
+As bibliotecas estabilizadas convergem os nomes PT/EN para a mesma função
+nativa. Exemplos: `file.ler/read`, `database.buscar/query`,
+`process.executar/run`, `thread.esperar/wait`, `image.salvar/save` e
+`crypto.aes.criptografar/encrypt`. O teste `official_library_aliases_en`
+exercita esses aliases pela CLI real; não existem duas implementações por idioma.
 
 ## `#file`
 
@@ -25,10 +32,19 @@ mostrar(arquivo.info("dados.txt").tamanho)
 
 ## `#database`
 
-`database.sqlite(caminho)` abre SQLite real. O banco oferece `executar`,
-`buscar`, `buscarUm`, `iniciar`, `confirmar`, `cancelar`, `ultimoId`,
-`alterados` e `fechar`. Use `?` e uma lista para binding seguro. MySQL e
-PostgreSQL não são expostos enquanto não houver drivers reais.
+`database.sqlite(caminho)` continua abrindo SQLite embutido. A API comum
+`database.conectar/connect(uri)` escolhe o driver: `sqlite://app.db` não exige
+pacote; `postgresql://...` e `postgres://...` usam o provider real instalado
+por `jls install postgresql` (Windows x64 nesta distribuição).
+
+O banco oferece `executar/execute`, `buscar/query`, `buscarUm/queryOne`,
+`iniciar/begin`, `confirmar/commit`, `cancelar/rollback`, `ultimoId/lastId`,
+`alterados/changes`, `fechar/close` e `capacidades/capabilities`. Use `?` e uma
+lista para binding seguro. PostgreSQL também aceita `$1`, `$2`, etc.; obtenha
+IDs por `INSERT ... RETURNING id`, pois `lastId` não é suportado nesse driver.
+MySQL, MariaDB e SQL Server ainda não têm adaptadores implementados. Falhas SQL
+entram em `JL860`; provider ausente em `JL881` e incompatível em `JL882`.
+Veja [pacotes/providers e testes reais](PACKAGE_MANAGER.md).
 
 ```jls
 import #database como db
@@ -131,6 +147,8 @@ PNG/JPEG/BMP. Dimensões excessivas são rejeitadas antes da decodificação.
 No Windows, a reprodução usa o dispositivo de saída real através de `waveOut`.
 O objeto mantém o processo vivo até o buffer terminar quando ainda está tocando.
 MP3/AAC retornam `JL851`; nenhum formato é anunciado sem decoder real.
+O teste público usa um WAV PCM real versionado, portanto pode ser executado
+diretamente com `jls run tests/modules/audio/audio.test.jls`.
 
 ## `#style`
 

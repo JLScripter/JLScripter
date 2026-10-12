@@ -1,9 +1,9 @@
-#include "xml_module.hpp"
+#include "std/xml/xml_module.hpp"
 
-#include "../common/module_utils.hpp"
-#include "../../runtime/list.hpp"
-#include "../../runtime/module.hpp"
-#include "../../runtime/object.hpp"
+#include "std/common/module_utils.hpp"
+#include "runtime/core/list.hpp"
+#include "runtime/core/module.hpp"
+#include "runtime/core/object.hpp"
 
 #include <cctype>
 #include <filesystem>
@@ -340,5 +340,8 @@ Module *XmlModule::criar()
         if (!arquivo) throw std::runtime_error("#xml.salvar falhou ao escrever: " + caminho.string());
         return Value::fromBoolean(true);
     });
+    xml->definirAliasNativo("read", "ler");
+    xml->definirAliasNativo("create", "criar");
+    xml->definirAliasNativo("save", "salvar");
     return xml;
 }

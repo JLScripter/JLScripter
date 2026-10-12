@@ -1,7 +1,7 @@
-#include "env_module.hpp"
+#include "std/env/env_module.hpp"
 
-#include "../common/module_utils.hpp"
-#include "../../runtime/module.hpp"
+#include "std/common/module_utils.hpp"
+#include "runtime/core/module.hpp"
 
 #include <cstdlib>
 #include <fstream>
@@ -84,5 +84,10 @@ Module *EnvModule::criar()
         }
         return Value::fromNumber(carregadas);
     });
+    env->definirAliasNativo("has", "tem");
+    env->definirAliasNativo("obter", "get");
+    env->definirAliasNativo("definir", "set");
+    env->definirAliasNativo("remove", "remover");
+    env->definirAliasNativo("load", "carregar");
     return env;
 }

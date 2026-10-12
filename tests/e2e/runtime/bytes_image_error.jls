@@ -1,0 +1,2 @@
+import [#image, #crypto]
+image.fromBytes(crypto.base64.decodeBytes("AP+AQQ=="))

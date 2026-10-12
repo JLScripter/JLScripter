@@ -1,10 +1,10 @@
-#include "thread_module.hpp"
+#include "std/thread/thread_module.hpp"
 
-#include "thread_task.hpp"
-#include "../common/module_utils.hpp"
-#include "../../runtime/function.hpp"
-#include "../../runtime/list.hpp"
-#include "../../runtime/module.hpp"
+#include "std/thread/thread_task.hpp"
+#include "std/common/module_utils.hpp"
+#include "runtime/core/function.hpp"
+#include "runtime/core/list.hpp"
+#include "runtime/core/module.hpp"
 
 #include <memory>
 #include <stdexcept>
@@ -34,5 +34,7 @@ Module *ThreadModule::criar(CallbackFactory criarCallback)
         for (const auto &tarefa : tarefas) resultados->adicionar(tarefa->esperar());
         return Value::fromLista(resultados);
     });
+    modulo->definirAliasNativo("create", "criar");
+    modulo->definirAliasNativo("run", "executar");
     return modulo;
 }

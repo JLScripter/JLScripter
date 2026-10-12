@@ -1,6 +1,0 @@
-#pragma once
-
-// Gerado pelo CMake a partir de installer/version.json.
-// Fonte unica de verdade: installer/version.json.
-#define JLS_VERSION "@JLS_VERSION@"
-#define JLS_BUILD "@JLS_BUILD@"

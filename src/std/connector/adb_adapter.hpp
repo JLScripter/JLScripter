@@ -1,7 +1,7 @@
 #pragma once
 
-#include "connection.hpp"
-#include "../../platform/external_process.hpp"
+#include "std/connector/connection.hpp"
+#include "platform/external_process.hpp"
 
 #include <cstdint>
 #include <string>

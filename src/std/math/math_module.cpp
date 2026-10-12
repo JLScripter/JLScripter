@@ -1,9 +1,9 @@
-#include "math_module.hpp"
+#include "std/math/math_module.hpp"
 
-#include "../../runtime/list.hpp"
-#include "../../runtime/module.hpp"
-#include "../../runtime/value.hpp"
-#include "../console.hpp"
+#include "runtime/core/list.hpp"
+#include "runtime/core/module.hpp"
+#include "runtime/core/value.hpp"
+#include "std/console/console.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -298,5 +298,21 @@ Module *MathModule::criar()
                         { exigir(a,1,"radianos"); return Value::fromNumber(numero(a[0])*3.14159265358979323846/180.0); });
     math->definirNativo("graus", [](const auto &a)
                         { exigir(a,1,"graus"); return Value::fromNumber(numero(a[0])*180.0/3.14159265358979323846); });
+    for (const auto &[alias, original] : std::vector<std::pair<std::string, std::string>>{
+             {"subtract", "subtrair"}, {"multiply", "multiplicar"}, {"sqrt", "raiz"},
+             {"cbrt", "raizCubica"}, {"abs", "absoluto"}, {"round", "arredondar"},
+             {"ceil", "teto"}, {"floor", "piso"}, {"trunc", "truncar"}, {"sin", "seno"},
+             {"cos", "cosseno"}, {"tan", "tangente"}, {"asin", "aseno"},
+             {"acos", "acosseno"}, {"atan", "atangente"}, {"mean", "media"},
+             {"median", "mediana"}, {"mode", "moda"}, {"max", "maximo"},
+             {"min", "minimo"}, {"variance", "variancia"}, {"standardDeviation", "desvioPadrao"},
+             {"sum", "somaLista"}, {"product", "produtoLista"}, {"vector", "vetor"},
+             {"format", "formatar"}, {"display", "exibir"}, {"normalize", "normalizar"},
+             {"add", "somar"}, {"dot", "produtoEscalar"}, {"cross", "produtoVetorial"},
+             {"distance", "distancia"}, {"matrix", "matriz"}, {"transpose", "transposta"},
+             {"determinant", "determinante"}, {"identity", "identidade"}, {"inverse", "inversa"},
+             {"random", "aleatorio"}, {"integer", "inteiro"}, {"decimal", "decimal"},
+             {"boolean", "booleano"}, {"radians", "radianos"}, {"degrees", "graus"}})
+        if (alias != original) math->definirAliasNativo(alias, original);
     return math;
 }

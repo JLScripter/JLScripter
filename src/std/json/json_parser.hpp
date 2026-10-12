@@ -1,5 +1,5 @@
 #pragma once
-#include "../../runtime/value.hpp"
+#include "runtime/core/value.hpp"
 #include <string>
 
 // Parser/escritor JSON compartilhado: usado pelo modulo oficial #json e

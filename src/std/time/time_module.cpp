@@ -1,8 +1,8 @@
-#include "time_module.hpp"
+#include "std/time/time_module.hpp"
 
-#include "../../runtime/function.hpp"
-#include "../../runtime/module.hpp"
-#include "../../runtime/object.hpp"
+#include "runtime/core/function.hpp"
+#include "runtime/core/module.hpp"
+#include "runtime/core/object.hpp"
 
 #include <chrono>
 #include <ctime>

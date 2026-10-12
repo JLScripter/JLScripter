@@ -1,15 +1,15 @@
 {
   "name": "jlscripter",
   "displayName": "JLScript Language",
-  "description": "Official language support for JLScript. Syntax highlighting, execution, snippets and developer tools.",
-  "version": "2.3.8",
+  "description": "JLScript no VS Code: IntelliSense, execução, entrada interativa, diagnósticos, snippets e assistência JLS AI.",
+  "version": "3.2.0",
   "publisher": "EohLczin",
   "repository": {
     "type": "git",
-    "url": "https://github.com/eohlczinn/JLScript.git"
+    "url": "https://github.com/JLScripter/JLScripter.git"
   },
   "license": "MIT",
-  "icon": "images/jls-file-icon.png",
+  "icon": "images/jls-logo.png",
   "engines": {
     "vscode": "^1.80.0"
   },
@@ -27,16 +27,17 @@
   ],
   "main": "./extension.js",
   "activationEvents": [
-    "onLanguage:jlscript",
+    "onLanguage:jls",
     "onCommand:jls.executar",
     "onCommand:jls.executarIA",
     "onCommand:jls.compilar",
-    "onCommand:jls.acompanharIA"
+    "onCommand:jls.acompanharIA",
+    "onLanguage:jlscript"
   ],
   "contributes": {
     "languages": [
       {
-        "id": "jlscript",
+        "id": "jls",
         "aliases": [
           "JLScript",
           "JLS"
@@ -53,15 +54,9 @@
     ],
     "grammars": [
       {
-        "language": "jlscript",
+        "language": "jls",
         "scopeName": "source.jls",
         "path": "./syntaxes/jls.tmLanguage.json"
-      }
-    ],
-    "snippets": [
-      {
-        "language": "jlscript",
-        "path": "./snippets/jls.json"
       }
     ],
     "commands": [
@@ -93,25 +88,50 @@
         "command": "jls.compilar",
         "title": "Verificar e Executar JLScript",
         "category": "JLScript"
+      },
+      {
+        "command": "jls.parar",
+        "title": "Parar execução JLS",
+        "category": "JLScript"
+      },
+      {
+        "command": "jls.ajuda",
+        "title": "Como usar JLScript: guia e atalhos",
+        "category": "JLScript"
       }
     ],
     "keybindings": [
       {
         "command": "jls.executar",
         "key": "ctrl+\\",
-        "when": "editorLangId == jlscript"
+        "when": "editorLangId == jls"
+      },
+      {
+        "command": "jls.executarIA",
+        "key": "ctrl+alt+enter",
+        "when": "editorLangId == jls"
+      },
+      {
+        "command": "jls.parar",
+        "key": "ctrl+alt+shift+enter",
+        "when": "editorLangId == jls"
+      },
+      {
+        "command": "jls.ajuda",
+        "key": "ctrl+alt+j",
+        "when": "editorLangId == jls"
       }
     ],
     "menus": {
       "editor/title": [
         {
           "command": "jls.executar",
-          "when": "editorLangId == jlscript",
+          "when": "editorLangId == jls",
           "group": "navigation@1"
         },
         {
           "command": "jls.executarIA",
-          "when": "editorLangId == jlscript",
+          "when": "editorLangId == jls",
           "group": "navigation@2"
         }
       ],
@@ -144,17 +164,53 @@
           "type": "boolean",
           "default": false,
           "description": "Display the Abstract Syntax Tree during execution."
+        },
+        "jls.intellisense.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "IntelliSense contextual de JLScript."
+        },
+        "jls.diagnostics.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Diagnósticos estáticos de JLScript."
+        },
+        "jls.semanticHighlighting.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Tokens semânticos conforme o tema do editor."
+        },
+        "jls.trace.server": {
+          "type": "string",
+          "enum": [
+            "off",
+            "verbose"
+          ],
+          "default": "off",
+          "description": "Rastreamento no Output JLScript Language Server."
         }
+      }
+    },
+    "configurationDefaults": {
+      "[jls]": {
+        "editor.wordBasedSuggestions": "off",
+        "editor.snippetSuggestions": "inline",
+        "editor.semanticHighlighting.enabled": true
       }
     }
   },
   "scripts": {
-    "test": "node tests/run-modes.test.js && node tests/jlsai-bridge.integration.test.js && node tests/time-language.test.js && node tests/runner-cancel.test.js && node tests/function-language.test.js && node tests/device-language.test.js && node tests/language-cleanup.test.js && node tests/style-language.test.js",
-    "package": "vsce package",
+    "test": "node tests/run-modes.test.js && node tests/jlsai-bridge.integration.test.js && node tests/time-language.test.js && node tests/runner-cancel.test.js && node tests/editor-input.test.js && node tests/function-language.test.js && node tests/device-language.test.js && node tests/language-cleanup.test.js && node tests/style-language.test.js && node tests/library-aliases.test.js && node tests/exception-language.test.js && node tests/contextual-language.test.js && node tests/metadata.test.js && node tests/model.test.js && node tests/visual.test.js",
+    "prepackage": "node -e \"require('fs').mkdirSync('dist', { recursive: true })\"",
+    "package": "vsce package --out dist/",
     "publish": "vsce publish",
     "publish:patch": "vsce publish patch",
     "publish:minor": "vsce publish minor",
-    "publish:major": "vsce publish major"
+    "publish:major": "vsce publish major",
+    "generate:metadata": "node scripts/generate-library-metadata.js",
+    "compile": "npm run generate:metadata && node scripts/check.js",
+    "lint": "node scripts/check.js",
+    "vscode:prepublish": "npm run compile"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",

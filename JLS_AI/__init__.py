@@ -5,4 +5,4 @@ from .core.engine import JLSAIEngine
 from .core.response import AIResponse
 
 __all__ = ["AIContext", "AIResponse", "JLSAIEngine"]
-__version__ = "1.0.0"
+__version__ = "3.2.0"

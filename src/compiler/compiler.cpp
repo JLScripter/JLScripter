@@ -1,9 +1,12 @@
-#include "compiler.hpp"
+#include "compiler/compiler.hpp"
 
-#include "cpp_generator.hpp"
-#include "../lexer/lexer.hpp"
-#include "../parser/parser.hpp"
-#include "../platform/external_process.hpp"
+#include "compiler/cpp_generator.hpp"
+#include "frontend/lexer/lexer.hpp"
+#include "frontend/parser/parser.hpp"
+#include "platform/external_process.hpp"
+#include "tooling/package/package.hpp"
+#include "tooling/package/package_metadata.hpp"
+#include "diagnostics/runtime_error.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -21,6 +24,12 @@ fs::path Compiler::compilarArquivo(const std::string &arquivoFonte, const std::s
         throw std::runtime_error("Arquivo nao encontrado: " + arquivoFonte);
     if (fonte.extension() != ".jls")
         throw std::runtime_error("Build aceita somente arquivo-fonte .jls: " + arquivoFonte);
+    const auto packageIssues = PackageManager::verifyProject(fonte);
+    if (!packageIssues.empty()) throw JLRuntimeError(JLErrorCode::PACKAGE_CORRUPT, packageIssues.front(), "build");
+    if (!jls::packages::readLock(jls::packages::projectRoot(fonte)).empty())
+        throw JLRuntimeError(JLErrorCode::DRIVER_INCOMPATIBLE,
+            "O backend C++ standalone ainda nao incorpora providers instalados.", "build", {}, {}, {}, {},
+            "Use jls build --target windows para empacotar runtime e dependencias verificadas.");
     std::ifstream entrada(fonte, std::ios::binary);
     std::string codigo((std::istreambuf_iterator<char>(entrada)), std::istreambuf_iterator<char>());
 

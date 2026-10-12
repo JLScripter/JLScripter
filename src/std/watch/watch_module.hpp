@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../../runtime/module.hpp"
+#include "runtime/core/module.hpp"
 
 // Ponto de entrada da biblioteca oficial #watch.
 class WatchModule {

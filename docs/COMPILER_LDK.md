@@ -3,7 +3,7 @@
 ## Arquitetura atual
 
 O bootstrap Stage 0 continua em C++. O núcleo compartilhado em
-`src/language/` é consumido tanto por `#compiler`/`#compilador` quanto pelos
+`src/tooling/language/` é consumido tanto por `#compiler`/`#compilador` quanto pelos
 comandos `jls language`. Não existe um segundo caminho de execução escondido.
 
 ```text
@@ -40,7 +40,7 @@ Uma feature fora de `READY` causa erro `JL904` durante `lang.build()`.
 
 ## Self-hosting
 
-`src/jls/tools/source_info.jls` é a primeira ferramenta interna escrita em
+`src/selfhost/tools/source_info.jls` é a primeira ferramenta interna escrita em
 JLScript. `jls selfhost test` executa essa ferramenta com o runtime oficial;
 ela lê o próprio source e usa `compiler.tokenize()` para obter tokens reais.
 

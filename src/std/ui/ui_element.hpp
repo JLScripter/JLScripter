@@ -1,11 +1,11 @@
 #pragma once
 
-#include "../../runtime/native_object.hpp"
+#include "runtime/core/native_object.hpp"
 #include <memory>
 #include <string>
 #include <vector>
 #include <unordered_map>
-#include "../../runtime/value.hpp"
+#include "runtime/core/value.hpp"
 
 struct UIElement final : NativeObject
 {
