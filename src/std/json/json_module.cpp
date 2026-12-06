@@ -1,3 +1,4 @@
+#include "std/common/productivity.hpp"
 #include "std/json/json_module.hpp"
 
 #include "std/json/json_parser.hpp"
@@ -221,5 +222,6 @@ Module * JsonModule::criar() {
             });
     });
 }
+jls::productivity::registerModule(*modulo, "json");
 return modulo;
 }

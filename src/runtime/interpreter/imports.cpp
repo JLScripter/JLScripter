@@ -16,6 +16,7 @@
 Value Interpreter::visitarImport(
     ImportNode *node)
 {
+    if (node->pacote.empty()) throw JLRuntimeError(JLErrorCode::INVALID_IMPORT, "Import exige um nome de modulo ou caminho nao vazio.", "import");
     // Restricted AI subprocesses cannot import source, packages or I/O modules.
     if (restrictedExecution && node->pacote != "#math" && node->pacote != "#calc" && node->pacote != "#json")
         throw std::runtime_error("Execucao restrita da IA: import permitido somente para #calc/#math e #json; acesso externo bloqueado.");
@@ -69,9 +70,10 @@ Value Interpreter::visitarImport(
     return valor;
 }
 
-std::unique_ptr<Module> Interpreter::carregarPacote(const std::string &name, const std::filesystem::path &entry)
+std::unique_ptr<Module> Interpreter::carregarPacote(const std::string &name, const std::filesystem::path &entry, bool captureSource)
 {
     const auto source = jls::packages::readText(entry);
+    if (captureSource) UIWeb::captureSource(entry, source);
     Lexer lexer(source);
     Parser parser(lexer.analisar());
     const auto tree = parser.analisar();
@@ -79,6 +81,13 @@ std::unique_ptr<Module> Interpreter::carregarPacote(const std::string &name, con
     auto scope = std::make_shared<Scope>(&global);
     Scope *previous = escopoAtual;
     escopoAtual = scope.get();
+    auto previousImports = std::move(importedSources);
+    importedSources.clear();
+    struct ImportSetGuard {
+        std::unordered_set<std::string>& current;
+        std::unordered_set<std::string> previous;
+        ~ImportSetGuard() {current.swap(previous);}
+    } importGuard{importedSources,std::move(previousImports)};
     try
     {
         executar(tree, entry.u8string());
@@ -107,8 +116,6 @@ Value Interpreter::visitarImportList(ImportListNode *node)
 Value Interpreter::importarFonte(ImportNode *node)
 {
     namespace fs = std::filesystem;
-    if (!node->apelido.empty())
-        throw JLRuntimeError(JLErrorCode::INVALID_IMPORT, "Import de arquivo .jls compartilha o escopo atual e nao aceita alias.", "import");
 
     fs::path path = fs::u8path(node->pacote);
     if (path.is_relative())
@@ -119,6 +126,7 @@ Value Interpreter::importarFonte(ImportNode *node)
     if (error || !fs::is_regular_file(path))
         throw JLRuntimeError(JLErrorCode::FILE_NOT_FOUND, "Arquivo importado nao encontrado: " + node->pacote, "import");
     if (path.extension() == ".jlb") {
+        if (!node->apelido.empty()) throw JLRuntimeError(JLErrorCode::INVALID_IMPORT, "Manifesto JLB define seus proprios aliases.", "import");
         for (const auto &binding : jls::libraries::explicitBindings(path)) {
             ImportNode item("#"+binding.module,binding.alias);
             visitarImport(&item);
@@ -131,6 +139,22 @@ Value Interpreter::importarFonte(ImportNode *node)
     const std::string key = path.u8string();
     if (std::find(sourceStack.begin(), sourceStack.end(), path) != sourceStack.end())
         throw JLRuntimeError(JLErrorCode::INVALID_IMPORT, "Import circular detectado em: " + key, "import");
+    // Aliased imports use their own module scope and a per-interpreter cache.
+    // Unaliased imports retain the historical shared-scope behavior.
+    if (!node->apelido.empty()) {
+        const auto registryKey = "@source:" + key;
+        if (escopoAtual->existe(node->apelido)) {
+            const auto previous = escopoAtual->obter(node->apelido);
+            if (previous.tipo == ValueType::MODULE && moduleRegistry.possui(registryKey, false)
+                && previous.modulo == moduleRegistry.resolver(registryKey)) return previous;
+            throw JLRuntimeError(JLErrorCode::INVALID_IMPORT, "Alias ja em uso: " + node->apelido, "import");
+        }
+        if (!moduleRegistry.possui(registryKey, false))
+            moduleRegistry.registrar(registryKey, {}, [this, path] {return carregarPacote(path.stem().u8string(), path, true);}, false);
+        auto module = Value::fromModule(moduleRegistry.resolver(registryKey));
+        escopoAtual->definir(node->apelido, module);
+        return module;
+    }
     if (importedSources.find(key) != importedSources.end())
         return Value::null();
 

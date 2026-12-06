@@ -346,6 +346,36 @@ namespace Collections
                     result.push_back(value);
             return newList(result);
         }
+        case O::LISTA_zip:
+        case O::LISTA_enumerate:
+        case O::LISTA_pairwise:
+        case O::LISTA_windows:
+        {
+            constexpr std::size_t limit = 2000000;
+            std::vector<Value> result;
+            if (op == O::LISTA_zip) {
+                const auto &other = list(args[0]).valores;
+                const auto count = std::min(values.size(), other.size());
+                if(count>limit/2) fail("CollectionLimitError", "Resultado excede 2 milhoes de elementos.", JLErrorCode::ARGUMENT);
+                result.reserve(count);
+                for(std::size_t i=0;i<count;++i)result.push_back(newList({values[i],other[i]}));
+            } else if (op == O::LISTA_enumerate) {
+                const auto start=args.empty()?0:integer(args[0],"Inicio");
+                if(values.size()>limit/2)fail("CollectionLimitError", "Resultado excede 2 milhoes de elementos.", JLErrorCode::ARGUMENT);
+                result.reserve(values.size());
+                for(std::size_t i=0;i<values.size();++i)result.push_back(newList({Value::fromNumber(static_cast<double>(start)+i),values[i]}));
+            } else {
+                const auto width=op==O::LISTA_pairwise?2:integer(args[0],"Tamanho");
+                const auto step=op==O::LISTA_pairwise||args.size()==1?1:integer(args[1],"Passo");
+                if(!width||!step)fail("ArgumentError", "Tamanho e passo devem ser positivos.", JLErrorCode::ARGUMENT);
+                if(width>values.size())return newList();
+                const auto count=1+(values.size()-width)/step;
+                if(count>limit/width)fail("CollectionLimitError", "Resultado excede 2 milhoes de elementos.", JLErrorCode::ARGUMENT);
+                result.reserve(count);
+                for(std::size_t i=0;i<count;++i){const auto start=i*step;result.push_back(newList(std::vector<Value>(values.begin()+start,values.begin()+start+width)));}
+            }
+            return newList(result);
+        }
         case O::LISTA_chunk:
         {
             auto size = integer(args[0], "Tamanho");

@@ -303,7 +303,17 @@ namespace
         bool possuiMetodo(const std::string &n) const override { return ApiContract::contains("ApiResponse", n, "method"); }
         Value executarMetodo(const std::string &n, const std::vector<Value> &a) override
         {
+            if (n == "cabecalho" || n == "header") {
+                NativeValidation::count(a.size(), 1, 1, n);
+                const auto key=text(a[0],"header");
+                return headers.objeto->existe(key)?headers.objeto->obter(key):Value::null();
+            }
             NativeValidation::count(a.size(), 0, 0, n);
+            if(n=="exigirSucesso"||n=="raiseForStatus") {
+                if(response.status<200||response.status>=300)
+                    fail("ApiStatusError","Servidor retornou HTTP "+std::to_string(response.status)+".",response.url,method,response.status);
+                return data;
+            }
             if (n == "json")
                 return parse();
             if (n == "txt")
@@ -469,7 +479,7 @@ namespace
                     hasBody = true;
                 }
             }
-            else if (n == "get" || n == "delete")
+            else if (n == "get" || n == "delete" || n == "head")
             {
                 NativeValidation::count(args.size(), 0, 2, n);
                 std::size_t i = 0;
@@ -514,7 +524,7 @@ void NativeApi::registrar(Module &module, const std::shared_ptr<AsyncContext> &c
 {
     module.definirNativo("__call", [context](const std::vector<Value> &args)
                          {NativeValidation::count(args.size(),1,1,"api");return Value::fromNative(std::make_shared<ApiClient>(context,text(args[0],"url"))); });
-    for (const std::string method : {"get", "post", "put", "patch", "delete", "req"})
+    for (const std::string method : {"get", "head", "post", "put", "patch", "delete", "req"})
         module.definirNativo(method, [context, method](const std::vector<Value> &args)
                              {
             if(method=="req")

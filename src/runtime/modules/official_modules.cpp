@@ -2,7 +2,6 @@
 #include "runtime/modules/module_registry.hpp"
 #include "runtime/core/module.hpp"
 #include "std/calc/calc_module.hpp"
-#include "std/build/build_module.hpp"
 #include "std/system/system_module.hpp"
 #include "std/whatsapp/whatsapp_module.hpp"
 #include "std/watch/watch_module.hpp"
@@ -63,8 +62,6 @@ void registrarModulosOficiais(ModuleRegistry &registry, TimeRuntime &time,
                        { return std::unique_ptr<Module>(TestModule::criar(callback)); });
     registry.registrar("cli", {}, [callback]
                        { return std::unique_ptr<Module>(CliModule::criar(callback)); });
-    registry.registrar("build", {}, [callback]
-                       { return std::unique_ptr<Module>(BuildModule::criar(callback)); });
     registry.registrar("thread", {}, [isolatedCallback]
                        { return std::unique_ptr<Module>(ThreadModule::criar(isolatedCallback)); });
     // Globals stay available, but do not silently expand the import surface.

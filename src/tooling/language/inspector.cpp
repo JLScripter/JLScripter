@@ -400,14 +400,21 @@ class Analyzer {
       load(provider->entry);
       return;
     }
-    if (!node->apelido.empty())
-      diagnose("JL010",
-               "Imports de fonte compartilham escopo e nao aceitam alias.",
-               point);
     auto path = fs::u8path(spec);
     if (path.is_relative())
       path = current->path.parent_path() / path;
-    load(path);
+    if (!node->apelido.empty() && path.extension()==".jls") {
+      // A source module sees globals, not the caller's local variables.
+      auto savedScopes=scopes;auto savedDeclarations=declarations;auto savedVisited=visited;
+      scopes.resize(1);declarations.resize(1);scopes.emplace_back();declarations.emplace_back();visited.clear();
+      try {load(path);} catch (...) {scopes=std::move(savedScopes);declarations=std::move(savedDeclarations);visited=std::move(savedVisited);throw;}
+      scopes=std::move(savedScopes);declarations=std::move(savedDeclarations);visited=std::move(savedVisited);
+      scopes.back()[node->apelido]=Type{"module"};
+      declarations.back().insert(node->apelido);
+    } else {
+      if(!node->apelido.empty())diagnose("JL010","Manifesto JLB define seus proprios aliases.",point);
+      load(path);
+    }
   }
   void sequence(const std::vector<ASTNode *> &nodes) {
     for (auto n : nodes)

@@ -1,3 +1,4 @@
+#include "std/common/productivity.hpp"
 #include "std/ia/ia_module.hpp"
 #include "std/ia/ia_session.hpp"
 #include "std/common/module_utils.hpp"
@@ -68,5 +69,6 @@ Module *IaModule::criar() {
     });
     modulo->definirAliasNativo("readDataset","lerDataset");
     modulo->definirAliasNativo("splitDataset","dividirDataset");
+    jls::productivity::registerModule(*modulo, "ia");
     return modulo.release();
 }

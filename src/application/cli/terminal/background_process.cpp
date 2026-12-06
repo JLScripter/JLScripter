@@ -29,58 +29,6 @@ struct BackgroundProcess::Native
 #endif
 };
 
-#ifdef _WIN32
-std::uint32_t BackgroundProcess::launchLogged(const std::string& executable,
-                                              const std::vector<std::string>& arguments,
-                                              const std::filesystem::path& log)
-{
-    struct Handle {
-        HANDLE value;
-        ~Handle() { if (value != INVALID_HANDLE_VALUE) CloseHandle(value); }
-    };
-    SECURITY_ATTRIBUTES attributes{sizeof(attributes), nullptr, TRUE};
-    const Handle input{CreateFileW(L"NUL", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
-                                   &attributes, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr)};
-    const Handle output{CreateFileW(log.c_str(), GENERIC_WRITE, FILE_SHARE_READ,
-                                    &attributes, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr)};
-    if (input.value == INVALID_HANDLE_VALUE || output.value == INVALID_HANDLE_VALUE)
-        throw std::runtime_error("Nao foi possivel abrir a entrada ou o log do build.");
-
-    SIZE_T size = 0;
-    InitializeProcThreadAttributeList(nullptr, 1, 0, &size);
-    std::vector<unsigned char> buffer(size);
-    auto list = reinterpret_cast<PPROC_THREAD_ATTRIBUTE_LIST>(buffer.data());
-    if (!size || !InitializeProcThreadAttributeList(list, 1, 0, &size))
-        throw std::runtime_error("Nao foi possivel inicializar os handles do build.");
-    struct Attributes {
-        PPROC_THREAD_ATTRIBUTE_LIST list;
-        ~Attributes() { DeleteProcThreadAttributeList(list); }
-    } guard{list};
-    HANDLE allowed[]{input.value, output.value};
-    if (!UpdateProcThreadAttribute(list, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, allowed,
-                                   sizeof(allowed), nullptr, nullptr))
-        throw std::runtime_error("Nao foi possivel restringir os handles do build.");
-
-    STARTUPINFOEXW startup{};
-    startup.StartupInfo.cb = sizeof(startup);
-    startup.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
-    startup.StartupInfo.hStdInput = input.value;
-    startup.StartupInfo.hStdOutput = startup.StartupInfo.hStdError = output.value;
-    startup.lpAttributeList = list;
-    PROCESS_INFORMATION process{};
-    auto command = ExternalProcess::commandLineWindows(executable, arguments);
-    const auto path = std::filesystem::u8path(executable);
-    if (!CreateProcessW(path.c_str(), command.data(), nullptr, nullptr, TRUE,
-                        CREATE_NO_WINDOW | EXTENDED_STARTUPINFO_PRESENT, nullptr, nullptr,
-                        &startup.StartupInfo, &process))
-        throw std::runtime_error("Falha iniciando build em segundo plano (Windows " +
-                                 std::to_string(GetLastError()) + ").");
-    CloseHandle(process.hThread);
-    CloseHandle(process.hProcess);
-    return process.dwProcessId;
-}
-#endif
-
 BackgroundProcess::BackgroundProcess(const std::string& executable, const std::vector<std::string>& arguments)
     : native(std::make_unique<Native>())
 {

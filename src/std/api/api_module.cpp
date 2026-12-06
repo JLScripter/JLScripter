@@ -1,3 +1,4 @@
+#include "std/common/productivity.hpp"
 #include "std/api/api_module.hpp"
 
 #include "network/http/server/api_functions.hpp"
@@ -157,5 +158,6 @@ Module * ApiModule::criar() {
                 argumentos.size() > 2?argumentos[2]: Value());
         });
 
-    return modulo;
+    jls::productivity::registerModule(*modulo, "api");
+return modulo;
 }

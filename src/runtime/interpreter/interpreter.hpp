@@ -110,7 +110,7 @@ private:
         ImportNode *node);
     Value visitarImportList(ImportListNode *node);
     Value importarFonte(ImportNode *node);
-    std::unique_ptr<Module> carregarPacote(const std::string &name, const std::filesystem::path &entry);
+    std::unique_ptr<Module> carregarPacote(const std::string &name, const std::filesystem::path &entry, bool captureSource = false);
     CallArguments avaliarArgumentos(
         const std::vector<ASTNode *> &posicionais,
         const std::vector<NamedArgumentNode *> &nomeados,

@@ -1,8 +1,6 @@
 #pragma once
 
 #include <memory>
-#include <cstdint>
-#include <filesystem>
 #include <optional>
 #include <string>
 #include <vector>
@@ -18,11 +16,6 @@ public:
     std::optional<int> status();
     int wait();
     void stop();
-#ifdef _WIN32
-    static std::uint32_t launchLogged(const std::string& executable,
-                                      const std::vector<std::string>& arguments,
-                                      const std::filesystem::path& log);
-#endif
 
 private:
     struct Native;
