@@ -1,15 +1,15 @@
 {
   "name": "jlscripter",
   "displayName": "JLScript Language",
-  "description": "JLScript no VS Code: IntelliSense, execução, entrada interativa, diagnósticos, snippets e assistência JLS AI.",
-  "version": "3.2.0",
+  "description": "Suporte oficial a JLScript com execução inteligente, autocomplete, informações do código e diagnósticos.",
+  "version": "4.2.0",
   "publisher": "EohLczin",
   "repository": {
     "type": "git",
     "url": "https://github.com/JLScripter/JLScripter.git"
   },
   "license": "MIT",
-  "icon": "images/jls-logo.png",
+  "icon": "images/jls-extension-logo.png",
   "engines": {
     "vscode": "^1.80.0"
   },
@@ -28,10 +28,6 @@
   "main": "./extension.js",
   "activationEvents": [
     "onLanguage:jls",
-    "onCommand:jls.executar",
-    "onCommand:jls.executarIA",
-    "onCommand:jls.compilar",
-    "onCommand:jls.acompanharIA",
     "onLanguage:jlscript"
   ],
   "contributes": {
@@ -47,8 +43,8 @@
         ],
         "configuration": "./language-configuration.json",
         "icon": {
-          "light": "./images/jls-file-icon.png",
-          "dark": "./images/jls-file-icon.png"
+          "light": "./images/jls-extension-logo.png",
+          "dark": "./images/jls-extension-logo.png"
         }
       }
     ],
@@ -70,26 +66,6 @@
         }
       },
       {
-        "command": "jls.executarIA",
-        "title": "Executar com JLS AI",
-        "category": "JLScript",
-        "icon": {
-          "light": "./assets/run-jlsai.png",
-          "dark": "./assets/run-jlsai.png"
-        }
-      },
-      {
-        "command": "jls.acompanharIA",
-        "title": "JLS_AI: Acompanhar arquivo ao vivo",
-        "category": "JLScript",
-        "icon": "$(eye)"
-      },
-      {
-        "command": "jls.compilar",
-        "title": "Verificar e Executar JLScript",
-        "category": "JLScript"
-      },
-      {
         "command": "jls.parar",
         "title": "Parar execução JLS",
         "category": "JLScript"
@@ -98,17 +74,62 @@
         "command": "jls.ajuda",
         "title": "Como usar JLScript: guia e atalhos",
         "category": "JLScript"
+      },
+      {
+        "command": "jls.preview",
+        "title": "Abrir Preview Studio",
+        "category": "JLScript"
+      },
+      {
+        "command": "jls.previewWasm",
+        "title": "Visualizar distribuição WASM",
+        "category": "JLScript"
+      },
+      {
+        "command": "jls.build",
+        "title": "Compilar arquivo",
+        "category": "JLScript"
+      },
+      {
+        "command": "jls.dist",
+        "title": "Gerar distribuição web",
+        "category": "JLScript"
+      },
+      {
+        "command": "jls.distWasm",
+        "title": "Gerar distribuição WASM",
+        "category": "JLScript"
+      },
+      {
+        "command": "jls.distPwa",
+        "title": "Gerar distribuição WASM / PWA",
+        "category": "JLScript"
+      },
+      {
+        "command": "jls.disc",
+        "title": "Empacotar aplicativo Windows",
+        "category": "JLScript"
+      },
+      {
+        "command": "jls.test",
+        "title": "Executar testes do projeto",
+        "category": "JLScript"
+      },
+      {
+        "command": "jls.check",
+        "title": "Verificar arquivo",
+        "category": "JLScript"
+      },
+      {
+        "command": "jls.dependencies",
+        "title": "Listar dependências instaladas",
+        "category": "JLScript"
       }
     ],
     "keybindings": [
       {
         "command": "jls.executar",
         "key": "ctrl+\\",
-        "when": "editorLangId == jls"
-      },
-      {
-        "command": "jls.executarIA",
-        "key": "ctrl+alt+enter",
         "when": "editorLangId == jls"
       },
       {
@@ -120,6 +141,11 @@
         "command": "jls.ajuda",
         "key": "ctrl+alt+j",
         "when": "editorLangId == jls"
+      },
+      {
+        "command": "editor.action.inlineSuggest.commit",
+        "key": "tab",
+        "when": "editorTextFocus && (editorLangId == jls || editorLangId == jlscript) && inlineSuggestionVisible && !suggestWidgetVisible && !editorTabMovesFocus && !inSnippetMode"
       }
     ],
     "menus": {
@@ -128,42 +154,48 @@
           "command": "jls.executar",
           "when": "editorLangId == jls",
           "group": "navigation@1"
-        },
-        {
-          "command": "jls.executarIA",
-          "when": "editorLangId == jls",
-          "group": "navigation@2"
         }
       ],
       "commandPalette": [
         {
           "command": "jls.executar"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "jls.preview",
+          "when": "editorLangId == jls && resourceScheme == file",
+          "group": "jls"
         },
         {
-          "command": "jls.executarIA"
+          "command": "jls.build",
+          "when": "editorLangId == jls && resourceScheme == file",
+          "group": "jls"
         },
         {
-          "command": "jls.compilar"
+          "command": "jls.check",
+          "when": "editorLangId == jls && resourceScheme == file",
+          "group": "jls"
         }
       ]
     },
     "configuration": {
       "title": "JLScript",
       "properties": {
+        "jlscript.runMode": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "terminal",
+            "output"
+          ],
+          "default": "auto",
+          "description": "Automático usa Output para programas simples e terminal para entrada, UI e servidores. Terminal força execução no terminal; Output mantém a detecção de recursos interativos."
+        },
         "jlscript.compilerPath": {
           "type": "string",
           "default": "jls.exe",
-          "description": "Path to the JLScript executable."
-        },
-        "jlscript.autoRun": {
-          "type": "boolean",
-          "default": false,
-          "description": "Automatically execute the file after saving."
-        },
-        "jlscript.traceAST": {
-          "type": "boolean",
-          "default": false,
-          "description": "Display the Abstract Syntax Tree during execution."
+          "description": "Caminho do executável JLScript (jls.exe no Windows). O padrão procura a instalação oficial e o PATH do sistema."
         },
         "jls.intellisense.enabled": {
           "type": "boolean",
@@ -188,6 +220,33 @@
           ],
           "default": "off",
           "description": "Rastreamento no Output JLScript Language Server."
+        },
+        "jls.intellisense.inline.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Sugestões inline do IntelliSense local. Não são respostas da IA nem chamam modelos."
+        },
+        "jls.intellisense.backend": {
+          "type": "string",
+          "enum": [
+            "native",
+            "wasm"
+          ],
+          "default": "native",
+          "scope": "resource",
+          "description": "Seleciona o catálogo de UIWindow oferecido pelo IntelliSense."
+        },
+        "jls.intellisense.inlayHints": {
+          "type": "boolean",
+          "default": false,
+          "scope": "resource",
+          "description": "Exibe o tipo inferido junto das declarações de variáveis."
+        },
+        "jls.intellisense.codeLens": {
+          "type": "boolean",
+          "default": false,
+          "scope": "resource",
+          "description": "Mostra Executar JLS e Verificar acima do código."
         }
       }
     },
@@ -195,14 +254,85 @@
       "[jls]": {
         "editor.wordBasedSuggestions": "off",
         "editor.snippetSuggestions": "inline",
-        "editor.semanticHighlighting.enabled": true
+        "editor.semanticHighlighting.enabled": true,
+        "editor.inlineSuggest.enabled": true,
+        "editor.tabCompletion": "on",
+        "editor.quickSuggestions": {
+          "other": "on",
+          "comments": "off",
+          "strings": "off"
+        },
+        "editor.suggestOnTriggerCharacters": true,
+        "editor.parameterHints.enabled": true
       }
-    }
+    },
+    "semanticTokenScopes": [
+      {
+        "language": "jls",
+        "scopes": {
+          "namespace": [
+            "entity.name.namespace.jls"
+          ],
+          "function": [
+            "entity.name.function.jls"
+          ],
+          "method": [
+            "entity.name.function.member.jls"
+          ],
+          "function.defaultLibrary": [
+            "support.function.builtin.jls"
+          ],
+          "type": [
+            "entity.name.type.jls"
+          ],
+          "variable": [
+            "variable.other.readwrite.jls"
+          ],
+          "parameter": [
+            "variable.parameter.jls"
+          ],
+          "property": [
+            "variable.other.property.jls"
+          ],
+          "keyword": [
+            "keyword.control.jls"
+          ],
+          "string": [
+            "string.quoted.double.jls"
+          ],
+          "number": [
+            "constant.numeric.jls"
+          ],
+          "comment": [
+            "comment.line.double-slash.jls"
+          ],
+          "operator": [
+            "keyword.operator.jls"
+          ]
+        }
+      }
+    ],
+    "themes": [
+      {
+        "label": "JLScript Neon",
+        "uiTheme": "vs-dark",
+        "path": "./themes/jls-neon.json"
+      }
+    ],
+    "iconThemes": [
+      {
+        "id": "jlscript-icons",
+        "label": "JLScript Icons",
+        "path": "./themes/jls-icons.json"
+      }
+    ]
   },
   "scripts": {
-    "test": "node tests/run-modes.test.js && node tests/jlsai-bridge.integration.test.js && node tests/time-language.test.js && node tests/runner-cancel.test.js && node tests/editor-input.test.js && node tests/function-language.test.js && node tests/device-language.test.js && node tests/language-cleanup.test.js && node tests/style-language.test.js && node tests/library-aliases.test.js && node tests/exception-language.test.js && node tests/contextual-language.test.js && node tests/metadata.test.js && node tests/model.test.js && node tests/visual.test.js",
+    "test": "node ../tests/editor/execution-policy.test.js && node ../tests/editor/smart-runner.test.js && node ../tests/editor/run-modes.test.js && node ../tests/editor/time-language.test.js && node ../tests/editor/runner-cancel.test.js && node ../tests/editor/editor-input.test.js && node ../tests/editor/function-language.test.js && node ../tests/editor/device-language.test.js && node ../tests/editor/language-cleanup.test.js && node ../tests/editor/style-language.test.js && node ../tests/editor/library-aliases.test.js && node ../tests/editor/exception-language.test.js && node ../tests/editor/contextual-language.test.js && node ../tests/editor/metadata.test.js && node ../tests/editor/native-api.test.js && node ../tests/editor/model.test.js && node ../tests/editor/visual.test.js && node ../tests/editor/inline-completion.test.js && node ../tests/editor/jlb-manifest.test.js",
     "prepackage": "node -e \"require('fs').mkdirSync('dist', { recursive: true })\"",
-    "package": "vsce package --out dist/",
+    "test:vscode": "powershell -NoProfile -File scripts/test-smart-runner.ps1 -Language",
+    "test:vscode:language": "powershell -NoProfile -File scripts/test-smart-runner.ps1 -Language",
+    "package": "vsce package --no-rewrite-relative-links --out dist/",
     "publish": "vsce publish",
     "publish:patch": "vsce publish patch",
     "publish:minor": "vsce publish minor",
@@ -210,11 +340,17 @@
     "generate:metadata": "node scripts/generate-library-metadata.js",
     "compile": "npm run generate:metadata && node scripts/check.js",
     "lint": "node scripts/check.js",
-    "vscode:prepublish": "npm run compile"
+    "vscode:prepublish": "npm run compile",
+    "test:tools": "npm --prefix ../vscode-extension-tools test"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
     "@types/vscode": "^1.80.0",
     "@vscode/vsce": "^3.0.0"
+  },
+  "homepage": "https://blog-jlscript.netlify.app/",
+  "galleryBanner": {
+    "color": "#101014",
+    "theme": "dark"
   }
 }

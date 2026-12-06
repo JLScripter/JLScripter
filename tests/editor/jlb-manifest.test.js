@@ -1,0 +1,38 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { pathToFileURL } = require("node:url");
+const { linkedBindings, inspect } = require("../../vscode-extension/language/model/jlb-index");
+const { SourceIndex, sourceDocument } = require("../../vscode-extension/language/model/source-index");
+const parser = require("../../vscode-extension/language/model/parser");
+const resolution = require("../../vscode-extension/language/model/resolution");
+const root = fs.mkdtempSync(path.join(os.tmpdir(), "jls-jlb-editor-"));
+try {
+  const file = path.join(root, "app.jls"), manifest = path.join(root, "libraries.jlb");
+  fs.writeFileSync(file, "dados.");
+  fs.writeFileSync(manifest, 'imports { #json: "dados" #cli: "terminal" } JLScript(src="app.jls");');
+  fs.writeFileSync(path.join(root, "binary.jlb"), Buffer.from("JLSB"));
+  assert.deepEqual(linkedBindings(file), [{module:"json",alias:"dados"},{module:"cli",alias:"terminal"}]);
+  const uri = { fsPath: file, toString: () => pathToFileURL(file).href };
+  const doc = sourceDocument("dados.", uri, 1), index = new SourceIndex({roots:[root]});
+  parser.setSourceIndex(index);
+  assert(parser.visible(parser.analyze(doc), 0, "bindings").some(b => b.name === "dados" && b.module === "json"));
+  assert(resolution.member(doc, doc.positionAt(6), "dados.stringify"));
+  fs.writeFileSync(manifest, 'imports { #json: "novo" } JLScript(src="app.jls");');
+  index.invalidate(manifest);
+  assert(parser.visible(parser.analyze(doc), 0, "bindings").some(b => b.name === "novo"));
+  assert(!parser.visible(parser.analyze(doc), 0, "bindings").some(b => b.name === "dados"));
+  fs.writeFileSync(manifest, 'imports { #json: "dup" #cli: "dup" } JLScript(src="app.jls");');
+  assert.deepEqual(linkedBindings(file), []);
+  const include = path.join(root, "shared.jlb");
+  fs.writeFileSync(include, "imports { #icons }");
+  fs.writeFileSync(manifest, 'imports { "shared.jlb"; #json } JLScript(src=["app.jls"]);');
+  assert.deepEqual(linkedBindings(file), [{ module: "icons", alias: "icons" }, { module: "json", alias: "json" }]);
+  fs.writeFileSync(include, 'imports { "libraries.jlb" }');
+  assert.deepEqual(linkedBindings(file), []);
+  assert(inspect('imports { #json: "if" }').problems.length);
+  assert(inspect('imports {} JLScript(src="D:fora.jls")').problems.length);
+  parser.setSourceIndex(null); index.dispose();
+  console.log("PASS textual JLB aliases, JLSB isolation, changes and duplicate rejection");
+} finally { fs.rmSync(root, { recursive: true, force: true }); }

@@ -5,6 +5,9 @@
 
 #include <stdexcept>
 #include <cctype>
+#include <charconv>
+#include <cmath>
+#include "runtime/text/utf8.hpp"
 
 namespace
 {
@@ -30,11 +33,18 @@ namespace
     private:
         const std::string &fonte;
         size_t posicao = 0;
+        unsigned depth = 0;
 
         [[noreturn]] void falhar(const std::string &motivo) const
         {
-            throw std::runtime_error("JSON invalido na posicao " + std::to_string(posicao) +
-                                     " (" + motivo + ").");
+            std::size_t linha=1,coluna=1;
+            for(std::size_t i=0;i<posicao;++i) {
+                if(fonte[i]=='\n'){++linha;coluna=1;}
+                else if((static_cast<unsigned char>(fonte[i])&0xc0)!=0x80)++coluna;
+            }
+            throw JsonParseError("JSON invalido na linha " + std::to_string(linha) +
+                                 ", coluna " + std::to_string(coluna) + " (posicao " +
+                                 std::to_string(posicao) + "): " + motivo + ".",posicao,linha,coluna);
         }
 
         void ignorarEspacos()
@@ -74,6 +84,8 @@ namespace
 
         Value lerValor()
         {
+            if (++depth > 128) falhar("profundidade maxima de 128 niveis excedida");
+            struct DepthGuard { unsigned &value; ~DepthGuard(){--value;} } guard{depth};
             const char c = atual();
             switch (c)
             {
@@ -93,10 +105,10 @@ namespace
         Value lerObjeto()
         {
             espera('{', "para iniciar o objeto");
-            auto *objeto = new Object();
+            auto objeto = std::make_shared<Object>();
             ignorarEspacos();
             if (consome('}'))
-                return Value::fromObject(objeto);
+                return Value::fromOwnedObject(objeto);
 
             while (true)
             {
@@ -113,16 +125,16 @@ namespace
                     break;
                 espera(',', "entre as chaves do objeto");
             }
-            return Value::fromObject(objeto);
+            return Value::fromOwnedObject(objeto);
         }
 
         Value lerArray()
         {
             espera('[', "para iniciar o array");
-            auto *lista = new List();
+            auto lista = std::make_shared<List>();
             ignorarEspacos();
             if (consome(']'))
-                return Value::fromLista(lista);
+                return Value::fromOwnedLista(lista);
 
             while (true)
             {
@@ -133,7 +145,7 @@ namespace
                     break;
                 espera(',', "entre os itens do array");
             }
-            return Value::fromLista(lista);
+            return Value::fromOwnedLista(lista);
         }
 
         std::string lerString()
@@ -196,6 +208,7 @@ namespace
                                 posicao += 6;
                             }
                         }
+                        if (codigo >= 0xD800 && codigo <= 0xDFFF) falhar("surrogate Unicode isolado");
                         // UTF-8: 1 a 4 bytes.
                         if (codigo < 0x80)
                         {
@@ -227,6 +240,11 @@ namespace
                 }
                 else
                 {
+                    if (static_cast<unsigned char>(c) < 0x20)
+                    {
+                        --posicao;
+                        falhar("caractere de controle nao escapado no texto");
+                    }
                     resultado += c;
                 }
             }
@@ -274,7 +292,11 @@ namespace
 
             try
             {
-                return Value::fromNumber(std::stod(fonte.substr(inicio, posicao - inicio)));
+                double number=0;
+                const auto parsed=std::from_chars(fonte.data()+inicio,fonte.data()+posicao,number);
+                if(parsed.ec!=std::errc{} || parsed.ptr!=fonte.data()+posicao || !std::isfinite(number))
+                    falhar("numero fora do intervalo aceito");
+                return Value::fromNumber(number);
             }
             catch (...)
             {
@@ -290,6 +312,18 @@ namespace
 
 Value jsonParsear(const std::string &texto)
 {
+    if (!jls::utf8::valid(texto))
+    {
+        std::size_t offset=0,line=1,column=1;
+        char32_t point=0;
+        while (offset < texto.size())
+        {
+            if (!jls::utf8::next(texto,offset,point))
+                throw JsonParseError("JSON invalido: UTF-8 malformado na linha " + std::to_string(line) +
+                                     ", coluna " + std::to_string(column) + ".",offset,line,column);
+            if (point == '\n') { ++line; column=1; } else ++column;
+        }
+    }
     JsonLeitor leitor(texto);
     return leitor.ler();
 }

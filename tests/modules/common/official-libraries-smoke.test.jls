@@ -1,7 +1,6 @@
 import [
     #test como teste,
     #api,
-    #audio,
     #cli,
     #compress,
     #compiler,
@@ -13,7 +12,6 @@ import [
     #email,
     #env,
     #file,
-    #image,
     #json,
     #log,
     #math,
@@ -31,7 +29,6 @@ import [
 
 teste("todas as bibliotecas oficiais importam", func() {
     teste.naoNulo(api)
-    teste.naoNulo(audio)
     teste.naoNulo(cli)
     teste.naoNulo(compress)
     teste.naoNulo(compiler)
@@ -45,7 +42,6 @@ teste("todas as bibliotecas oficiais importam", func() {
     teste.naoNulo(email)
     teste.naoNulo(env)
     teste.naoNulo(file)
-    teste.naoNulo(image)
     teste.naoNulo(json)
     teste.naoNulo(log)
     teste.naoNulo(math)
@@ -66,8 +62,8 @@ teste("json preserva objeto e tipos", func() {
     teste.igual(dado.nome, "Lucas")
     teste.verdadeiro(dado.ativo)
     teste.igual(dado.idade, 19)
-    teste.verdadeiro(json.validar(json.stringify(dado)))
-    teste.falso(json.validar("{quebrado"))
+    teste.verdadeiro(json.validar(json.stringify(dado)).valido)
+    teste.falso(json.validar("{quebrado").valido)
 })
 
 teste("math calcula valores reais", func() {

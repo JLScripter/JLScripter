@@ -1,4 +1,19 @@
-func nome(a, b) {
-    retorne a + b
+﻿import #ui;
+
+va app = ui.janela();
+
+func alterar() {
+    app.texto("resultado", "WASM funcionando!");
 }
-mostrar(nome(10, 10))
+
+app.ui({
+    main {
+        h1 = "JLScript WebAssembly"
+
+        p(id="resultado") = "Aguardando..."
+
+        button(click=alterar) = "Testar"
+    }
+});
+
+app.abrir();

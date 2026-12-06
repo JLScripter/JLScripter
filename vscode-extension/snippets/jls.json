@@ -195,6 +195,11 @@
     ],
     "description": "Pula a iteração atual; somente dentro de laços."
   },
+  "Pular iteração": {
+    "prefix": "pular",
+    "body": ["pular"],
+    "description": "Pula a iteração atual de um laço."
+  },
   "Interromper": {
     "prefix": "break",
     "body": [
@@ -208,6 +213,11 @@
       "pare"
     ],
     "description": "Interrompe o laço atual."
+  },
+  "Parar laço": {
+    "prefix": "parar",
+    "body": ["parar"],
+    "description": "Interrompe o laço ou escolha atual."
   },
   "switch": {
     "prefix": "switch",
@@ -329,21 +339,21 @@
   "Importar módulo": {
     "prefix": "import",
     "body": [
-      "import #${1:math}"
+      "import #${1:calc}"
     ],
     "description": "Importa um módulo oficial; # é obrigatório."
   },
   "Importar módulo com alias": {
     "prefix": "import-como",
     "body": [
-      "import #${1:math} como ${2:calc}"
+      "import #${1:calc} como ${2:matematica}"
     ],
     "description": "O alias substitui o nome local original."
   },
   "Import module with alias": {
     "prefix": "import-as",
     "body": [
-      "import #${1:math} as ${2:calc}"
+      "import #${1:calc} as ${2:matematica}"
     ],
     "description": "English alias syntax; equivalent to como."
   },
@@ -353,6 +363,39 @@
       "import [#${1:ui}, #${2:style}]"
     ],
     "description": "Lista de módulos oficiais."
+  },
+  "Aplicação de linha de comando": {
+    "prefix": "jls-cli-app",
+    "body": [
+      "import #cli",
+      "",
+      "va ${1:app} = cli.criar({nome: \"${2:meu-cli}\", versao: \"${3:1.0.0}\", descricao: \"${4:Minha CLI em JLScript}\"})",
+      "va ${5:comando} = ${1:app}.comando({nome: \"${6:ola}\", descricao: \"${7:Mostra uma saudação}\"})",
+      "${5:comando}.executar(func(ctx) {",
+      "\tctx.escrever(\"${8:Olá do JLScript!}\")",
+      "})",
+      "",
+      "${1:app}.executar()$0"
+    ],
+    "description": "Cria uma CLI real com #cli; o callback recebe CliContext."
+  },
+  "Comando CLI": {
+    "prefix": "jls-cli-command",
+    "body": [
+      "va ${1:comando} = ${2:app}.comando({nome: \"${3:acao}\", descricao: \"${4:Descrição do comando}\"})",
+      "${1:comando}.executar(func(ctx) {",
+      "\t$0",
+      "})"
+    ],
+    "description": "Registra um comando sem executá-lo durante o registro."
+  },
+  "Contexto de CLI": {
+    "prefix": "jls-cli-context",
+    "body": [
+      "va ${1:nome} = ctx.texto(\"${2:nome}\", \"${3:visitante}\")",
+      "ctx.escrever(${1:nome})$0"
+    ],
+    "description": "Lê argumento textual e escreve usando CliContext."
   },
   "Esperar duração": {
     "prefix": "jls-tempo-wait",
@@ -477,25 +520,6 @@
     ],
     "description": "Caso executável pelo test runner real."
   },
-  "Manipular imagem": {
-    "prefix": "jls-image",
-    "body": [
-      "import #image como imagem",
-      "va ${1:img} = imagem.abrir(\"${2:foto.png}\")",
-      "${1:img}.redimensionar(${3:500}, ${4:500})",
-      "${1:img}.salvar(\"${5:nova.png}\")"
-    ],
-    "description": "Requer arquivo de imagem real."
-  },
-  "Áudio WAV real": {
-    "prefix": "jls-audio-play",
-    "body": [
-      "import #audio",
-      "va ${1:som} = audio.abrir(\"${2:assets/audio.wav}\")",
-      "${1:som}.tocar()"
-    ],
-    "description": "Requer WAV PCM e dispositivo de saída real do Windows."
-  },
   "Janela UI nativa": {
     "prefix": "jls-ui-window",
     "body": [
@@ -527,5 +551,129 @@
       "})"
     ],
     "description": "Objeto de estilo nativo validado por #style."
+  },
+  "Arquivo nativo PT": {
+    "prefix": "jls-file-pt",
+    "body": [
+      "arquivo.escrever(\"${1:dados.txt}\", \"${2:Olá JLScript}\")",
+      "va ${3:conteudo} = arquivo.ler(\"${1:dados.txt}\")",
+      "mostrar(${3:conteudo})"
+    ],
+    "description": "Leitura e escrita nativas em português, sem import."
+  },
+  "Native file EN": {
+    "prefix": "jls-file-en",
+    "body": [
+      "file.write(\"${1:data.txt}\", \"${2:Hello JLScript}\")",
+      "let ${3:content} = file.read(\"${1:data.txt}\")",
+      "show(${3:content})"
+    ],
+    "description": "Native file read/write with English aliases; no import required."
+  },
+  "Filesystem oficial": {
+    "prefix": "jls-fs",
+    "body": [
+      "import #fs",
+      "fs.folder.create(\"${1:dados}\")"
+    ],
+    "description": "Biblioteca #fs oficial para os recursos avançados de filesystem."
+  },
+  "API GET assíncrono": {
+    "prefix": [
+      "api-get",
+      "api-get-pt"
+    ],
+    "body": [
+      "fluxo func ${1:carregar}() {",
+      "    tenta {",
+      "        va res = aguarda api.get(\"${2:http://127.0.0.1:8787/users}\")",
+      "        mostrar(res.dados)",
+      "    } pegar(e) {",
+      "        mostrar(e.mensagem)",
+      "    }",
+      "}",
+      "${1:carregar}()"
+    ],
+    "description": "GET nativo real com erro estruturado e JSON automático."
+  },
+  "Async API POST": {
+    "prefix": "api-post-en",
+    "body": [
+      "async func ${1:send}() {",
+      "    try {",
+      "        let res = await api.post(\"${2:http://127.0.0.1:8787/users}\", {name: \"${3:Lucas}\"})",
+      "        show(res.data)",
+      "    } catch(e) {",
+      "        show(e.message)",
+      "    }",
+      "}",
+      "${1:send}()"
+    ],
+    "description": "Native asynchronous HTTP POST with JSON."
+  },
+  "API Pipeline": {
+    "prefix": "api-pipeline",
+    "body": [
+      "api(\"${1:http://127.0.0.1:8787/users}\").get()",
+      "    .entao(func(res) { mostrar(res.dados) })",
+      "    .pegar(func(e) { mostrar(e.mensagem) })",
+      "    .fim(func() { mostrar(\"Finalizado\") })"
+    ],
+    "description": "Pipeline de resultado, erro e limpeza."
+  },
+  "Pipeline Native Core": {
+    "prefix": "pipeline",
+    "body": [
+      "va ${1:resultado} = ${2:10}",
+      "    >> somar(${3:5})",
+      "    >> multiplicar(${4:2})"
+    ],
+    "description": "Pipeline nativo >>: entrada como primeiro argumento, da esquerda para a direita."
+  },
+  "Extrair objeto": {
+    "prefix": "extract-object",
+    "body": [
+      "va { ${1:nome}, ${2:idade} } << ${3:usuario}"
+    ],
+    "description": "Extração atômica de campos de um objeto."
+  },
+  "Extrair lista": {
+    "prefix": "extract-list",
+    "body": [
+      "va [${1:primeiro}, ${2:segundo}] << ${3:lista}"
+    ],
+    "description": "Extração de posições base zero sem alterar a lista."
+  },
+  "Fundação Calc": {
+    "prefix": "jls-calc-info",
+    "body": [
+      "import #calc",
+      "mostrar(calc.info())"
+    ],
+    "description": "Fundação Calc 0.1.0; matemática atual também está disponível sem import."
+  },
+  "Collections V2 substituir intervalo": {
+    "prefix": "jls-list-splice",
+    "body": [
+      "va removidos = ${1:lista}.substituirEm(${2:inicio}, ${3:quantidade}, ${4:valor})"
+    ],
+    "description": "Substitui intervalo atomicamente e retorna a lista de elementos removidos."
+  },
+  "Collections V2 atualizacao por pares": {
+    "prefix": "jls-list-update",
+    "body": [
+      "${1:lista}.atualizarEm([",
+      "    [${2:indice}, ${3:valor}]",
+      "])"
+    ],
+    "description": "Atualiza varias posicoes base zero; valida todo o lote antes de modificar."
+  },
+  "Calc expressao matematica": {
+    "prefix": "jls-calc-evaluate",
+    "body": [
+      "import #calc",
+      "mostrar(calc.avaliar(\"${1:2 * (5 + 3)^2}\"))"
+    ],
+    "description": "Avaliacao pelo parser matematico seguro do Calc."
   }
 }

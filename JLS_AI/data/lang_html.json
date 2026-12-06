@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "id": "html",
+  "label": "HTML",
+  "extensions": [
+    ".html",
+    ".htm"
+  ],
+  "aliases": [
+    "html"
+  ],
+  "summary": "Linguagem de marcacao para hipertexto. Estrutura semantica e acessivel.",
+  "style_notes": "Use tags semanticas (header, main, nav, article); sempre inclua lang, alt, e associe rotulos.",
+  "syntax": {
+    "doctype": "<!DOCTYPE html>",
+    "root": "<html lang=\"pt-BR\">\n<head>...</head>\n<body>...</body>\n</html>",
+    "form": "<form action=\"/enviar\" method=\"post\">\n  <label for=\"email\">E-mail</label>\n  <input id=\"email\" name=\"email\" type=\"email\" required>\n  <button type=\"submit\">Enviar</button>\n</form>",
+    "link": "<link rel=\"stylesheet\" href=\"./style.css\">",
+    "script": "<script type=\"module\" src=\"./app.js\"></script>",
+    "media": "<img src=\"foto.jpg\" alt=\"Descricao\" loading=\"lazy\">",
+    "semantic": "<header>, <nav>, <main>, <article>, <section>, <aside>, <footer>"
+  },
+  "builtins": [
+    {
+      "name": "<a>",
+      "signature": "<a href=\"url\">texto</a>",
+      "description": "Hiperlink.",
+      "status": "standard"
+    },
+    {
+      "name": "<button>",
+      "signature": "<button type=\"button|submit|reset\">",
+      "description": "Botao interativo.",
+      "status": "standard"
+    },
+    {
+      "name": "<form>",
+      "signature": "<form action method>",
+      "description": "Formulario HTML.",
+      "status": "standard"
+    },
+    {
+      "name": "<input>",
+      "signature": "<input type name value required>",
+      "description": "Campo de entrada.",
+      "status": "standard"
+    },
+    {
+      "name": "<label>",
+      "signature": "<label for=\"id\">rotulo</label>",
+      "description": "Rotulo associado a um campo.",
+      "status": "standard"
+    },
+    {
+      "name": "<table>",
+      "signature": "<table><tr><th><td>",
+      "description": "Tabela semantica.",
+      "status": "standard"
+    },
+    {
+      "name": "<picture>",
+      "signature": "<picture><source srcset media></picture>",
+      "description": "Imagem responsiva.",
+      "status": "standard"
+    }
+  ],
+  "idioms": [
+    "Sempre forneca atributos alt em imagens.",
+    "Associe labels a inputs via for/id.",
+    "Use button com type explicito.",
+    "Respeite hierarquia de cabecalhos (h1..h6).",
+    "Garanta contraste suficiente e foco visivel."
+  ]
+}

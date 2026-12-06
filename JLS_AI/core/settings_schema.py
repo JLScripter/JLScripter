@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 
@@ -20,6 +20,8 @@ class SettingDefinition:
     choices: tuple[str, ...] = ()
     global_only: bool = False
     critical: bool = False
+    min_value: int | None = None
+    max_value: int | None = None
 
     def validate(self, value: Any) -> Any:
         if self.kind == "Toggle":
@@ -66,23 +68,191 @@ class SettingDefinition:
                     "Texto deve ter 1 a 48 caracteres, sem controles ou quebras de linha."
                 )
             return value
+        if self.kind == "Integer":
+            if isinstance(value, bool):
+                raise ValueError("Informe um número inteiro.")
+            if isinstance(value, int):
+                number = value
+            elif isinstance(value, str):
+                try:
+                    number = int(value.strip())
+                except ValueError as error:
+                    raise ValueError("Informe um número inteiro.") from error
+            else:
+                raise ValueError("Informe um número inteiro.")
+            if self.min_value is not None and number < self.min_value:
+                raise ValueError(f"Valor mínimo: {self.min_value}.")
+            if self.max_value is not None and number > self.max_value:
+                raise ValueError(f"Valor máximo: {self.max_value}.")
+            return number
         raise ValueError("Opção somente informativa.")
 
 
 SETTINGS = (
-    SettingDefinition(
-        "profile",
+SettingDefinition("write_file","permissions","Aplicar diff","Apply diff","Permission","ask","aiPermissionWrite","Exige diff e confirmação separados.","Requires diff and separate confirmation.",("deny","ask","allow"),critical=True),
+SettingDefinition(
+        "default_role",
         "assistant",
-        "Perfil",
-        "Profile",
+        "Papel padrão",
+        "Default role",
         "Select",
-        "assisted",
-        "aiProfile",
-        "Perfil do motor local; não concede permissões.",
-        "Local engine profile; never grants permissions.",
-        ("basic", "assisted", "advanced", "developer", "custom"),
+        "chat",
+        "aiDefaultRole",
+        "Papel do modelo para novas conversas: chat, code ou agent.",
+        "Default model role for new chats: chat, code or agent.",
+        ("chat", "code", "agent"),
     ),
-    SettingDefinition(
+SettingDefinition(
+        "default_language",
+        "assistant",
+        "Idioma do código padrão",
+        "Default code language",
+        "Select",
+        "auto",
+        "aiDefaultLanguage",
+        "Linguagem assumida quando o pedido não permite inferir com confiança.",
+        "Fallback language when the prompt does not provide a strong signal.",
+        ("auto", "jls", "javascript", "typescript", "python", "cpp", "html", "css", "jsx"),
+    ),
+SettingDefinition(
+        "code_block_lang",
+        "assistant",
+        "Linguagem do bloco de código",
+        "Code block language",
+        "Select",
+        "auto",
+        "aiCodeBlockLang",
+        "Identificador usado em ```... ao colar código nas respostas.",
+        "Identifier used in ```... fences for code snippets.",
+        (
+            "auto",
+            "jls",
+            "javascript",
+            "typescript",
+            "python",
+            "cpp",
+            "html",
+            "css",
+            "tsx",
+        ),
+    ),
+SettingDefinition(
+        "include_examples",
+        "assistant",
+        "Incluir exemplos",
+        "Include examples",
+        "Toggle",
+        True,
+        "aiIncludeExamples",
+        "Respostas incluem um exemplo curto e executável sempre que ajuda.",
+        "Replies include a short runnable example when helpful.",
+    ),
+SettingDefinition(
+        "include_warnings",
+        "assistant",
+        "Incluir avisos",
+        "Include warnings",
+        "Toggle",
+        True,
+        "aiIncludeWarnings",
+        "Respostas descrevem pegadinhas, trade-offs e impactos de cada mudança.",
+        "Replies mention pitfalls, trade-offs and impacts of each change.",
+    ),
+SettingDefinition(
+        "explain_examples",
+        "assistant",
+        "Explicar com exemplos",
+        "Explain with examples",
+        "Toggle",
+        True,
+        "aiExplainExamples",
+        "Acrescenta um exemplo comentado após explicações conceituais.",
+        "Adds an annotated example after conceptual explanations.",
+    ),
+SettingDefinition(
+        "fix_verification",
+        "assistant",
+        "Validar correções",
+        "Validate fixes",
+        "Toggle",
+        True,
+        "aiFixVerification",
+        "Antes de propor um diff, executa jls lint quando disponível.",
+        "Runs jls lint when available before proposing a diff.",
+    ),
+SettingDefinition(
+        "diagnostics_verbose",
+        "assistant",
+        "Diagnóstico verboso",
+        "Verbose diagnostics",
+        "Toggle",
+        False,
+        "aiDiagnosticsVerbose",
+        "Mostra cada etapa do diagnóstico do compilador e da análise local.",
+        "Prints every step of the compiler and local analysis diagnostics.",
+    ),
+SettingDefinition(
+        "copilot_enabled",
+        "copilot",
+        "Copilot no editor",
+        "Editor copilot",
+        "Toggle",
+        True,
+        "aiCopilotEnabled",
+        "Aceita sugestões inline do Copilot JLScript.",
+        "Accepts inline suggestions from the JLScript Copilot.",
+    ),
+SettingDefinition(
+        "copilot_debounce",
+        "copilot",
+        "Debounce do Copilot",
+        "Copilot debounce",
+        "Integer",
+        350,
+        "aiCopilotDebounce",
+        "Tempo mínimo entre pedidos ao provedor enquanto o usuário digita.",
+        "Minimum interval between provider requests while typing.",
+        min_value=100,
+        max_value=2000,
+    ),
+SettingDefinition(
+        "copilot_max_chars",
+        "copilot",
+        "Limite do Copilot",
+        "Copilot max chars",
+        "Integer",
+        4000,
+        "aiCopilotMaxChars",
+        "Tamanho máximo do prefixo enviado ao Copilot.",
+        "Maximum prefix length sent to the Copilot.",
+        min_value=200,
+        max_value=8000,
+    ),
+SettingDefinition(
+        "copilot_auto_apply",
+        "copilot",
+        "Copilot auto aplicar",
+        "Copilot auto apply",
+        "Toggle",
+        False,
+        "aiCopilotAutoApply",
+        "Permite que o Copilot aplique sozinho quando o usuário aceita com Tab.",
+        "Lets the Copilot apply by itself when the user accepts with Tab.",
+    ),
+SettingDefinition(
+        "run_timeout",
+        "execution",
+        "Tempo limite de execução",
+        "Run timeout",
+        "Integer",
+        10,
+        "aiRunTimeout",
+        "Tempo máximo (segundos) ao executar trechos com o Copilot.",
+        "Maximum seconds when running snippets with the Copilot.",
+        min_value=1,
+        max_value=60,
+    ),
+SettingDefinition(
         "language",
         "assistant",
         "Idioma",
@@ -94,40 +264,7 @@ SETTINGS = (
         "Language of replies and this menu.",
         ("auto", "pt-BR", "en-US"),
     ),
-    SettingDefinition(
-        "debug",
-        "assistant",
-        "Depuração",
-        "Debug",
-        "Toggle",
-        False,
-        "aiDebug",
-        "Mostra as decisões do motor. Pode conter o texto enviado por você.",
-        "Show engine decisions. May include text you submit.",
-    ),
-    SettingDefinition(
-        "entity_memory",
-        "context",
-        "Entidades da conversa",
-        "Conversation entities",
-        "Toggle",
-        True,
-        "aiEntityMemory",
-        "Usa entidades da conversa no contexto local.",
-        "Use conversation entities in local context.",
-    ),
-    SettingDefinition(
-        "acknowledgement_detection",
-        "context",
-        "Reconhecer confirmações",
-        "Recognize acknowledgements",
-        "Toggle",
-        True,
-        "aiAcknowledge",
-        "Distingue agradecimentos e confirmações de pedidos de código.",
-        "Distinguish acknowledgements from code requests.",
-    ),
-    SettingDefinition(
+SettingDefinition(
         "read_file",
         "permissions",
         "Ler arquivo .jls",
@@ -140,7 +277,7 @@ SETTINGS = (
         ("deny", "ask", "allow"),
         critical=True,
     ),
-    SettingDefinition(
+SettingDefinition(
         "execute",
         "permissions",
         "Executar código/testes",
@@ -153,7 +290,7 @@ SETTINGS = (
         ("deny", "ask", "allow"),
         critical=True,
     ),
-    SettingDefinition(
+SettingDefinition(
         "name",
         "appearance",
         "Nome do assistente",
@@ -165,7 +302,7 @@ SETTINGS = (
         "Name displayed by JLShell.",
         global_only=True,
     ),
-    SettingDefinition(
+SettingDefinition(
         "theme",
         "appearance",
         "Tema",
@@ -178,7 +315,7 @@ SETTINGS = (
         ("dark", "light", "mono"),
         global_only=True,
     ),
-    SettingDefinition(
+SettingDefinition(
         "colors",
         "appearance",
         "Cores",
@@ -190,7 +327,7 @@ SETTINGS = (
         "ANSI colors in the interface and replies.",
         global_only=True,
     ),
-    SettingDefinition(
+SettingDefinition(
         "typing_effect",
         "effects",
         "Efeito de digitação",
@@ -202,7 +339,7 @@ SETTINGS = (
         "Animate replies in JLShell.",
         global_only=True,
     ),
-    SettingDefinition(
+SettingDefinition(
         "typing_speed",
         "effects",
         "Velocidade",
@@ -215,7 +352,7 @@ SETTINGS = (
         ("fast", "normal", "slow"),
         global_only=True,
     ),
-    SettingDefinition(
+SettingDefinition(
         "spinner",
         "effects",
         "Indicador de atividade",
@@ -227,7 +364,7 @@ SETTINGS = (
         "Indicator while computing a reply.",
         global_only=True,
     ),
-    SettingDefinition(
+SettingDefinition(
         "emoji",
         "effects",
         "Emojis",
@@ -240,15 +377,4 @@ SETTINGS = (
         global_only=True,
     ),
 )
-
-BY_KEY = {item.key: item for item in SETTINGS}
-CATEGORIES = (
-    ("assistant", "JLScript AI", "JLScript AI"),
-    ("context", "Contexto", "Context"),
-    ("permissions", "Permissões", "Permissions"),
-    ("appearance", "Aparência", "Appearance"),
-    ("effects", "Efeitos", "Effects"),
-    ("privacy", "Privacidade", "Privacy"),
-    ("observation", "Observação", "Observation"),
-    ("maintenance", "Manutenção", "Maintenance"),
-)
+BY_KEY = {item.key:item for item in SETTINGS}

@@ -1,0 +1,17 @@
+import [#ui as interface, #style como estilo, #file]
+
+va app = interface.window()
+app.title("JLScript SMART UI Regression")
+app.ui({
+    main(class="conteudo") {
+        h1("Executar JLS sem IA")
+        p("Janela nativa visivel com UI e style.")
+        button("Interface funcionando")
+    }
+})
+app.style({ width: 560px, height: 320px, padding: 24px, gap: 16px })
+estilo.class("conteudo", { background: "#182030", color: "#ffffff", padding: 20px })
+file.escrever("smart-ui-ready.txt", "ready")
+app.open()
+file.escrever("smart-ui-result.txt", "UI_REAL_CLOSED")
+mostrar("UI_REAL_CLOSED")

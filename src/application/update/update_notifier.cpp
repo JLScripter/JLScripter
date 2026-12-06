@@ -27,6 +27,7 @@ namespace
         std::int64_t lastCheck = 0;
         std::int64_t lastNotice = 0;
         std::string latestVersion;
+        std::uint64_t latestBuild = 0;
     };
 
     std::int64_t nowSeconds()
@@ -51,6 +52,7 @@ namespace
                 if (key == "lastCheck") cache.lastCheck = std::stoll(value);
                 else if (key == "lastNotice") cache.lastNotice = std::stoll(value);
                 else if (key == "latestVersion") cache.latestVersion = value;
+                else if (key == "latestBuild") cache.latestBuild = std::stoull(value);
             }
         }
         catch (...)
@@ -65,13 +67,15 @@ namespace
         const fs::path target = UserPaths::updateCache();
         std::error_code error;
         fs::create_directories(target.parent_path(), error);
-        const fs::path temporary = target.string() + ".tmp";
+        fs::path temporary = target;
+        temporary += ".tmp";
         {
             std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
             if (!output) return;
             output << "lastCheck=" << cache.lastCheck << "\n"
                    << "lastNotice=" << cache.lastNotice << "\n"
-                   << "latestVersion=" << cache.latestVersion << "\n";
+                   << "latestVersion=" << cache.latestVersion << "\n"
+                   << "latestBuild=" << cache.latestBuild << "\n";
         }
 #ifdef _WIN32
         MoveFileExW(temporary.c_str(), target.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
@@ -114,6 +118,7 @@ void UpdateNotifier::record(const Updater::AtualizacaoInfo& info)
     Cache cache = readCache();
     cache.lastCheck = nowSeconds();
     cache.latestVersion = info.disponivel ? info.versaoDisponivel : std::string{};
+    cache.latestBuild = info.disponivel ? info.buildDisponivel : 0;
     if (!info.disponivel) cache.lastNotice = 0;
     writeCache(cache);
 }
@@ -133,11 +138,14 @@ void UpdateNotifier::afterCommand()
 
     Cache cache = readCache();
     const std::int64_t now = nowSeconds();
-    if (!cache.latestVersion.empty() && Updater::compararVersoes(JLS_VERSION, cache.latestVersion) < 0 &&
+    const int versionComparison = Updater::compararVersoes(JLS_VERSION, cache.latestVersion);
+    if (!cache.latestVersion.empty() && (versionComparison < 0 ||
+        (versionComparison == 0 && cache.latestBuild > std::stoull(JLS_BUILD))) &&
         now - cache.lastNotice >= intervalSeconds)
     {
-        std::cerr << "Atualizacao disponivel: JLScript " << cache.latestVersion
-                  << ". Execute 'jls update'.\n";
+        std::cerr << "Atualizacao disponivel: JLScript " << cache.latestVersion;
+        if (cache.latestBuild) std::cerr << " (build " << cache.latestBuild << ")";
+        std::cerr << ". Execute 'jls update'.\n";
         cache.lastNotice = now;
         writeCache(cache);
     }

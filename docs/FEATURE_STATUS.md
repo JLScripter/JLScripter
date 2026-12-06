@@ -1,8 +1,9 @@
 # Estado real das funcionalidades JLScript
 
+Estado atualizado em 02/11/2026: `#image` e `#audio` foram retirados. Evidências antigas abaixo são históricas. O decoder de imagens interno de `#ui` e o transporte de mídia de WhatsApp/e-mail permanecem.
 Atualizado em 28/09/2026. Esta matriz usa `READY`, `PARTIAL`, `BROKEN`, `PLANNED` e `BLOCKED_EXTERNAL`. Um import ou uma classe existente não contam como prova. `READY` exige caminho público, backend e E2E pelo executável `jls`.
 
-Complemento verificado em 07/10/2026: composição binária `#file`/`#audio`,
+Complemento verificado em 07/10/2026: buffers binários,
 retorno PT/EN, clique-para-conversa WhatsApp e upload/transporte de mídia local.
 Build e 95 CTests passaram; a extensão instalada passou 20 cenários no VS Code.
 Consulte [a auditoria de integração](STDLIB_INTEGRATION_2026-10-07.md) para
@@ -20,9 +21,6 @@ cenários no Extension Host. Veja [a entrega e seus limites](PACKAGE_MANAGER_DEL
 | Feature | Core | Backend | E2E | Status | Observação |
 | --- | --- | --- | --- | --- | --- |
 | Core lexer/parser/interpreter | PASS | PASS | PASS | READY | Regressão CLI cobre sintaxe PT/EN atual. |
-| `#audio` WAV load/edit/save | PASS | PASS | PASS | READY | PCM 8/16/24/32 bits; `audio.test.jls` abre um WAV real versionado e funciona diretamente pelo `jls run`. |
-| `#audio` playback | PASS | PASS | PASS | READY | Windows `waveOut`: teste direto enviou 6.615 frames; E2E dedicado enviou 4.000 frames e aguardou a conclusão. |
-| `#audio` MP3 | - | FAIL | FAIL | PLANNED | Nenhum decoder real integrado; não anunciado. |
 | `#api` cliente HTTP/HTTPS | PASS | PASS | PASS | READY | WinHTTP no Windows. |
 | `#api` servidor localhost | PASS | PASS | PASS | READY | Sockets reais, rotas, corpo, status e shutdown. |
 | `#ui` Windows core | PASS | PASS | PASS | READY | Janela, event loop, resize, fechamento e controles Win32 exercitados. |
@@ -48,12 +46,14 @@ cenários no Extension Host. Veja [a entrega e seus limites](PACKAGE_MANAGER_DEL
 | `#watch` hot reload de `.jls` | - | FAIL | FAIL | PLANNED | Não faz parte da API pública atual; não será fingido nesta auditoria. |
 | `#thread` | PASS | PASS | PASS | READY | Interpretadores isolados; auditoria de lifetime continua. |
 | `#whatsapp` Cloud API transporte | PASS | PASS | PASS | READY | Endpoint, Bearer e payload validados contra servidor HTTP real. |
+| `#whatsapp` abrir conversa | PASS | PASS | PASS | READY | `abrirConversa/openChat` usa `wa.me` com texto preenchido. O abridor injetado verifica a URL entregue ao sistema. |
+| `#whatsapp` sessão local | PASS | PASS | PARTIAL | CONTROLLED | Ponte HTTP real, adaptador controlado e callbacks JLScript. Autenticação e entrega em conta real dependem da conta do usuário. |
 | `#whatsapp` entrega externa | PASS | PASS | PARTIAL | BLOCKED_EXTERNAL | Exige token, Phone Number ID e conta Meta autorizada. |
 | `#file`, `#env`, `#log`, `#csv` | PASS | PASS | PASS | READY | Arquivos e ambiente reais. |
+| `#fs` | PASS | PASS | PASS | READY | Operações reais com arquivos temporários. Notificações de watcher verificadas no Windows. |
 | `#json`, `#math`, `#system` | PASS | PASS | PASS | READY | Casos públicos atuais; edge cases serão ampliados. |
 | `#crypto`, `#compress`, `#xml` | PASS | PASS | PASS | READY | Criptografia/arquivos reais e testes de segurança. |
 | `#email` SMTP local | PASS | PASS | PASS | READY | Protocolo real com servidor local; provedor externo depende de credenciais. |
-| `#image` PNG/JPEG/BMP | PASS | PASS | PASS | READY | Decode, transformação, encode e reabertura reais. |
 | `#test`, `#cli` | PASS | PASS | PASS | READY | Runner e aplicação CLI reais. |
 | Aliases PT/EN das bibliotecas estabilizadas | PASS | PASS | PASS | READY | Um único callback/backend por operação; E2E cobre file/env/csv/database/process/thread/math/crypto/XML. |
 

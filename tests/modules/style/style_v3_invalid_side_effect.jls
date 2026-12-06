@@ -1,0 +1,7 @@
+import [#style, #file]
+
+va mensagem = "sem efeitos colaterais"
+mensagem.style {
+    cor: file.ler("nao-deve-existir.txt")
+}
+mostrar(mensagem)

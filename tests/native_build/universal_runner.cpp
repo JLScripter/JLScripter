@@ -1,0 +1,3 @@
+#include "application/dev/universal_build.hpp"
+#include <cassert>
+int main(int argc,char**argv){using namespace UniversalBuild;Strings args;for(int i=1;i<argc;++i)args.push_back(argv[i]);return execute(args,[](const Strings&a){auto root=fs::current_path();auto dest=root/a.at(0);fs::create_directories(dest);if(fs::exists(root/"fail.flag"))return 1;if(a[0]=="dist"){for(auto n:{"index.html","manifest.json","example.wasm","build-report.json"})NativeBuild::write(dest/n,"fixture\n");}else{NativeBuild::write(dest/"fixture.exe","fixture\n");NativeBuild::write(dest/"fixture.exe.build.json","{}\n");}std::cout<<"DISPATCH ";for(auto&v:a)std::cout<<v<<" ";std::cout<<"\n";return 0;},false,"test-runtime");}

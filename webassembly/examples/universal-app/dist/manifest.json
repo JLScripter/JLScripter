@@ -1,0 +1,5 @@
+{
+    "generator": "JLScript",
+    "runtime": "wasm-ui-experimental",
+    "entry": "index.html"
+}

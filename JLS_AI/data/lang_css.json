@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "id": "css",
+  "label": "CSS",
+  "extensions": [
+    ".css"
+  ],
+  "aliases": [
+    "css"
+  ],
+  "summary": "Folhas de estilo em cascata para layout e apresentacao de documentos.",
+  "style_notes": "Use custom properties, flex/grid, e mantenha seletores especificos mas sem exagero.",
+  "syntax": {
+    "rule": "seletor { propriedade: valor; outra: valor; }",
+    "variable": ":root { --cor-primaria: #4f46e5; --espaco: 16px; }",
+    "media": "@media (min-width: 768px) { .card { padding: var(--espaco); } }",
+    "container": "@container (min-width: 480px) { .col { display: grid; } }",
+    "selector": ".botao[data-variant=\"primario\"] { background: var(--cor-primaria); }",
+    "nested": ".card { & .titulo { font-weight: 600; } }",
+    "animation": "@keyframes surgir { from { opacity: 0 } to { opacity: 1 } }"
+  },
+  "builtins": [
+    {
+      "name": "display",
+      "signature": "display: block | inline | flex | grid | none",
+      "description": "Modelo de caixa.",
+      "status": "standard"
+    },
+    {
+      "name": "grid-template-columns",
+      "signature": "grid-template-columns: 1fr 2fr",
+      "description": "Define colunas do grid.",
+      "status": "standard"
+    },
+    {
+      "name": "gap",
+      "signature": "gap: 16px",
+      "description": "Espaco entre filhos de flex/grid.",
+      "status": "standard"
+    },
+    {
+      "name": "color",
+      "signature": "color: var(--texto)",
+      "description": "Cor do texto.",
+      "status": "standard"
+    },
+    {
+      "name": "transition",
+      "signature": "transition: all 200ms ease",
+      "description": "Animacao de transicao.",
+      "status": "standard"
+    },
+    {
+      "name": "transform",
+      "signature": "transform: scale(1.05)",
+      "description": "Transformacao geometrica.",
+      "status": "standard"
+    },
+    {
+      "name": "clamp()",
+      "signature": "font-size: clamp(1rem, 2vw, 1.5rem)",
+      "description": "Tamanho responsivo entre min/max.",
+      "status": "standard"
+    },
+    {
+      "name": "aspect-ratio",
+      "signature": "aspect-ratio: 16 / 9",
+      "description": "Proporcao do elemento.",
+      "status": "standard"
+    }
+  ],
+  "idioms": [
+    "Mobile-first em @media (min-width: ...).",
+    "Use rem para texto e px para bordas finas.",
+    "Variable fonts com font-variation-settings.",
+    "Prefira transform/opacity para animacoes performaticas.",
+    "Estilize estado :focus-visible para acessibilidade."
+  ]
+}

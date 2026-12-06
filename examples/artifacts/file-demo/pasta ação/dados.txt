@@ -1,0 +1,2 @@
+Olá, JLScript!
+Arquivo de texto real com acentos.

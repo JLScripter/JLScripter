@@ -51,7 +51,7 @@ std::vector<Token> Lexer::analisar()
         // Número
         // ==========================
 
-        if(isdigit(c))
+        if(isdigit(static_cast<unsigned char>(c)))
         {
 
             adicionar(literals.numero(), inicio, linha, coluna);
@@ -64,7 +64,7 @@ std::vector<Token> Lexer::analisar()
         // Identificador / Keyword
         // ==========================
 
-        if(isalpha(c) || c == '_')
+        if(isalpha(static_cast<unsigned char>(c)) || c == '_')
         {
 
             adicionar(literals.identificador(), inicio, linha, coluna);

@@ -18,6 +18,7 @@ public:
 
     // Inicializa todas as funções nativas
     static void iniciar();
+    static std::vector<std::string> nomes();
 
     // Verifica se existe uma função nativa
     static bool existe(
@@ -41,8 +42,6 @@ private:
     // Registro das bibliotecas nativas
     static void registrarConsole();
     static void registrarConversoes();
-    static void registrarUtilidades();
-    static void registrarAleatorio();
     static void registrarApi();
 
     // Utilitário interno

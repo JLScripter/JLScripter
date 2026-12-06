@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "id": "python",
+  "label": "Python",
+  "extensions": [
+    ".py",
+    ".pyw"
+  ],
+  "aliases": [
+    "py",
+    "python3"
+  ],
+  "summary": "Linguagem dinamica, multi-paradigma, com enfase em legibilidade.",
+  "style_notes": "Siga PEP 8; use type hints e docstrings. Prefira comprehensions a loops explicitos.",
+  "syntax": {
+    "variable": "nome = 'Ana'\nidade: int = 30",
+    "function": "def somar(a: int, b: int) -> int:\n    return a + b",
+    "lambda": "dobro = lambda x: x * 2",
+    "class": "class Pessoa:\n    def __init__(self, nome: str) -> None:\n        self.nome = nome\n\n    def falar(self) -> str:\n        return self.nome",
+    "module": "from .util import somar\nimport json as json_lib",
+    "control": "if x > 0:\n    ...\nelif x < 0:\n    ...\nelse:\n    ...",
+    "loop": "for item in lista:\n    ...\nwhile condicao:\n    ...",
+    "error": "try:\n    ...\nexcept ValueError as erro:\n    ...\nfinally:\n    ...",
+    "literal": "[1, 2, 3]; {'chave': 'valor', 'id': 1}; {1, 2, 3}"
+  },
+  "builtins": [
+    {
+      "name": "print",
+      "signature": "print(*valores, sep=' ', end='\\n')",
+      "description": "Escreve no stdout.",
+      "status": "standard"
+    },
+    {
+      "name": "len",
+      "signature": "len(colecao)",
+      "description": "Tamanho de uma colecao.",
+      "status": "standard"
+    },
+    {
+      "name": "range",
+      "signature": "range(inicio, fim, passo)",
+      "description": "Sequencia imutavel de inteiros.",
+      "status": "standard"
+    },
+    {
+      "name": "enumerate",
+      "signature": "enumerate(iteravel, inicio=0)",
+      "description": "Pares (indice, valor).",
+      "status": "standard"
+    },
+    {
+      "name": "zip",
+      "signature": "zip(*iteraveis)",
+      "description": "Agrupa elementos por posicao.",
+      "status": "standard"
+    },
+    {
+      "name": "map",
+      "signature": "map(fn, iteravel)",
+      "description": "Aplica fn em cada elemento.",
+      "status": "standard"
+    },
+    {
+      "name": "open",
+      "signature": "open(caminho, modo='r', encoding='utf-8')",
+      "description": "Abre arquivo.",
+      "status": "standard"
+    },
+    {
+      "name": "json.dumps",
+      "signature": "json.dumps(obj)",
+      "description": "Serializa objeto em JSON.",
+      "status": "standard"
+    },
+    {
+      "name": "json.loads",
+      "signature": "json.loads(texto)",
+      "description": "Carrega JSON.",
+      "status": "standard"
+    },
+    {
+      "name": "pathlib.Path",
+      "signature": "Path('a/b')",
+      "description": "Caminho portatil com metodos utilitarios.",
+      "status": "standard"
+    }
+  ],
+  "idioms": [
+    "Use list/dict/set comprehensions quando cabivel.",
+    "Gerenciadores de contexto (with) para recursos.",
+    "F-strings para formatacao: f'Ola {nome}'.",
+    "Use dataclasses ou attrs para estruturas de dados.",
+    "Anote tipos em APIs publicas; use generics com TypeVar quando relevante."
+  ]
+}

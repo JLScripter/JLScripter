@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "id": "cpp",
+  "label": "C++",
+  "extensions": [
+    ".cpp",
+    ".cc",
+    ".cxx",
+    ".hpp",
+    ".h",
+    ".hh"
+  ],
+  "aliases": [
+    "c++",
+    "cpp",
+    "cxx"
+  ],
+  "summary": "Linguagem compilada de sistemas com tipagem estatica e abstraicao multi-paradigma.",
+  "style_notes": "Prefira RAII, smart pointers e STL. Marque construtores como noexcept quando aplicavel.",
+  "syntax": {
+    "variable": "int idade = 30;\nconst std::string nome = \"Ana\";\nauto valor = 42;",
+    "function": "int somar(int a, int b) {\n    return a + b;\n}",
+    "lambda": "auto dobro = [](int x) { return x * 2; };",
+    "class": "class Pessoa {\npublic:\n    explicit Pessoa(std::string nome) : nome_(std::move(nome)) {}\n    const std::string& nome() const noexcept { return nome_; }\nprivate:\n    std::string nome_;\n};",
+    "module": "#include <vector>\n#include \"util.hpp\"",
+    "control": "if (x > 0) { ... } else if (x < 0) { ... } else { ... }",
+    "loop": "for (const auto& item : lista) { ... }\nwhile (condicao) { ... }",
+    "error": "try { ... } catch (const std::exception& e) { ... }",
+    "literal": "std::vector<int>{1, 2, 3};\nstd::map<std::string, int>{{\"a\", 1}};"
+  },
+  "builtins": [
+    {
+      "name": "std::vector",
+      "signature": "std::vector<T>",
+      "description": "Array dinamico contiguous.",
+      "status": "standard"
+    },
+    {
+      "name": "std::string",
+      "signature": "std::string",
+      "description": "Cadeia de caracteres mutavel.",
+      "status": "standard"
+    },
+    {
+      "name": "std::map",
+      "signature": "std::map<K, V>",
+      "description": "Arvore binaria ordenada chave-valor.",
+      "status": "standard"
+    },
+    {
+      "name": "std::unordered_map",
+      "signature": "std::unordered_map<K, V>",
+      "description": "Tabela hash chave-valor.",
+      "status": "standard"
+    },
+    {
+      "name": "std::optional",
+      "signature": "std::optional<T>",
+      "description": "Valor opcional (C++17).",
+      "status": "standard"
+    },
+    {
+      "name": "std::variant",
+      "signature": "std::variant<Ts...>",
+      "description": "Uniao type-safe (C++17).",
+      "status": "standard"
+    },
+    {
+      "name": "std::filesystem",
+      "signature": "std::filesystem::path",
+      "description": "API portatil de arquivos (C++17).",
+      "status": "standard"
+    },
+    {
+      "name": "std::format",
+      "signature": "std::format(fmt, args...)",
+      "description": "Formatacao tipo Python (C++20).",
+      "status": "standard"
+    },
+    {
+      "name": "std::span",
+      "signature": "std::span<T>",
+      "description": "Visao contigua sem posse (C++20).",
+      "status": "standard"
+    }
+  ],
+  "idioms": [
+    "RAII para recursos (arquivos, mutex, sockets).",
+    "Smart pointers: std::unique_ptr, std::shared_ptr.",
+    "Marque move constructors e operacoes noexcept.",
+    "auto para legibilidade; reserve em vetores quando o tamanho e conhecido.",
+    "Const-correctness em parametros e metodos."
+  ]
+}

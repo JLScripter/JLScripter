@@ -3,22 +3,57 @@
 No external DB/account is changed. pg_ctl stops only this test's data directory.
 """
 import json
+import hashlib
 import os
 from pathlib import Path
 import socket
 import subprocess
 import sys
 import uuid
+import zipfile
 
 sys.stdout.reconfigure(encoding="utf8", errors="replace")
 sys.stderr.reconfigure(encoding="utf8", errors="replace")
 
 REPO = Path(__file__).resolve().parents[3]
 JLS = Path(os.environ.get("JLS_EXECUTABLE", str(REPO / "build/jls.exe"))).resolve()
-PG = Path(os.environ.get("JLS_TEST_POSTGRESQL", str(REPO / "artifacts/packages/postgresql/server/pgsql")))
+PG_FROM_ENV = os.environ.get("JLS_TEST_POSTGRESQL")
+PG = Path(PG_FROM_ENV or str(REPO / "artifacts/packages/postgresql/server/pgsql"))
+if not (PG / "bin/libpq.dll").is_file():
+    if PG_FROM_ENV:
+        raise SystemExit(
+            f"Missing explicit PostgreSQL client: {PG / 'bin/libpq.dll'}"
+        )
+    print(
+        "SKIP: local PostgreSQL client is unavailable; "
+        "set JLS_TEST_POSTGRESQL to run the real provider integration."
+    )
+    raise SystemExit(77)
 WORK = REPO / "artifacts/packages/postgresql/runs" / uuid.uuid4().hex
 PROJECT = WORK / "project"
 PROJECT.mkdir(parents=True)
+REGISTRY = Path(os.environ.get("JLS_TEST_POSTGRESQL_REGISTRY", str(WORK / "registry/index.json")))
+if "JLS_TEST_POSTGRESQL_REGISTRY" not in os.environ:
+    # An isolated real provider fixture from the same local PostgreSQL installation.
+    # Do not depend on a mutable registry in the source checkout or download code.
+    REGISTRY.parent.mkdir()
+    metadata = dict(name="postgresql", version="1.0.0", type="driver", integratesWith="database",
+        jlsVersion=">=3.2.0 <4.0.0", platforms=["windows"], architectures=["x64"], dependencies={},
+        provides=[dict(id="database:postgresql", kind="libpq", entry="native/libpq.dll")])
+    archive = REGISTRY.parent / "postgresql.zip"
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as package:
+        package.writestr("jls-package.json", json.dumps(metadata))
+        for name in ("libpq.dll", "libintl-9.dll", "libiconv-2.dll", "libwinpthread-1.dll",
+                     "libssl-3-x64.dll", "libcrypto-3-x64.dll", "vcruntime140.dll", "vcruntime140_1.dll"):
+            file = PG / "bin" / name
+            if file.is_file():
+                package.write(file, "native/" + name)
+        if "native/libpq.dll" not in package.namelist():
+            raise RuntimeError(f"Missing local PostgreSQL client: {PG / 'bin/libpq.dll'}")
+    dist = dict(url=archive.name, sha256=hashlib.sha256(archive.read_bytes()).hexdigest(), size=archive.stat().st_size)
+    REGISTRY.write_text(json.dumps(dict(schemaVersion=1, packages=[metadata | dict(dist=dist)])), encoding="utf8")
+elif not REGISTRY.is_file():
+    raise SystemExit(f"Missing explicit PostgreSQL test registry: {REGISTRY}")
 (PROJECT / "jls.project").write_text('name = "app"\nentry = "app.jls"\ntarget = "windows"\n', encoding="utf8")
 DATA = WORK / "data"
 ENV = os.environ | {"JLS_NO_UPDATE_CHECK": "1", "JLS_PACKAGE_CACHE": str(WORK / "cache"),
@@ -50,7 +85,7 @@ try:
     command(PG / "bin/pg_ctl.exe", "-D", DATA, "-l", WORK / "server.log", "-o",
             f"-h 127.0.0.1 -p {port} -F", "-w", "-t", "30", "start")
     started = True
-    command(JLS, "--no-color", "install", "postgresql", "--registry", REPO / "registry/index.json", "--yes")
+    command(JLS, "--no-color", "install", "postgresql", "--registry", REGISTRY, "--yes")
     (PROJECT / "app.jls").write_text('''import [#database, #env]
 let db = database.connect(env.get("DATABASE_URL"))
 show(db.driver)
@@ -70,11 +105,40 @@ show(db.buscarUm("SELECT COUNT(*) AS total FROM users").total)
 show(db.queryOne("SELECT $1::int AS n", [7]).n)
 show(db.queryOne("SELECT '?'::text AS literal, ?::int AS n", [9]).n)
 show(db.queryOne("SELECT '{\\"hello\\":1}'::jsonb ? 'hello' AS exists, $1::int AS n", [11]).exists)
+// Exact BIGINT values, binary/NULL, rollback and driver timeout on real libpq.
+show(db.queryOne("SELECT ?::bigint AS n",[database.int64("2147483647")]).n)
+show(db.queryOne("SELECT ?::bigint AS n",[database.int64("2147483648")]).n)
+show(db.queryOne("SELECT ?::bigint AS n",[database.int64("9007199254740991")]).n)
+show(db.queryOne("SELECT ?::bigint AS n",[database.int64("9007199254740992")]).n)
+show(db.queryOne("SELECT ?::bigint AS n",[database.int64("9223372036854775807")]).n)
+show(db.queryOne("SELECT ?::bigint AS n",[database.int64("-9223372036854775808")]).n)
+show(db.queryOne("SELECT ?::bigint = ?::bigint AS same",[database.int64("9223372036854775807"),database.int64("9223372036854775807")]).same)
+show(db.queryOne("SELECT NULL::text AS n").n)
+db.execute("CREATE TABLE secret_values (n INTEGER UNIQUE)")
+db.begin()
+db.execute("INSERT INTO secret_values VALUES(?)",[1])
+try { db.execute("INSERT INTO secret_values VALUES(?)",[1]) } catch(e) { show(e.code) }
+show(db.queryOne("SELECT COUNT(*) AS n FROM secret_values").n)
+db.execute("CREATE TABLE parent_key(id INTEGER PRIMARY KEY)")
+db.execute("CREATE TABLE child_key(id INTEGER REFERENCES parent_key(id) DEFERRABLE INITIALLY DEFERRED)")
+db.begin()
+db.execute("INSERT INTO child_key VALUES(?)",[99])
+try {db.commit()} catch(e) {show(e.code)}
+show(db.queryOne("SELECT COUNT(*) AS n FROM child_key").n)
+import #crypto
+show(db.queryOne("SELECT ?::bytea AS b",[crypto.base64.decodeBytes("AAE=")]).b.toHex())
+show(db.queryOne("SELECT ?::bytea AS b",[crypto.base64.decodeBytes("")]).b.toHex()=="")
+show("PG_BINARY_COMMIT_PASS")
+db.execute("SET statement_timeout = 50")
+try { db.query("SELECT pg_sleep(2)") } catch(e) { show(e.message) }
+db.execute("SET statement_timeout = 0")
 db.close()
 show("POSTGRESQL_REAL_PASS")
 ''', encoding="utf8")
     ENV["DATABASE_URL"] = f"postgresql://jls_test@127.0.0.1:{port}/postgres"
     output = command(JLS, "--no-color", "run", PROJECT / "app.jls", cwd=REPO.parent)
+    assert "9223372036854775807" in output and "-9223372036854775808" in output and "SQLSTATE 57014" in output, output
+    assert "PG_BINARY_COMMIT_PASS" in output and "0001" in output, output
     assert "POSTGRESQL_REAL_PASS" in output and "Lucas'; DROP TABLE users; --" in output
     assert "\n1\n2\n7\n9\ntrue\n" in output.replace("\r\n", "\n"), output
     locked = json.loads((PROJECT / "jls.lock").read_text(encoding="utf8"))

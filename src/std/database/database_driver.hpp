@@ -13,8 +13,8 @@ public:
     virtual ~DatabaseDriver() = default;
     virtual std::string name() const = 0;
     virtual Value capabilities() const = 0;
-    virtual Value execute(const std::string& sql, const std::vector<Value>& parameters) = 0;
-    virtual Value query(const std::string& sql, const std::vector<Value>& parameters, bool one) = 0;
+    virtual Value execute(const std::string &sql, const std::vector<Value> &parameters) = 0;
+    virtual Value query(const std::string &sql, const std::vector<Value> &parameters, bool one) = 0;
     virtual void begin() = 0;
     virtual void commit() = 0;
     virtual void rollback() = 0;

@@ -53,7 +53,7 @@ de pacotes, como `libs/math`, não foram renomeadas para a versão da linguagem.
 Logs em `artifacts/release/3.2.0/`: `build.log`, `ctest-final.log`, `ai-tests.log`,
 `extension-tests.log`, `extension-host-installed.log`, `verify-release-final.log`
 e `installation.log`. O relatório do editor está em
-`vscode-extension/tests/artifacts/extension-host.json`.
+`tests/editor/artifacts/extension-host.json`.
 
 ## Artefatos locais
 

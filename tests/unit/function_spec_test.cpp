@@ -64,6 +64,16 @@ int main()
         fails([&]
               { module.executarNativo("scale", CallArguments{{}, {{"unknown", Value::null()}}}); }, "unknown");
         check(calls == 2, "Callback executou antes de validar argumentos");
+        bool aliasReported = false;
+        try
+        {
+            module.executarNativo("escalar", std::vector<Value>{Value::fromString("x")});
+        }
+        catch (const JLRuntimeError &error)
+        {
+            aliasReported = error.function == "unit.escalar" && error.parameter == "number";
+        }
+        check(aliasReported, "Diagnostico perdeu o alias chamado pelo programa");
 
         ParameterSpec mode("mode", {ValueType::STRING});
         mode.allowedValues = {"text", "json"};
@@ -93,6 +103,35 @@ int main()
             returnRejected = error.code == JLErrorCode::INTERNAL;
         }
         check(returnRejected, "Retorno nativo invalido foi aceito");
+        FunctionSpec overload;
+        overload.name = "arity";
+        overload.parameters = {ParameterSpec("first"), ParameterSpec("optional", {ValueType::NUMBER})};
+        overload.parameters[1].required = false;
+        overload.returns.types = {ValueType::NUMBER};
+        overload.omitMissingTrailingParameters = true;
+        module.definirNativo(overload, [](const auto &arguments) { return Value::fromNumber(arguments.size()); });
+        check(module.executarNativo("arity", std::vector<Value>{Value::null()}).numero == 1,
+              "Omitted overload argument was padded instead of omitted");
+        check(module.executarNativo("arity", CallArguments{{Value::null()}, {{"optional", Value::fromNumber(2)}}}).numero == 2,
+              "Supplied optional named argument was lost");
+        fails([&] { module.executarNativo("arity", std::vector<Value>{Value::null(), Value::null()}); }, "optional");
+
+        Module legacy("legacy");
+        legacy.definirNativo("function", [](const auto &) { return Value::fromNumber(1); });
+        legacy.definirAliasNativo("saved", "function");
+        FunctionSpec promoted;
+        promoted.name = "function";
+        promoted.aliases = {"newAlias"};
+        promoted.returns.types = {ValueType::NUMBER};
+        legacy.definirNativo(promoted, [](const auto &) { return Value::fromNumber(2); }, true);
+        check(legacy.executarNativo("function", std::vector<Value>{}).numero == 2 &&
+              legacy.executarNativo("saved", std::vector<Value>{}).numero == 1,
+              "Explicit promotion changed a separate legacy alias");
+        check(legacy.especificacao("function") == legacy.especificacao("newAlias"), "Promoted aliases lost their schema");
+        bool promotionRejected = false;
+        try { legacy.definirNativo(promoted, [](const auto &) { return Value::null(); }, true); }
+        catch (const std::logic_error &) { promotionRejected = true; }
+        check(promotionRejected, "Promotion overwrote an already specified function");
         std::cout << "FUNCTION_SPEC_UNIT_OK\n";
         return 0;
     }

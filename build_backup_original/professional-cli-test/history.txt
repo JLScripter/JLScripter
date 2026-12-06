@@ -1,0 +1,8 @@
+# JLShell history v2
+﻿va x = 10\n
+x\n
+func soma(a, b) {\nretorne a + b\n}\n
+soma(2, 3)\n
+mostrar(nome_inexistente)\n
+x\n
+sair

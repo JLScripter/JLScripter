@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "id": "javascript",
+  "label": "JavaScript",
+  "extensions": [
+    ".js",
+    ".mjs",
+    ".cjs"
+  ],
+  "aliases": [
+    "js",
+    "node"
+  ],
+  "summary": "Linguagem de script padrao para navegadores e servidores (Node.js).",
+  "style_notes": "Use exemplos com sintaxe moderna (let/const, arrow functions, modules ES).",
+  "syntax": {
+    "variable": "let nome = valor; const OUTRO = valor;",
+    "function": "function somar(a, b) { return a + b; }",
+    "arrow": "const somar = (a, b) => a + b;",
+    "class": "class Pessoa { constructor(nome) { this.nome = nome; } falar() { return this.nome; } }",
+    "module": "import { somar } from './util.js'; export const PI = 3.14;",
+    "control": "if (x > 0) { ... } else if (x < 0) { ... } else { ... }",
+    "loop": "for (const item of lista) { ... }; while (condicao) { ... }",
+    "error": "try { ... } catch (erro) { console.error(erro); } finally { ... }",
+    "literal": "[1, 2, 3]; { chave: 'valor', id: 1 }"
+  },
+  "builtins": [
+    {
+      "name": "console.log",
+      "signature": "console.log(...valores)",
+      "description": "Imprime valores no console.",
+      "status": "standard"
+    },
+    {
+      "name": "Array.from",
+      "signature": "Array.from(iteravel, mapa?)",
+      "description": "Cria um array a partir de iteravel ou string.",
+      "status": "standard"
+    },
+    {
+      "name": "JSON.parse",
+      "signature": "JSON.parse(texto)",
+      "description": "Converte JSON em objeto JavaScript.",
+      "status": "standard"
+    },
+    {
+      "name": "JSON.stringify",
+      "signature": "JSON.stringify(valor)",
+      "description": "Serializa valor em JSON.",
+      "status": "standard"
+    },
+    {
+      "name": "fetch",
+      "signature": "fetch(url, opcoes?)",
+      "description": "Realiza requisicao HTTP e retorna Promise com Response.",
+      "status": "standard"
+    },
+    {
+      "name": "Promise.all",
+      "signature": "Promise.all([p1, p2])",
+      "description": "Aguarda varias promises em paralelo.",
+      "status": "standard"
+    },
+    {
+      "name": "setTimeout",
+      "signature": "setTimeout(fn, ms)",
+      "description": "Agenda execucao apos ms milissegundos.",
+      "status": "standard"
+    },
+    {
+      "name": "Math.max",
+      "signature": "Math.max(a, b, ...)",
+      "description": "Maior valor entre os argumentos.",
+      "status": "standard"
+    },
+    {
+      "name": "Number",
+      "signature": "Number(valor)",
+      "description": "Conversao para numero.",
+      "status": "standard"
+    },
+    {
+      "name": "String",
+      "signature": "String(valor)",
+      "description": "Conversao para texto.",
+      "status": "standard"
+    }
+  ],
+  "idioms": [
+    "Use === e !== para comparacoes estritas.",
+    "Evite var; prefira let ou const.",
+    "Await em escopo async para tratamento de erros legivel.",
+    "Desestruture objetos: const { nome, idade } = pessoa.",
+    "Use async/iterator pattern com for await (const item of asyncIterable)."
+  ]
+}

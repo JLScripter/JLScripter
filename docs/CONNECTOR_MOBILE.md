@@ -133,4 +133,4 @@ Execute `adb devices -l`. Se a lista estiver vazia, confirme no Android:
 4. a janela da chave RSA foi aceita;
 5. o Windows não mostra “Falha na Solicitação de Descritor de Dispositivo”.
 
-Uma falha de descritor acontece antes do ADB e precisa ser resolvida trocando a porta/cabo ou reconectando o aparelho. Depois, rode `jls run examples/mobile_android_info.jls` para exibir as informações formatadas.
+Uma falha de descritor acontece antes do ADB e precisa ser resolvida trocando a porta/cabo ou reconectando o aparelho. Depois, rode `jls run examples/libraries/mobile_android_info.jls` para exibir as informações formatadas.

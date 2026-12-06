@@ -2,6 +2,7 @@ import [#ui, #style]
 
 va app = ui.window()
 app.title("JLScript UI Components")
+func mudouSwitch(evento) { mostrar("UI_SWITCH_CHECKED=" + str(evento.checked)) }
 app.ui({
     main {
         strong("IMPORTANTE")
@@ -10,7 +11,8 @@ app.ui({
         p("ESTILIZADO", class="decorated")
         link("DOCUMENTACAO", href="https://jlscript.dev")
         progress(value=70, min=0, max=100)
-        switch("ATIVADO", checked)
+        switch("ATIVADO", checked, change=mudouSwitch)
+        row { radio("RADIO_A", checked) radio("RADIO_B") }
         separator
         select {
             optgroup {

@@ -30,7 +30,7 @@ def _official_modules(source: str) -> Set[str]:
         if tokens[index] == "{"
         and tokens[index + 1].startswith('"')
         and tokens[index + 2] == ","
-        and tokens[index + 4:index + 8] == [":", ":", "criar", "}"]
+        and tokens[index + 4 : index + 8] == [":", ":", "criar", "}"]
     }
     modules: Set[str] = set()
     closing = {")": "(", "]": "[", "}": "{"}
@@ -58,7 +58,9 @@ def _official_modules(source: str) -> Set[str]:
         name = arguments[0]
         if len(name) == 1 and name[0].startswith('"'):
             modules.add(name[0][1:-1])
-            modules.update(value[1:-1] for value in arguments[1] if value.startswith('"'))
+            modules.update(
+                value[1:-1] for value in arguments[1] if value.startswith('"')
+            )
         elif name == ["entry", ".", "first"]:
             modules.update(factories)
     return modules

@@ -174,7 +174,7 @@ Novos arquivos:
 - `JLS_AI/core/settings_schema.py`: `SettingDefinition`, catálogo/validação.
 - `JLS_AI/core/permissions.py`: `PermissionManager.require/status`.
 - `JLS_AI/integration/settings_tui.py`: `TerminalKeys` e `SettingsTUI`.
-- `JLS_AI/tests/test_settings_security.py`: contratos, privacidade/persistência.
+- `tests/ai/test_settings_security.py`: contratos, privacidade/persistência.
 - `tests/integration/ai/test_settings_windows.py`: integração Windows real.
 - Este relatório.
 
@@ -186,7 +186,7 @@ Arquivos existentes atualizados:
 - `JLS_AI/agent/workspace.py`: limite/privacidade de leitura.
 - `JLS_AI/commands/handlers.py` e `router.py`: autorização e falhas visíveis.
 - `JLS_AI/main.py`: entrada da TUI e status verificável.
-- `JLS_AI/tests/test_commands_settings.py`: execução com autorização explícita.
+- `tests/ai/test_commands_settings.py`: execução com autorização explícita.
 - `JLS_AI/README.md`: uso e limites.
 - `src/application/ai/process_runner.hpp/.cpp`: processo interativo nativo.
 - `src/application/ai/jlai_engine.hpp/.cpp`: TUI, status real, mesmo runtime.
@@ -196,7 +196,7 @@ Arquivos existentes atualizados:
 - `src/application/cli/jls_cli.cpp`: não inicia updater em AI/settings.
 - `vscode-extension/execution/jlsai-bridge.js`: caminho global consistente e
   flag de watcher não confundida com serviço ativo.
-- `vscode-extension/tests/jlsai-bridge.integration.test.js`: caminho global e
+- `tests/editor/jlsai-bridge.integration.test.js`: caminho global e
   ausência de watcher fictício, além da execução real já existente.
 - `CMakeLists.txt`: registro das suítes de configuração/ConPTY no CTest.
 

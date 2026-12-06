@@ -14,3 +14,13 @@ assets/*
 manifest/manifest.json
 manifest/platforms.json
 generated-version.iss
+generated-runtime-files.iss
+
+!assets/branding/
+!assets/branding/*
+!assets/wizard-large.bmp
+!assets/wizard-small.bmp
+!assets/banner.png
+*.pfx
+*.p12
+*.key

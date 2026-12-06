@@ -39,12 +39,13 @@ int JlsCli::novo(const std::vector<std::string> &argumentos)
 {
     if (argumentos.size() == 2)
         return criarProjeto("projeto", argumentos[1]) ? 0 : 1;
-    if (argumentos.size() == 3 && (argumentos[1] == "pacote" || argumentos[1] == "folder"))
+    if (argumentos.size() == 3 && (argumentos[1] == "pacote" || argumentos[1] == "folder" ||
+                                  argumentos[1] == "cli" || argumentos[1] == "terminal"))
         return criarProjeto(argumentos[1] == "folder" ? "pacote" : argumentos[1], argumentos[2]) ? 0 : 1;
     if (argumentos.size() == 3 && (argumentos[1] == "app" || argumentos[1] == "aplicativo"))
         return criarProjeto("app", argumentos[2]) ? 0 : 1;
 
-    TerminalConsole::erro("Uso: jls new <nome> | jls create app <nome> | jls new pacote <nome>");
+    TerminalConsole::erro("Uso: jls new <nome> | jls create app <nome> | jls new pacote <nome> | jls new cli <nome>");
     return 1;
 }
 
@@ -102,13 +103,53 @@ bool JlsCli::criarProjeto(const std::string &tipo, const std::string &nome) cons
         manifest.orientation = "landscape";
         ProjectManifest::save(diretorio / "jls.project", manifest);
     }
+    else if (tipo == "cli" || tipo == "terminal")
+    {
+        const bool interactive = tipo == "terminal";
+        fs::create_directories(diretorio / "src" / "commands");
+        fs::create_directories(diretorio / "tests");
+        principal = "import #cli\n\n"
+                    "va app = cli.criar({\n"
+                    "    nome: \"" + nome + "\",\n"
+                    "    versao: \"1.0.0\",\n"
+                    "    descricao: \"Terminal criado com JLScript\",\n"
+                    "    modo: \"" + std::string(interactive ? "interativo" : "comando") + "\"\n"
+                    "})\n\n"
+                    "app.comando(\"ola\", func(ctx) {\n"
+                    "    ctx.escrever(\"Olá do " + nome + "!\")\n"
+                    "    retorne 0\n"
+                    "})\n\n"
+                    "app.iniciar()\n";
+        escrever(diretorio / "src" / "main.jls", principal);
+        escrever(diretorio / "tests" / "cli.test.jls",
+                 "import #test como teste\nimport #cli\n\n"
+                 "teste(\"comando ola retorna sucesso\", func() {\n"
+                 "    va app = cli.criar(\"TesteCli\")\n"
+                 "    app.comando(\"ola\", func() { mostrar(\"ola\") })\n"
+                 "    va resultado = cli.testar(app, { comando: \"ola\" })\n"
+                 "    teste.igual(resultado.codigo, 0)\n"
+                 "    teste.igual(resultado.saida, \"ola\\n\")\n"
+                 "})\n");
+        JlsProjectManifest manifest;
+        manifest.name = nome;
+        manifest.entry = "src/main.jls";
+        manifest.target = "windows-x64";
+        ProjectManifest::save(diretorio / "jls.project", manifest);
+        escrever(diretorio / "README.md",
+                 "# " + nome + "\n\n"
+                 "CLI criada com JLScript.\n\n"
+                 "- `jls run src/main.jls -- ola` executa um comando.\n"
+                 "- `jls test` executa os testes do projeto.\n"
+                 "- `jls build --target windows-x64 --output dist/" + nome + ".exe` empacota o runtime.\n");
+    }
     else
     {
         principal = "mostrar(\"Ola, " + nome + "!\")\n";
         escrever(diretorio / "app.jls", principal);
     }
 
-    escrever(diretorio / "README.md", "# " + nome + "\n\nProjeto criado com JLShell v" JLS_VERSION "\n");
+    if (!fs::exists(diretorio / "README.md"))
+        escrever(diretorio / "README.md", "# " + nome + "\n\nProjeto criado com JLShell v" JLS_VERSION "\n");
     escrever(diretorio / "LICENSE", "MIT License\n");
     escrever(diretorio / ".gitignore", "build/\ndist/\n.jls/\n.jls-cache/\n*.exe\n");
 
@@ -183,6 +224,21 @@ int JlsCli::publicarPacote(const std::string &nome)
 
 int JlsCli::iniciarProjeto(const std::vector<std::string> &argumentos)
 {
+    if (argumentos.size() >= 2 && (argumentos[1] == "cli" || argumentos[1] == "terminal"))
+    {
+        const std::string nome = argumentos.size() >= 3 ? argumentos[2] : argumentos[1];
+        if (argumentos.size() > 3)
+        {
+            TerminalConsole::erro("Uso: jls init cli [nome] | jls init terminal [nome]");
+            return 1;
+        }
+        return criarProjeto(argumentos[1], nome) ? 0 : 1;
+    }
+    if (argumentos.size() > 2)
+    {
+        TerminalConsole::erro("Uso: jls init [nome] | jls init cli [nome] | jls init terminal [nome]");
+        return 1;
+    }
     const std::string nome = argumentos.size() >= 2 ? argumentos[1] : fs::current_path().filename().string();
     return criarProjeto("projeto", nome) ? 0 : 1;
 }

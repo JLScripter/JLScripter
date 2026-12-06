@@ -12,7 +12,8 @@ UploadedFile::UploadedFile(std::string field, std::string filenameValue,
       safeFilename(std::filesystem::u8path(filenameValue).filename().u8string()),
       mimeType(std::move(contentTypeValue)), bytes(std::move(dataValue))
 {
-    if (safeFilename.empty()) safeFilename = "upload.bin";
+    if (safeFilename.empty())
+        safeFilename = "upload.bin";
 }
 
 bool UploadedFile::possuiPropriedade(const std::string &name) const
@@ -24,9 +25,12 @@ bool UploadedFile::possuiPropriedade(const std::string &name) const
 
 Value UploadedFile::obterPropriedade(const std::string &name) const
 {
-    if (name == "name" || name == "nome" || name == "filename") return Value::fromString(safeFilename);
-    if (name == "contentType" || name == "tipoConteudo") return Value::fromString(mimeType);
-    if (name == "size" || name == "tamanho") return Value::fromNumber(static_cast<double>(bytes.size()));
+    if (name == "name" || name == "nome" || name == "filename")
+        return Value::fromString(safeFilename);
+    if (name == "contentType" || name == "tipoConteudo")
+        return Value::fromString(mimeType);
+    if (name == "size" || name == "tamanho")
+        return Value::fromNumber(static_cast<double>(bytes.size()));
     throw std::runtime_error("Propriedade invalida no arquivo recebido: " + name);
 }
 
@@ -44,7 +48,8 @@ Value UploadedFile::executarMetodo(const std::string &name, const std::vector<Va
     }
     if (name == "read" || name == "ler")
     {
-        if (!arguments.empty()) throw std::runtime_error("arquivo.ler() nao recebe argumentos.");
+        if (!arguments.empty())
+            throw std::runtime_error("arquivo.ler() nao recebe argumentos.");
         return Value::fromString(bytes);
     }
     if (name == "save" || name == "salvar")
@@ -55,12 +60,16 @@ Value UploadedFile::executarMetodo(const std::string &name, const std::vector<Va
         if (destination.empty() || destination.filename().empty())
             throw std::runtime_error("Destino de upload invalido.");
         std::error_code error;
-        if (destination.has_parent_path()) std::filesystem::create_directories(destination.parent_path(), error);
-        if (error) throw std::runtime_error("Nao foi possivel criar a pasta do upload: " + error.message());
+        if (destination.has_parent_path())
+            std::filesystem::create_directories(destination.parent_path(), error);
+        if (error)
+            throw std::runtime_error("Nao foi possivel criar a pasta do upload: " + error.message());
         std::ofstream output(destination, std::ios::binary | std::ios::trunc);
-        if (!output) throw std::runtime_error("Nao foi possivel salvar o upload em: " + destination.u8string());
+        if (!output)
+            throw std::runtime_error("Nao foi possivel salvar o upload em: " + destination.u8string());
         output.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
-        if (!output) throw std::runtime_error("Falha ao gravar o upload em: " + destination.u8string());
+        if (!output)
+            throw std::runtime_error("Falha ao gravar o upload em: " + destination.u8string());
         return Value::fromString(destination.u8string());
     }
     throw std::runtime_error("Metodo invalido no arquivo recebido: " + name);
@@ -70,4 +79,3 @@ std::string UploadedFile::representar() const
 {
     return "[Upload " + safeFilename + ", " + std::to_string(bytes.size()) + " bytes]";
 }
-

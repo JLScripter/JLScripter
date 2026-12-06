@@ -1,0 +1,30 @@
+va numeros = [10, 20, 30]
+numeros.adicionar(40, 50, 60)
+numeros.remover(10, 30)
+mostrar(numeros)
+func dobrar(valor) { retorne valor * 2 }
+va resultado = 10
+    >> dobrar
+    >> somar(5)
+    >> multiplicar(2)
+mostrar(resultado)
+va usuario = { nome: "Lucas", idade: 19 }
+va { nome, idade } << usuario
+mostrar(nome)
+mostrar(idade)
+va outros = [5, 10, 15]
+va filtrados = outros
+    >> adicionar(20, 25)
+    >> filtrar(func(n) { retorne n >= 10 })
+    >> ordenar()
+mostrar(filtrados)
+va dados = { nome: "  Lucas  ", saldo: 200 }
+va { nome, saldo } << dados
+va nomeFinal = nome
+  >> limparEspacos()
+  >> maiusculo()
+va saldoFinal = saldo
+  >> somar(100)
+  >> multiplicar(2)
+mostrar(nomeFinal)
+mostrar(saldoFinal)

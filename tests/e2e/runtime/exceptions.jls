@@ -8,7 +8,7 @@ try {
 } catch (error) {
     test.equal(error.code, "JL013")
     test.equal(error.category, "argument")
-    test.equal(error.function, "json.parsear")
+      test.equal(error.function, "json.parse")
     test.equal(error.parameter, "text")
     test.equal(error.expected, "STRING")
     test.equal(error.received, "NUMBER")
@@ -16,7 +16,7 @@ try {
     file.append(trace, "A")
 } finally { file.append(trace, "B") }
 
-tente { json.parse(false) }
+tente { json.parsear(false) }
 capture (erro) {
     test.equal(erro.codigo, "JL013")
     test.equal(erro.funcao, "json.parsear")

@@ -1,0 +1,4 @@
+lastCheck=1796500967
+lastNotice=0
+latestVersion=9.9.9
+latestBuild=0

@@ -11,6 +11,7 @@
 #include "application/update/update_notifier.hpp"
 #include "tooling/build/toolchain_manager.hpp"
 #include "jls_version.hpp"
+#include "application/cli/repl/terminal_settings_menu.hpp"
 
 #include <filesystem>
 #include <iostream>
@@ -24,6 +25,34 @@ int JlsCli::configCmd(const std::vector<std::string> &argumentos)
     if (argumentos.size() == 1)
         return JlaiEngine::configurar();
     JlsConfig cfg = ConfigManager::carregar();
+    using jls::repl::TerminalSettingsSchema;
+    if (argumentos[1] == "terminal" || argumentos[1] == "get")
+    {
+        if(argumentos[1]=="terminal" && ConsoleWin32::stdinInterativo() && ConsoleWin32::stdoutInterativo())
+            return jls::repl::terminalSettingsMenu();
+        if (argumentos[1] == "get" && argumentos.size() != 3) {
+            TerminalConsole::erro("Uso: jls config get terminal.<chave>"); return 2;
+        }
+        try {
+            if (argumentos[1] == "get") std::cout << TerminalSettingsSchema::get(cfg.terminal, argumentos[2]) << '\n';
+            else for (const auto& key : TerminalSettingsSchema::keys())
+                std::cout << key << "=" << TerminalSettingsSchema::get(cfg.terminal, key) << '\n';
+            return 0;
+        } catch (const std::exception& error) { TerminalConsole::erro(error.what()); return 2; }
+    }
+    if (argumentos[1] == "set")
+    {
+        std::string error;
+        if (argumentos.size() != 4 || !TerminalSettingsSchema::set(cfg.terminal, argumentos[2], argumentos[3], &error)) {
+            TerminalConsole::erro(error.empty() ? "Uso: jls config set terminal.<chave> <valor>" : error); return 2;
+        }
+        if (!ConfigManager::salvar(cfg, {argumentos[2]})) {
+            TerminalConsole::erro("Nao foi possivel salvar a configuracao."); return 1;
+        }
+        ConfigManager::aplicar(cfg);
+        std::cout << argumentos[2] << "=" << TerminalSettingsSchema::get(cfg.terminal, argumentos[2]) << '\n';
+        return 0;
+    }
     auto salvar = [&cfg](const std::string &key)
     {
         if (ConfigManager::salvar(cfg, {key})) return true;
@@ -176,7 +205,7 @@ int JlsCli::atualizarCli(const std::vector<std::string> &argumentos)
     if (argumentos.size() > 2 ||
         (argumentos.size() == 2 && argumentos[1] != "check" && argumentos[1] != "--check"))
     {
-        TerminalConsole::erro("Uso: jls self-update [check]");
+        TerminalConsole::erro("Uso: jls update [check]");
         return cliExit(CliExitCode::Usage);
     }
     const bool somenteChecar = argumentos.size() >= 2 &&
@@ -190,7 +219,7 @@ int JlsCli::atualizarCli(const std::vector<std::string> &argumentos)
     if (!info.erro.empty())
     {
         TerminalConsole::erro("Nao foi possivel verificar atualizacoes: " + info.erro);
-        TerminalConsole::info("Verifique manualmente em: https://github.com/eohlczinn/JLScript/releases/latest");
+        TerminalConsole::info("Verifique manualmente em: " JLS_WEBSITE "/releases/latest");
         return 1;
     }
 
@@ -208,11 +237,11 @@ int JlsCli::atualizarCli(const std::vector<std::string> &argumentos)
     }
 
     std::cout << ThemeManager::aplicar(ColorToken::Success, "\nNova versao disponivel: ") << info.versaoDisponivel
-              << " (atual: " JLS_VERSION ")\n\n";
+              << " (build " << info.buildDisponivel << "; atual: " JLS_VERSION ", build " JLS_BUILD ")\n\n";
 
     if (somenteChecar)
     {
-        TerminalConsole::info("Use 'jls self-update' para baixar e instalar a nova versao completa.");
+        TerminalConsole::info("Use 'jls update' para baixar e instalar a nova versao completa.");
         return 0;
     }
 

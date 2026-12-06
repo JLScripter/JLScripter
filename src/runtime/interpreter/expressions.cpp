@@ -3,7 +3,9 @@
 #include "runtime/core/list.hpp"
 #include "runtime/core/object.hpp"
 #include "runtime/time/duration.hpp"
+#include "runtime/collections/collection_methods.hpp"
 #include <cmath>
+#include <cstdint>
 #include <stdexcept>
 
 static const char *nomeTipo(ValueType tipo)
@@ -20,6 +22,8 @@ static const char *nomeTipo(ValueType tipo)
         return "duracao";
     case ValueType::STYLE_LENGTH:
         return "medida de estilo";
+    case ValueType::COLOR:
+        return "cor";
     case ValueType::STRING:
         return "texto";
     case ValueType::BOOLEAN:
@@ -45,8 +49,9 @@ static const char *nomeTipo(ValueType tipo)
 static double exigirNumero(const Value &valor, const char *operador)
 {
     if (valor.tipo != ValueType::NUMBER)
-        throw std::runtime_error(
-            std::string("Operador '") + operador + "' espera numeros, mas recebeu " + nomeTipo(valor.tipo) + ".");
+        throw JLRuntimeError(JLErrorCode::TYPE,
+            std::string("Operador '") + operador + "' espera numeros, mas recebeu " + nomeTipo(valor.tipo) + ".",
+            std::string("operator") + operador);
     return valor.numero;
 }
 
@@ -72,7 +77,7 @@ Value Interpreter::visitarUnary(
         Value valor =
             escopoAtual->obter(id->nome);
 
-        valor.numero++;
+        valor.numero = exigirNumero(valor, "++") + 1;
 
         escopoAtual->atribuir(
             id->nome,
@@ -99,7 +104,7 @@ Value Interpreter::visitarUnary(
         Value valor =
             escopoAtual->obter(id->nome);
 
-        valor.numero--;
+        valor.numero = exigirNumero(valor, "--") - 1;
 
         escopoAtual->atribuir(
             id->nome,
@@ -148,34 +153,62 @@ Value Interpreter::visitarBinary(
     if (node->operador == "=")
     {
 
-        if (node->esquerda->tipo != NodeType::IDENTIFIER)
+        if (node->esquerda->tipo == NodeType::IDENTIFIER)
         {
-            throw std::runtime_error(
-                "A esquerda da atribuicao precisa ser uma variavel");
+            auto* id = static_cast<IdentifierNode*>(node->esquerda);
+            const auto value = visitar(node->direita);
+            escopoAtual->atribuir(id->nome, value);
+            return value;
         }
-
-        IdentifierNode *id =
-            static_cast<IdentifierNode *>(node->esquerda);
-
-        Value valor =
-            visitar(node->direita);
-
-        escopoAtual->atribuir(
-            id->nome,
-            valor);
-
-        return valor;
+        Value receiver, key;
+        if (node->esquerda->tipo == NodeType::MEMBER)
+        {
+            auto* member = static_cast<MemberNode*>(node->esquerda);
+            receiver = visitar(member->objeto);
+            key = Value::fromString(member->nome);
+            if (receiver.tipo != ValueType::OBJECT)
+                throw JLRuntimeError(JLErrorCode::TYPE, "MemberTypeError: atribuicao de propriedade exige objeto.", "assignment");
+        }
+        else if (node->esquerda->tipo == NodeType::INDEX)
+        {
+            auto* access = static_cast<IndexNode*>(node->esquerda);
+            receiver = visitar(access->objeto);
+            key = visitar(access->indice);
+        }
+        else throw JLRuntimeError(JLErrorCode::SYNTAX, "Destino invalido de atribuicao.", "assignment");
+        const auto value = visitar(node->direita);
+        Collections::assign(receiver, key, value);
+        return value;
     }
 
     // =============================
-    // AVALIA OS DOIS LADOS
+    // Logical operators evaluate their right operand only when necessary.
     // =============================
 
     Value esquerda =
         visitar(node->esquerda);
 
+    if (node->operador == "&&")
+        return Value::fromBoolean(esquerda.verdadeiro() && visitar(node->direita).verdadeiro());
+    if (node->operador == "||")
+        return Value::fromBoolean(esquerda.verdadeiro() || visitar(node->direita).verdadeiro());
+
     Value direita =
         visitar(node->direita);
+
+    if (node->operador == "<<<" || node->operador == ">>>")
+    {
+        const double value = exigirNumero(esquerda, node->operador.c_str());
+        const double amount = exigirNumero(direita, node->operador.c_str());
+        if (!std::isfinite(value) || value < 0 || value > 4294967295.0 || std::floor(value) != value ||
+            !std::isfinite(amount) || amount < 0 || amount > 31 || std::floor(amount) != amount)
+            throw JLRuntimeError(JLErrorCode::ARGUMENT,
+                "ShiftRangeError: deslocamento exige inteiro de 0 a 4294967295 e quantidade de 0 a 31.", "shift");
+        const auto bits = static_cast<std::uint32_t>(value);
+        const auto shift = static_cast<unsigned>(amount);
+        const std::uint32_t result = node->operador == "<<<" ? static_cast<std::uint32_t>(bits << shift) : bits >> shift;
+        return Value::fromNumber(static_cast<double>(result));
+    }
 
     // =============================
     // SOMA
@@ -274,7 +307,10 @@ Value Interpreter::visitarBinary(
 
         case ValueType::DURATION:
             return Value::fromBoolean(esquerda.duracaoMs == direita.duracaoMs);
+        case ValueType::COLOR:
+            return Value::fromBoolean(esquerda.cor == direita.cor);
         case ValueType::BYTES:
+        case ValueType::NATIVE_OBJECT:
             return Value::fromBoolean(esquerda == direita);
 
         case ValueType::STRING:
@@ -310,7 +346,10 @@ Value Interpreter::visitarBinary(
 
         case ValueType::DURATION:
             return Value::fromBoolean(esquerda.duracaoMs != direita.duracaoMs);
+        case ValueType::COLOR:
+            return Value::fromBoolean(!(esquerda.cor == direita.cor));
         case ValueType::BYTES:
+        case ValueType::NATIVE_OBJECT:
             return Value::fromBoolean(!(esquerda == direita));
 
         case ValueType::STRING:
@@ -330,20 +369,6 @@ Value Interpreter::visitarBinary(
             return Value::fromBoolean(true);
         }
     }
-    if (node->operador == "&&")
-    {
-        return Value::fromBoolean(
-            esquerda.verdadeiro() &&
-            direita.verdadeiro());
-    }
-
-    if (node->operador == "||")
-    {
-        return Value::fromBoolean(
-            esquerda.verdadeiro() ||
-            direita.verdadeiro());
-    }
-
     throw std::runtime_error(
         "Operador invalido: " +
         node->operador);
@@ -351,6 +376,13 @@ Value Interpreter::visitarBinary(
 Value Interpreter::visitarNumber(NumberNode *node)
 {
     return Value::fromNumber(node->valor);
+}
+Value Interpreter::visitarColor(ColorNode *node)
+{
+    ColorValue color;
+    if (!ColorValue::parseHex(node->valor, color))
+        throw JLRuntimeError(JLErrorCode::SYNTAX, "ColorSyntaxError: literal de cor invalido '" + node->valor + "'.", "color.literal");
+    return Value::fromColor(color);
 }
 // STRING
 Value Interpreter::visitarString(StringNode *node)
@@ -401,25 +433,7 @@ Value Interpreter::visitarIndex(
     Value indice =
         visitar(node->indice);
 
-    if (objeto.tipo != ValueType::LISTA)
-    {
-        throw std::runtime_error(
-            "Somente listas podem ser indexadas.");
-    }
-
-    int posicao =
-        static_cast<int>(indice.numero);
-
-    posicao--; // JLScript começa em 1
-
-    if (posicao < 0 ||
-        static_cast<size_t>(posicao) >= objeto.lista->valores.size())
-    {
-        throw std::runtime_error(
-            "Indice fora da lista.");
-    }
-
-    return objeto.lista->valores[posicao];
+    return Collections::at(objeto, indice);
 }
 // METHODCALL
 Value Interpreter::visitarNull(NullNode *)
@@ -432,6 +446,11 @@ Value Interpreter::visitarIdentifier(IdentifierNode *node)
     if (!escopoAtual->existe(node->nome) &&
         (node->nome == "int" || node->nome == "float" || node->nome == "str" || node->nome == "bool"))
         return Value::fromString(node->nome);
+    if (!escopoAtual->existe(node->nome))
+    {
+        ColorValue color;
+        if (ColorValue::named(node->nome, color)) return Value::fromColor(color);
+    }
     return escopoAtual->obter(node->nome);
 }
 

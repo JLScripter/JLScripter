@@ -9,6 +9,7 @@
 #include <functional>
 #include <memory>
 #include <vector>
+#include <unordered_set>
 
 class TimerHandle final : public NativeObject
 {
@@ -17,11 +18,16 @@ public:
 
     std::uint64_t id() const;
     void cancelar();
+    void concluir();
+    bool foiCancelado() const;
     bool ativo() const;
+    bool possuiMetodo(const std::string &name) const override;
+    Value executarMetodo(const std::string &name,const std::vector<Value> &arguments) override;
 
 private:
     std::uint64_t identificador;
     std::atomic<bool> cancelado{false};
+    std::atomic<bool> concluido{false};
 };
 
 class TimeRuntime
@@ -37,9 +43,9 @@ public:
     void cancelarTodos();
 
     static std::int64_t extrairDuracao(const Value &valor, const std::string &operacao);
-    static void solicitarParada();
-    static void limparParadaSolicitada();
-    static bool paradaFoiSolicitada();
+    static void solicitarParada() { paradaSolicitada.store(true); }
+    static void limparParadaSolicitada() { paradaSolicitada.store(false); }
+    static bool paradaFoiSolicitada() { return paradaSolicitada.load(); }
 
 private:
     struct Agendamento
@@ -52,6 +58,7 @@ private:
     };
 
     std::vector<Agendamento> agendamentos;
+    std::unordered_set<std::uint64_t> despachando;
     std::uint64_t proximoId = 1;
 
     std::shared_ptr<TimerHandle> agendar(std::int64_t milissegundos, bool repetitivo, Callback callback);
@@ -59,5 +66,5 @@ private:
     void removerCancelados();
     std::chrono::steady_clock::time_point proximoPrazo() const;
 
-    static std::atomic<bool> paradaSolicitada;
+    inline static std::atomic<bool> paradaSolicitada{false};
 };

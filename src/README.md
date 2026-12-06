@@ -18,6 +18,10 @@ cmake --build build --clean-first --parallel 4
 python tests/integration/editor/audit_cpp_config.py --build build --headers
 ```
 
+Use uma única execução de CMake/Ninja por pasta de build. `--parallel` controla
+os jobs dentro dela; outra instância de Ninja, mesmo para consulta, pode disputar
+o log de dependências. Espere o processo terminar antes de iniciar outra execução.
+
 O CMake exporta a base de comandos por padrão com Ninja/Makefiles. O teste
 `cpp_editor_configuration` verifica alinhamento com o editor, registro de todos
 os `.cpp` do runtime e o contrato UTF-8 de filesystem. A opção `--headers`

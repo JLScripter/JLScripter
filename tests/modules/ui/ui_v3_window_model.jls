@@ -1,0 +1,72 @@
+import [#ui, #test]
+
+va app = ui.window()
+app.backend("web")
+app.ui({
+    main {
+        h1(id="title") = "Inicial"
+        input(id="entry", value="Original")
+        textarea(id="notes") = "Nota"
+        select(id="single") {
+            option(value="first") = "Primeiro"
+            optgroup(label="Outros") {
+                option(value="second", selected) = "Segundo"
+            }
+        }
+        select(id="many", multiple) {
+            option(value="a", selected) = "A"
+            option(value="b") = "B"
+        }
+        checkbox(id="choice", checked) = "Aceito"
+        radio(id="r1", name="group", checked) = "Um"
+        radio(id="r2", name="group") = "Dois"
+        form {
+            radio(id="separate", name="group", checked) = "Outro formulário"
+        }
+    }
+})
+
+test.equal(app.backend(), "web")
+app.texto("title", "Olá Unicode 😀")
+test.equal(app.text("title"), "Olá Unicode 😀")
+app.valor("entry", "Nome alterado")
+test.equal(app.value("entry"), "Nome alterado")
+test.equal(app.value("notes"), "Nota")
+app.atributo("entry", "desabilitado", true)
+test.equal(app.get("entry").disabled, true)
+app.setAttribute("title", "id", "renamed")
+test.equal(app.obter("renamed").texto, "Olá Unicode 😀")
+test.throws(func(){app.get("title")}, {message:"UIIdError"})
+test.throws(func(){app.setAttribute("entry", "id", "renamed")}, {message:"duplicado"})
+test.throws(func(){app.setAttribute("entry", "checked", "invalid")}, {message:"tipo invalido"})
+test.throws(func(){app.setAttribute("entry", "click", "invalid")}, {message:"handlers"})
+
+test.equal(app.value("single"), "second")
+app.value("single", "first")
+test.equal(app.value("single"), "first")
+test.throws(func(){app.value("single", "missing")}, {message:"opcoes"})
+test.equal(app.value("single"), "first")
+test.equal(app.value("many"), ["a"])
+app.valor("many", ["b", "a"])
+test.equal(app.value("many"), ["a", "b"])
+va snapshot = app.get("many")
+snapshot.value.adicionar("not-an-option")
+test.equal(app.value("many"), ["a", "b"])
+va copied = app.value("many")
+copied.adicionar("not-an-option")
+test.equal(app.value("many"), ["a", "b"])
+app.value("many", [])
+test.equal(app.value("many"), [])
+test.throws(func(){app.value("many", "a")}, {message:"LISTA"})
+
+test.equal(app.value("choice"), true)
+app.value("choice", false)
+test.equal(app.value("choice"), false)
+app.value("r2", true)
+test.equal(app.value("r1"), false)
+test.equal(app.value("r2"), true)
+test.equal(app.value("separate"), true)
+test.throws(func(){app.value("r1", "true")}, {message:"BOOLEAN"})
+app.atualizar()
+app.fechar()
+mostrar("UI_V3_WINDOW_MODEL_OK")

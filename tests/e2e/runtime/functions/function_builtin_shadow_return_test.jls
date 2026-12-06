@@ -1,0 +1,10 @@
+// A função declarada pelo usuário deve prevalecer sobre o builtin homônimo.
+func api(valor) { return valor + 1 }
+func requisitar(valor) { retorne valor * 2 }
+func esperar(valor) { return valor + 2 }
+func show(valor) { retorne valor + 3 }
+mostrar(api(10))
+mostrar(requisitar(20))
+mostrar(esperar(10))
+mostrar(show(10))
+show(30)

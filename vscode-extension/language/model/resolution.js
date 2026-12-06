@@ -1,10 +1,20 @@
 const parser = require("./parser");
 const api = require("../registry/api-tree");
 const { parseExpression } = require("./expressions");
-function typeNode(name) {
+function typeNode(name, model) {
   if (!name) return null;
   if (typeof name === "object") return name;
-  const found = api.types?.[name] || api.types?.[name.toLowerCase()];
+  const nativeName =
+    name === "list"
+      ? "List"
+      : name === "object"
+        ? "Object"
+        : name === "string"
+          ? "String"
+          : name;
+  const found = api.types?.[nativeName] || api.types?.[name.toLowerCase()];
+  if (found && nativeName === "UIWindow" && model?.backend === "wasm" && api.wasm?.windowMembers)
+    return { ...found, children: api.wasm.windowMembers, type: name, valueType: name };
   return found ? { ...found, type: name, valueType: name } : null;
 }
 function symbol(document, position, name) {
@@ -45,9 +55,10 @@ function inference(model, expression, offset, seen = new Set()) {
       return {
         ...(typeNode("List") || typeNode("list") || unknown("list")),
         elementType: inference(model, expression.element, offset, seen),
+        elementTypes:(expression.elements || []).map(element=>inference(model,element,offset,new Set(seen))),
       };
     case "object": {
-      const children = {};
+      const children = { ...(typeNode("Object")?.children || {}) };
       for (const [name, property] of Object.entries(expression.properties)) {
         const value = inference(
           model,
@@ -76,32 +87,71 @@ function inference(model, expression, offset, seen = new Set()) {
         expression.name,
       );
       if (declaration) return symbolNode(model, declaration, seen);
-      if (["system", "time", "tempo"].includes(expression.name))
-        return api.roots[expression.name];
-      return api.builtins?.[expression.name] || null;
+      if ((api.globals || []).includes(expression.name))
+        return api.roots[api.globalRoots?.[expression.name] || expression.name];
+      return api.builtins?.[expression.name] || api.nativeConstants?.[expression.name] || null;
+    }
+    case "extract": {
+      const source=inference(model,expression.source,offset,seen);
+      const value=expression.key!==null ? source?.children?.[expression.key] :
+        source?.elementTypes?.[expression.index] || source?.elementType;
+      return value?.valueNode || value || null;
+    }
+    case "pipeline": {
+      let input=inference(model,expression.input,offset,seen);
+      for (const stage of expression.stages) {
+        if (!stage) return null;
+        const target=flowTarget(model,input,stage,offset,seen);
+        if (!target) return null;
+        if(target.flowAdapter && target.mutates) continue;
+        if(target.returnNode) {input=target.returnNode;continue;}
+        const type=target.returnType;
+        if(type==="number|list" && ["number","list"].includes(input?.valueType?.toLowerCase())) continue;
+        input=typeNode(type, model) || (type?{kind:"value",type,valueType:type}:null);
+      }
+      return input;
     }
     case "member": {
       const receiver = inference(model, expression.receiver, offset, seen);
-      return (
-        receiver?.children?.[expression.name] ||
-        receiver?.valueNode?.children?.[expression.name] ||
-        null
-      );
+      for (const children of [
+        receiver?.children,
+        receiver?.valueNode?.children,
+      ])
+        if (children && Object.hasOwn(children, expression.name))
+          return children[expression.name];
+      return null;
+    }
+    case "await": {
+      const pending=inference(model,expression.operand,offset,seen);
+      if (pending?.awaitNode) return pending.awaitNode;
+      return typeNode(pending?.awaitType || (pending?.valueType==="ApiRequest"?"ApiResponse":null));
     }
     case "call": {
-      const callable = inference(model, expression.callee, offset, seen);
+      const resolved = inference(model, expression.callee, offset, seen);
+      const callable = resolved?.call || resolved;
       if (!callable) return null;
       if (callable.returnNode) return callable.returnNode;
       if (callable.returnType === "self") return callable.receiver || null;
-      return (
-        typeNode(callable.returnType) ||
-        (callable.returnType ? unknown(callable.returnType) : null)
-      );
+      const returnType =
+        callable.returnByArity?.[expression.argumentCount] ||
+        callable.returnType;
+      const returned =
+        typeNode(returnType, model) || (returnType ? unknown(returnType) : null);
+      return returned && callable.returnElementType
+        ? {
+            ...returned,
+            elementType:
+              typeNode(callable.returnElementType) ||
+              unknown(callable.returnElementType),
+          }
+        : returned;
     }
-    case "index":
-      return (
-        inference(model, expression.receiver, offset, seen)?.elementType || null
-      );
+    case "index": {
+      const receiver = inference(model, expression.receiver, offset, seen);
+      return receiver?.valueType === "string" || receiver?.type === "String"
+        ? typeNode("string")
+        : receiver?.elementType || null;
+    }
     case "unary":
       return expression.operator === "!"
         ? typeNode("boolean") || unknown("boolean")
@@ -128,6 +178,15 @@ function inference(model, expression, offset, seen = new Set()) {
       return null;
   }
 }
+function flowTarget(model,input,stage,offset,seen=new Set()) {
+  const callee=stage.kind==="call"?stage.callee:stage;
+  const existing=inference(model,callee,offset,new Set(seen));
+  if(existing) return existing;
+  if(callee?.kind!=="reference") return null;
+  const name=api.flow?.adapterAliases?.[callee.name] || callee.name;
+  const member=input?.children?.[name];
+  return member && ["method","function"].includes(member.kind) ? {...member,flowAdapter:true} : null;
+}
 function symbolNode(model, declaration, seen = new Set()) {
   if (seen.has(declaration.id)) return null;
   seen = new Set(seen);
@@ -141,7 +200,7 @@ function symbolNode(model, declaration, seen = new Set()) {
       callable?.parameters?.[context.argument] ||
       (callable?.variadic ? callable.parameters?.at(-1) : null);
     const type = parameter?.callbackParameters?.[context.parameterIndex];
-    if (type) return typeNode(type) || { kind: "value", type, valueType: type };
+    if (type) return typeNode(type, model) || { kind: "value", type, valueType: type };
   }
   if (declaration.parameters) {
     const returns = (declaration.returnExpressions || [])
@@ -166,13 +225,15 @@ function symbolNode(model, declaration, seen = new Set()) {
       parameters:
         declaration.parameterDetails ||
         declaration.parameters.map((name) => ({ name })),
-      returnNode: unique ? returns[0] : null,
+      returnNode: declaration.asynchronous
+        ? {...typeNode("AsyncValue"), awaitNode: unique ? returns[0] : null}
+        : unique ? returns[0] : null,
       symbol: declaration,
     };
   }
   return (
     inference(owner, declaration.initializer, declaration.offset, seen) ||
-    typeNode(declaration.type)
+    typeNode(declaration.type, owner)
   );
 }
 function member(document, position, chain) {
@@ -200,7 +261,7 @@ function member(document, position, chain) {
   return {
     module:
       binding?.module ||
-      (["system", "time", "tempo"].includes(rootName)
+      ((api.globals || []).includes(rootName)
         ? rootName
         : value.module || null),
     value,
@@ -226,4 +287,5 @@ module.exports = {
   symbolNode,
   inferredType,
   typeNode,
+  flowTarget,
 };

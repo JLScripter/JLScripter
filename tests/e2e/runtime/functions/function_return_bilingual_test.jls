@@ -1,8 +1,8 @@
 import #test as assertions
-import [#file as files, #audio como som, #json]
+import [#fs as files, #csv como dados, #json]
 
 assertions.isTrue(files.exists("tests/e2e/runtime/functions/function_return_bilingual_test.jls"))
-assertions.isNotNull(som)
+assertions.isNotNull(dados)
 
 dobro(numero) { return numero * 2 }
 func soma(a, b) { retorne a + b }
@@ -52,13 +52,16 @@ assertions.isNull(vazioEn())
 func objeto() { return { valor: 42 } }
 assertions.equal(objeto().valor, 42)
 
-func audioBytes() { return files.readBytes("tests/assets/audio-pcm-real.wav") }
-func audioRetornado(dados) { retorne som.fromBytes(dados) }
-va audioOriginal = audioBytes()
-va audioProcessavel = audioRetornado(audioOriginal)
-assertions.isTrue(audioOriginal.size > 44)
-assertions.isTrue(audioProcessavel.loaded)
-assertions.equal(audioProcessavel.toBytes(), audioOriginal)
+func bytesReais() { return files.readBytes("tests/assets/jlscript-vscode-real.png") }
+func devolverBytes(buffer) { retorne buffer }
+va original = bytesReais()
+va retornado = devolverBytes(original)
+assertions.isTrue(original.size > 8)
+assertions.equal(retornado, original)
+func bancoRetornado() { import #database; retorne database.sqlite(":memory:") }
+va banco = bancoRetornado()
+assertions.equal(banco.queryOne("SELECT 42 AS value").value, 42)
+banco.close()
 
 va execucao = ""
 func antesDoFim() {

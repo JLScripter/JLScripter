@@ -1,0 +1,29 @@
+#include <windows.h>
+
+1 ICON "@JLSHELL_WINDOWS_ICON@"
+
+1 VERSIONINFO
+ FILEVERSION @JLS_VERSION_MAJOR@,@JLS_VERSION_MINOR@,@JLS_VERSION_PATCH@,0
+ PRODUCTVERSION @JLS_VERSION_MAJOR@,@JLS_VERSION_MINOR@,@JLS_VERSION_PATCH@,0
+ FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_APP
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "@JLS_PUBLISHER@"
+            VALUE "FileDescription", "JLShell Independent Terminal"
+            VALUE "FileVersion", "@JLS_VERSION@"
+            VALUE "InternalName", "jlshell"
+            VALUE "OriginalFilename", "jlshell.exe"
+            VALUE "ProductName", "JLShell"
+            VALUE "ProductVersion", "@JLS_VERSION@"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END

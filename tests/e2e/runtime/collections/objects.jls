@@ -1,0 +1,225 @@
+// Real JLScript integration coverage for every native contract and alias.
+import [#test, #json]
+func case0pt() { va o = {a:1,b:2}; retorne o.tamanho() }
+test.equal(json.stringify(case0pt()), json.stringify(2))
+mostrar("OK OBJECT.tamanho")
+func case0en() { va o = {a:1,b:2}; retorne o.size() }
+test.equal(json.stringify(case0en()), json.stringify(2))
+mostrar("OK OBJECT.size")
+func case1pt() { va o = {a:1,b:2}; retorne {}.vazio() }
+test.equal(json.stringify(case1pt()), json.stringify(true))
+mostrar("OK OBJECT.vazio")
+func case1en() { va o = {a:1,b:2}; retorne {}.empty() }
+test.equal(json.stringify(case1en()), json.stringify(true))
+mostrar("OK OBJECT.empty")
+func case2pt() { va o = {a:1,b:2}; retorne o.tem("a") }
+test.equal(json.stringify(case2pt()), json.stringify(true))
+mostrar("OK OBJECT.tem")
+func case2en() { va o = {a:1,b:2}; retorne o.has("a") }
+test.equal(json.stringify(case2en()), json.stringify(true))
+mostrar("OK OBJECT.has")
+func case3pt() { va o = {a:1,b:2}; retorne [o.obter("a"),o.obter("c",9)] }
+test.equal(json.stringify(case3pt()), json.stringify([1,9]))
+mostrar("OK OBJECT.obter")
+func case3en() { va o = {a:1,b:2}; retorne [o.get("a"),o.get("c",9)] }
+test.equal(json.stringify(case3en()), json.stringify([1,9]))
+mostrar("OK OBJECT.get")
+func case4pt() { va o = {a:1,b:2}; o.definir("c",3); retorne o }
+test.equal(json.stringify(case4pt()), json.stringify({a:1,b:2,c:3}))
+mostrar("OK OBJECT.definir")
+func case4en() { va o = {a:1,b:2}; o.set("c",3); retorne o }
+test.equal(json.stringify(case4en()), json.stringify({a:1,b:2,c:3}))
+mostrar("OK OBJECT.set")
+func case5pt() { va o = {a:1,b:2}; retorne [o.remover("a"),o] }
+test.equal(json.stringify(case5pt()), json.stringify([true,{b:2}]))
+mostrar("OK OBJECT.remover")
+func case5en() { va o = {a:1,b:2}; retorne [o.remove("a"),o] }
+test.equal(json.stringify(case5en()), json.stringify([true,{b:2}]))
+mostrar("OK OBJECT.remove")
+func case6pt() { va o = {a:1,b:2}; o.limpar(); retorne o }
+test.equal(json.stringify(case6pt()), json.stringify({}))
+mostrar("OK OBJECT.limpar")
+func case6en() { va o = {a:1,b:2}; o.clear(); retorne o }
+test.equal(json.stringify(case6en()), json.stringify({}))
+mostrar("OK OBJECT.clear")
+func case7pt() { va o = {a:1,b:2}; retorne o.chaves() }
+test.equal(json.stringify(case7pt()), json.stringify(["a","b"]))
+mostrar("OK OBJECT.chaves")
+func case7en() { va o = {a:1,b:2}; retorne o.keys() }
+test.equal(json.stringify(case7en()), json.stringify(["a","b"]))
+mostrar("OK OBJECT.keys")
+func case8pt() { va o = {a:1,b:2}; retorne o.valores() }
+test.equal(json.stringify(case8pt()), json.stringify([1,2]))
+mostrar("OK OBJECT.valores")
+func case8en() { va o = {a:1,b:2}; retorne o.values() }
+test.equal(json.stringify(case8en()), json.stringify([1,2]))
+mostrar("OK OBJECT.values")
+func case9pt() { va o = {a:1,b:2}; retorne o.itens() }
+test.equal(json.stringify(case9pt()), json.stringify([["a",1],["b",2]]))
+mostrar("OK OBJECT.itens")
+func case9en() { va o = {a:1,b:2}; retorne o.items() }
+test.equal(json.stringify(case9en()), json.stringify([["a",1],["b",2]]))
+mostrar("OK OBJECT.items")
+func case10pt() { va o = {a:1,b:2}; retorne o.entradas() }
+test.equal(json.stringify(case10pt()), json.stringify([["a",1],["b",2]]))
+mostrar("OK OBJECT.entradas")
+func case10en() { va o = {a:1,b:2}; retorne o.entries() }
+test.equal(json.stringify(case10en()), json.stringify([["a",1],["b",2]]))
+mostrar("OK OBJECT.entries")
+func case11pt() { va o = {a:1,b:2}; va c=o.copiar(); c.a=9; retorne [o,c] }
+test.equal(json.stringify(case11pt()), json.stringify([{a:1,b:2},{a:9,b:2}]))
+mostrar("OK OBJECT.copiar")
+func case11en() { va o = {a:1,b:2}; va c=o.copy(); c.a=9; retorne [o,c] }
+test.equal(json.stringify(case11en()), json.stringify([{a:1,b:2},{a:9,b:2}]))
+mostrar("OK OBJECT.copy")
+func case12pt() { va o = {a:1,b:2}; va c=o.clonar(); c.a=9; retorne [o,c] }
+test.equal(json.stringify(case12pt()), json.stringify([{a:1,b:2},{a:9,b:2}]))
+mostrar("OK OBJECT.clonar")
+func case12en() { va o = {a:1,b:2}; va c=o.clone(); c.a=9; retorne [o,c] }
+test.equal(json.stringify(case12en()), json.stringify([{a:1,b:2},{a:9,b:2}]))
+mostrar("OK OBJECT.clone")
+func case13pt() { va o = {a:1,b:2}; o.mesclar({b:3,c:4}); retorne o }
+test.equal(json.stringify(case13pt()), json.stringify({a:1,b:3,c:4}))
+mostrar("OK OBJECT.mesclar")
+func case13en() { va o = {a:1,b:2}; o.merge({b:3,c:4}); retorne o }
+test.equal(json.stringify(case13en()), json.stringify({a:1,b:3,c:4}))
+mostrar("OK OBJECT.merge")
+func case14pt() { va o = {a:1,b:2}; o.atualizar({b:3}); retorne o }
+test.equal(json.stringify(case14pt()), json.stringify({a:1,b:3}))
+mostrar("OK OBJECT.atualizar")
+func case14en() { va o = {a:1,b:2}; o.update({b:3}); retorne o }
+test.equal(json.stringify(case14en()), json.stringify({a:1,b:3}))
+mostrar("OK OBJECT.update")
+func case15pt() { va o = {a:1,b:2}; retorne o.contemValor(2) }
+test.equal(json.stringify(case15pt()), json.stringify(true))
+mostrar("OK OBJECT.contemValor")
+func case15en() { va o = {a:1,b:2}; retorne o.containsValue(2) }
+test.equal(json.stringify(case15en()), json.stringify(true))
+mostrar("OK OBJECT.containsValue")
+func case16pt() { va o = {a:1,b:2}; retorne o.encontrarChave(2) }
+test.equal(json.stringify(case16pt()), json.stringify("b"))
+mostrar("OK OBJECT.encontrarChave")
+func case16en() { va o = {a:1,b:2}; retorne o.findKey(2) }
+test.equal(json.stringify(case16en()), json.stringify("b"))
+mostrar("OK OBJECT.findKey")
+func case17pt() { va o = {a:1,b:2}; retorne o.selecionar(["b"]) }
+test.equal(json.stringify(case17pt()), json.stringify({b:2}))
+mostrar("OK OBJECT.selecionar")
+func case17en() { va o = {a:1,b:2}; retorne o.pick(["b"]) }
+test.equal(json.stringify(case17en()), json.stringify({b:2}))
+mostrar("OK OBJECT.pick")
+func case18pt() { va o = {a:1,b:2}; va c=o.omitir(["a"]); retorne [o,c] }
+test.equal(json.stringify(case18pt()), json.stringify([{a:1,b:2},{b:2}]))
+mostrar("OK OBJECT.omitir")
+func case18en() { va o = {a:1,b:2}; va c=o.omit(["a"]); retorne [o,c] }
+test.equal(json.stringify(case18en()), json.stringify([{a:1,b:2},{b:2}]))
+mostrar("OK OBJECT.omit")
+func case19pt() { va o = {a:1,b:2}; o.renomear("a","c"); retorne o }
+test.equal(json.stringify(case19pt()), json.stringify({c:1,b:2}))
+mostrar("OK OBJECT.renomear")
+func case19en() { va o = {a:1,b:2}; o.rename("a","c"); retorne o }
+test.equal(json.stringify(case19en()), json.stringify({c:1,b:2}))
+mostrar("OK OBJECT.rename")
+func case20pt() { va o = {a:1,b:2}; retorne o.mapear(func(v,k){retorne v*2}) }
+test.equal(json.stringify(case20pt()), json.stringify({a:2,b:4}))
+mostrar("OK OBJECT.mapear")
+func case20en() { va o = {a:1,b:2}; retorne o.map(func(v,k){retorne v*2}) }
+test.equal(json.stringify(case20en()), json.stringify({a:2,b:4}))
+mostrar("OK OBJECT.map")
+func case21pt() { va o = {a:1,b:2}; retorne o.mapearValores(func(v){retorne v+1}) }
+test.equal(json.stringify(case21pt()), json.stringify({a:2,b:3}))
+mostrar("OK OBJECT.mapearValores")
+func case21en() { va o = {a:1,b:2}; retorne o.mapValues(func(v){retorne v+1}) }
+test.equal(json.stringify(case21en()), json.stringify({a:2,b:3}))
+mostrar("OK OBJECT.mapValues")
+func case22pt() { va o = {a:1,b:2}; retorne o.mapearChaves(func(k,v){retorne k+str(v)}) }
+test.equal(json.stringify(case22pt()), json.stringify({a1:1,b2:2}))
+mostrar("OK OBJECT.mapearChaves")
+func case22en() { va o = {a:1,b:2}; retorne o.mapKeys(func(k,v){retorne k+str(v)}) }
+test.equal(json.stringify(case22en()), json.stringify({a1:1,b2:2}))
+mostrar("OK OBJECT.mapKeys")
+func case23pt() { va o = {a:1,b:2}; retorne o.filtrar(func(v){retorne v>1}) }
+test.equal(json.stringify(case23pt()), json.stringify({b:2}))
+mostrar("OK OBJECT.filtrar")
+func case23en() { va o = {a:1,b:2}; retorne o.filter(func(v){retorne v>1}) }
+test.equal(json.stringify(case23en()), json.stringify({b:2}))
+mostrar("OK OBJECT.filter")
+func case24pt() { va o = {a:1,b:2}; retorne o.paraLista() }
+test.equal(json.stringify(case24pt()), json.stringify([["a",1],["b",2]]))
+mostrar("OK OBJECT.paraLista")
+func case24en() { va o = {a:1,b:2}; retorne o.toList() }
+test.equal(json.stringify(case24en()), json.stringify([["a",1],["b",2]]))
+mostrar("OK OBJECT.toList")
+func case25pt() { va o = {a:1,b:2}; retorne o.paraJson() }
+test.equal(json.stringify(case25pt()), json.stringify("{\"a\":1,\"b\":2}"))
+mostrar("OK OBJECT.paraJson")
+func case25en() { va o = {a:1,b:2}; retorne o.toJson() }
+test.equal(json.stringify(case25en()), json.stringify("{\"a\":1,\"b\":2}"))
+mostrar("OK OBJECT.toJson")
+func case26pt() { va o = {a:1,b:2}; retorne o.igual({b:2,a:1}) }
+test.equal(json.stringify(case26pt()), json.stringify(true))
+mostrar("OK OBJECT.igual")
+func case26en() { va o = {a:1,b:2}; retorne o.equals({b:2,a:1}) }
+test.equal(json.stringify(case26en()), json.stringify(true))
+mostrar("OK OBJECT.equals")
+func case27pt() { va o = {a:1,b:2}; o.congelar(); retorne o.congelado() }
+test.equal(json.stringify(case27pt()), json.stringify(true))
+mostrar("OK OBJECT.congelar")
+func case27en() { va o = {a:1,b:2}; o.freeze(); retorne o.congelado() }
+test.equal(json.stringify(case27en()), json.stringify(true))
+mostrar("OK OBJECT.freeze")
+func case28pt() { va o = {a:1,b:2}; o.congelar(); retorne o.congelado() }
+test.equal(json.stringify(case28pt()), json.stringify(true))
+mostrar("OK OBJECT.congelado")
+func case28en() { va o = {a:1,b:2}; o.congelar(); retorne o.isFrozen() }
+test.equal(json.stringify(case28en()), json.stringify(true))
+mostrar("OK OBJECT.isFrozen")
+func case29pt() { va o = {a:1,b:2}; o.somenteLeitura(); retorne o.congelado() }
+test.equal(json.stringify(case29pt()), json.stringify(true))
+mostrar("OK OBJECT.somenteLeitura")
+func case29en() { va o = {a:1,b:2}; o.readOnly(); retorne o.congelado() }
+test.equal(json.stringify(case29en()), json.stringify(true))
+mostrar("OK OBJECT.readOnly")
+func case30pt() { va o = {a:1,b:2}; retorne o.temTodos(["a","b"]) }
+test.equal(json.stringify(case30pt()), json.stringify(true))
+mostrar("OK OBJECT.temTodos")
+func case30en() { va o = {a:1,b:2}; retorne o.hasAll(["a","b"]) }
+test.equal(json.stringify(case30en()), json.stringify(true))
+mostrar("OK OBJECT.hasAll")
+func case31pt() { va o = {a:1,b:2}; retorne o.temAlgum(["x","b"]) }
+test.equal(json.stringify(case31pt()), json.stringify(true))
+mostrar("OK OBJECT.temAlgum")
+func case31en() { va o = {a:1,b:2}; retorne o.hasAny(["x","b"]) }
+test.equal(json.stringify(case31en()), json.stringify(true))
+mostrar("OK OBJECT.hasAny")
+func case32pt() { va o = {a:1,b:2}; o = {user:{profile:{name:"Lucas"}}}; retorne o.obterCaminho("user.profile.name") }
+test.equal(json.stringify(case32pt()), json.stringify("Lucas"))
+mostrar("OK OBJECT.obterCaminho")
+func case32en() { va o = {a:1,b:2}; o = {user:{profile:{name:"Lucas"}}}; retorne o.getPath("user.profile.name") }
+test.equal(json.stringify(case32en()), json.stringify("Lucas"))
+mostrar("OK OBJECT.getPath")
+func case33pt() { va o = {a:1,b:2}; o.definirCaminho("user.profile.name","Pedro"); retorne o.user.profile.name }
+test.equal(json.stringify(case33pt()), json.stringify("Pedro"))
+mostrar("OK OBJECT.definirCaminho")
+func case33en() { va o = {a:1,b:2}; o.setPath("user.profile.name","Pedro"); retorne o.user.profile.name }
+test.equal(json.stringify(case33en()), json.stringify("Pedro"))
+mostrar("OK OBJECT.setPath")
+func case34pt() { va o = {a:1,b:2}; o={user:{name:"Lucas"}}; retorne [o.removerCaminho("user.name"),o] }
+test.equal(json.stringify(case34pt()), json.stringify([true,{user:{}}]))
+mostrar("OK OBJECT.removerCaminho")
+func case34en() { va o = {a:1,b:2}; o={user:{name:"Lucas"}}; retorne [o.removePath("user.name"),o] }
+test.equal(json.stringify(case34en()), json.stringify([true,{user:{}}]))
+mostrar("OK OBJECT.removePath")
+func case35pt() { va o = {a:1,b:2}; o={user:{name:"Lucas",age:19},list:[1]}; o.mesclarProfundo({user:{age:20},list:[2]}); retorne o }
+test.equal(json.stringify(case35pt()), json.stringify({user:{name:"Lucas",age:20},list:[2]}))
+mostrar("OK OBJECT.mesclarProfundo")
+func case35en() { va o = {a:1,b:2}; o={user:{name:"Lucas",age:19},list:[1]}; o.deepMerge({user:{age:20},list:[2]}); retorne o }
+test.equal(json.stringify(case35en()), json.stringify({user:{name:"Lucas",age:20},list:[2]}))
+mostrar("OK OBJECT.deepMerge")
+func case36pt() { va o = {a:1,b:2}; o={user:{name:"Lucas"},list:[{a:1}]}; va c=o.clonarProfundo(); c.user.name="Pedro"; c.list[0].a=9; retorne [o,c] }
+test.equal(json.stringify(case36pt()), json.stringify([{user:{name:"Lucas"},list:[{a:1}]},{user:{name:"Pedro"},list:[{a:9}]}]))
+mostrar("OK OBJECT.clonarProfundo")
+func case36en() { va o = {a:1,b:2}; o={user:{name:"Lucas"},list:[{a:1}]}; va c=o.deepClone(); c.user.name="Pedro"; c.list[0].a=9; retorne [o,c] }
+test.equal(json.stringify(case36en()), json.stringify([{user:{name:"Lucas"},list:[{a:1}]},{user:{name:"Pedro"},list:[{a:9}]}]))
+mostrar("OK OBJECT.deepClone")
+mostrar("COLLECTIONS_OBJECTS_OK")

@@ -9,8 +9,8 @@ check.isNull(env.obter("JLS_ALIAS_REGRESSION"))
 check.isTrue(json.validate("{\"ok\":true}"))
 check.isFalse(json.validate("{broken}"))
 check.equal(compiler.featureStatus("arrays"), compiler.estadoRecurso("arrays"))
-check.equal(compiler.tokenize("return 42")[1].type, compiler.tokenizar("retorne 42")[1].type)
-va token = compiler.tokenizar("return 42")[1]
+check.equal(compiler.tokenize("return 42")[0].type, compiler.tokenizar("retorne 42")[0].type)
+va token = compiler.tokenizar("return 42")[0]
 check.equal(token.tipo, token.type)
 check.equal(token.valor, "return")
 check.equal(token.linha, token.line)

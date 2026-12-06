@@ -8,7 +8,16 @@
 #include "network/http/server/response_object.hpp"
 #include "network/http/server/uploaded_file.hpp"
 #include "std/json/json_parser.hpp"
+#include "platform/external_url.hpp"
+#include "runtime/collections/collection_methods.hpp"
+#include "runtime/text/string_methods.hpp"
+#include "runtime/core/function_spec.hpp"
+#include "runtime/core/function.hpp"
+#include "std/style/style_metadata.hpp"
+#include "std/style/style_object.hpp"
+#include "diagnostics/runtime_error.hpp"
 #include <algorithm>
+#include <cmath>
 #include <cctype>
 #include <stdexcept>
 
@@ -18,28 +27,87 @@ Value Interpreter::visitarMethodCall(
     Value objeto =
         visitar(node->objeto);
 
+    const bool logicalStringConversion = node->metodo == "toString" || node->metodo == "paraTexto";
+    const bool supportsLogicalStringConversion = objeto.tipo == ValueType::NULL_VALUE ||
+        objeto.tipo == ValueType::NUMBER || objeto.tipo == ValueType::DURATION ||
+        objeto.tipo == ValueType::STYLE_LENGTH || objeto.tipo == ValueType::COLOR ||
+        objeto.tipo == ValueType::STRING || objeto.tipo == ValueType::BOOLEAN ||
+        objeto.tipo == ValueType::LISTA || objeto.tipo == ValueType::OBJECT;
+    if (logicalStringConversion && supportsLogicalStringConversion && !Collections::find(objeto.tipo, node->metodo))
+    {
+        const auto arguments = avaliarArgumentos(node->argumentos, node->argumentosNomeados);
+        if (!arguments.positional.empty() || !arguments.named.empty())
+            throw std::runtime_error("ArgumentError: " + node->metodo + "() não recebe argumentos.");
+        // Value::toString serializes only the logical value. Presentation metadata
+        // and terminal escape sequences belong exclusively to a renderer.
+        return Value::fromString(objeto.toString());
+    }
+
+    const bool clearStyle = node->metodo == "limparStyle" || node->metodo == "clearStyle";
+    const bool hasStyle = node->metodo == "temStyle" || node->metodo == "hasStyle";
+    const bool styleInfo = node->metodo == "styleInfo";
+    const bool supportsValueStyle = objeto.tipo == ValueType::NUMBER || objeto.tipo == ValueType::DURATION ||
+                                    objeto.tipo == ValueType::STYLE_LENGTH || objeto.tipo == ValueType::COLOR ||
+                                    objeto.tipo == ValueType::STRING || objeto.tipo == ValueType::BOOLEAN ||
+                                    objeto.tipo == ValueType::LISTA || objeto.tipo == ValueType::OBJECT;
+    if (supportsValueStyle && (clearStyle || hasStyle || styleInfo || node->metodo == "style"))
+    {
+        auto arguments = avaliarArgumentos(node->argumentos, node->argumentosNomeados);
+        if (clearStyle || hasStyle || styleInfo)
+        {
+            if (!arguments.positional.empty() || !arguments.named.empty())
+                throw std::runtime_error("ArgumentError: " + node->metodo + "() não recebe argumentos.");
+            if (hasStyle) return Value::fromBoolean(objeto.style && !objeto.style->empty());
+            if (styleInfo)
+            {
+                return Value::fromOwnedObject(objeto.style ? objeto.style->toObject() : std::make_shared<Object>());
+            }
+            objeto.style.reset();
+        }
+        else
+        {
+            StyleMetadata::Ptr metadata;
+            if (!arguments.named.empty())
+            {
+                if (!arguments.positional.empty())
+                    throw std::runtime_error("ArgumentError: .style não mistura argumentos posicionais e propriedades nomeadas.");
+                Object properties;
+                for (const auto &entry : arguments.named) properties.definir(entry.first, entry.second);
+                metadata = StyleMetadata::fromObject(&properties);
+            }
+            else if (arguments.positional.size() == 1)
+            {
+                const auto &styleValue = arguments.positional.front();
+                if (styleValue.tipo == ValueType::OBJECT && styleValue.objeto)
+                    metadata = StyleMetadata::fromObject(styleValue.objeto);
+                else if (styleValue.tipo == ValueType::NATIVE_OBJECT && styleValue.nativo)
+                {
+                    const auto reusable = std::dynamic_pointer_cast<StyleObject>(styleValue.nativo);
+                    if (!reusable || reusable->kind() != StyleObject::Kind::Style)
+                        throw std::runtime_error("ArgumentError: .style espera objeto de propriedades ou style().");
+                    metadata = StyleMetadata::fromStyleObject(*reusable);
+                }
+                else
+                    throw std::runtime_error("ArgumentError: .style espera objeto de propriedades ou style().");
+            }
+            else
+                throw std::runtime_error("ArgumentError: .style espera propriedades de estilo.");
+            objeto = applyStyleMetadata(std::move(objeto), std::move(metadata));
+        }
+        if (node->objeto->tipo == NodeType::IDENTIFIER)
+            escopoAtual->atribuir(static_cast<IdentifierNode *>(node->objeto)->nome, objeto);
+        return objeto;
+    }
+
     if (objeto.tipo == ValueType::BYTES && objeto.bytes)
         return objeto.bytes->executarMetodoNomeado(node->metodo,
-            avaliarArgumentos(node->argumentos, node->argumentosNomeados));
+                                                   avaliarArgumentos(node->argumentos, node->argumentosNomeados));
 
     if (objeto.tipo == ValueType::NATIVE_OBJECT && objeto.nativo &&
         objeto.nativo->possuiMetodo(node->metodo))
     {
         return objeto.nativo->executarMetodoNomeado(
             node->metodo, avaliarArgumentos(node->argumentos, node->argumentosNomeados));
-    }
-
-    if (objeto.tipo == ValueType::NATIVE_OBJECT && objeto.nativo && objeto.nativo->tipo() == "timer")
-    {
-        auto timer = std::dynamic_pointer_cast<TimerHandle>(objeto.nativo);
-        if (!timer)
-            throw std::runtime_error("Timer inválido.");
-        if ((node->metodo == "cancelar" || node->metodo == "cancel") && node->argumentos.empty())
-        {
-            timer->cancelar();
-            return Value::null();
-        }
-        throw std::runtime_error("Timer aceita apenas cancelar()/cancel().");
     }
 
     if (objeto.tipo == ValueType::MODULE && objeto.modulo)
@@ -50,6 +118,8 @@ Value Interpreter::visitarMethodCall(
             return objeto.modulo->executarNativo(node->metodo, argumentos);
 
         Value membro = objeto.modulo->obter(node->metodo);
+        if(membro.tipo==ValueType::MODULE && membro.modulo && membro.modulo->existeNativo("__call"))
+            return membro.modulo->executarNativo("__call",argumentos);
         if (membro.tipo != ValueType::FUNCTION)
             throw std::runtime_error("Membro da biblioteca nao e uma funcao: " + node->metodo);
 
@@ -68,13 +138,53 @@ Value Interpreter::visitarMethodCall(
 
         if (node->metodo == "iniciar" || node->metodo == "listen")
         {
+            if (node->argumentos.size() > 2)
+                throw std::runtime_error("ArgumentError: app.listen/iniciar([porta], [callback]) aceita no maximo dois argumentos.");
+            Value callback = Value::null();
+            if (!node->argumentos.empty())
+            {
+                const auto port = visitar(node->argumentos[0]);
+                if (port.tipo == ValueType::FUNCTION && node->argumentos.size() == 1)
+                    callback = port;
+                else
+                {
+                    if (port.tipo != ValueType::NUMBER || !std::isfinite(port.numero) ||
+                        std::floor(port.numero) != port.numero || port.numero < 1 || port.numero > 65535)
+                        throw std::runtime_error("ArgumentError: porta HTTP deve ser um inteiro entre 1 e 65535.");
+                    servidor->configurarPorta(static_cast<int>(port.numero));
+                }
+            }
+            if (node->argumentos.size() == 2)
+            {
+                callback = visitar(node->argumentos[1]);
+                if (callback.tipo != ValueType::FUNCTION)
+                    throw std::runtime_error("ArgumentError: segundo argumento de listen/iniciar deve ser uma funcao.");
+            }
             servidor->iniciar();
             registrarServidor(servidor);
+            if (callback.tipo == ValueType::FUNCTION)
+                executarFunctionValue(callback.funcao, std::vector<Value>{});
             return Value::null();
+        }
+
+        if (node->metodo == "url" || node->metodo == "endereco" ||
+            node->metodo == "openBrowser" || node->metodo == "abrirNavegador")
+        {
+            if (!node->argumentos.empty())
+                throw std::runtime_error("ArgumentError: " + node->metodo + "() nao recebe argumentos.");
+            if (node->metodo == "openBrowser" || node->metodo == "abrirNavegador")
+            {
+                if (!servidor->executando())
+                    throw std::runtime_error("Inicie o servidor antes de abrir o navegador.");
+                ExternalUrl::open(servidor->url());
+            }
+            return Value::fromString(servidor->url());
         }
 
         if (node->metodo == "parar" || node->metodo == "stop")
         {
+            if (!node->argumentos.empty())
+                throw std::runtime_error("ArgumentError: stop/parar() nao recebe argumentos.");
             servidor->parar();
             return Value::null();
         }
@@ -330,81 +440,28 @@ Value Interpreter::visitarMethodCall(
         throw std::runtime_error("Metodo invalido no objeto Response: " + node->metodo);
     }
 
-    if (objeto.tipo == ValueType::LISTA)
+    if (objeto.tipo == ValueType::OBJECT && objeto.objeto && objeto.objeto->existe(node->metodo))
     {
-        if (node->metodo == "tamanho")
-        {
-            return Value::fromNumber(
-                objeto.lista->tamanho());
-        }
-
-        else if (node->metodo == "adicionar")
-        {
-            if (node->argumentos.size() != 1)
-            {
-                throw std::runtime_error(
-                    "adicionar() espera 1 argumento.");
-            }
-
-            objeto.lista->adicionar(
-                visitar(node->argumentos[0]));
-
-            return Value();
-        }
-        else if (node->metodo == "inserir")
-        {
-            if (node->argumentos.size() != 2)
-            {
-                throw std::runtime_error(
-                    "inserir() espera 2 argumentos.");
-            }
-
-            int indice = static_cast<int>(
-                visitar(node->argumentos[0]).numero);
-
-            indice--; // JLScript começa em 1
-
-            Value valor =
-                visitar(node->argumentos[1]);
-
-            objeto.lista->inserir(
-                indice,
-                valor);
-
-            return Value();
-        }
-
-        // =============================
-        // removerEm(indice)
-        // =============================
-        else if (node->metodo == "removerEm")
-        {
-            if (node->argumentos.size() != 1)
-            {
-                throw std::runtime_error(
-                    "removerEm() espera 1 argumento.");
-            }
-
-            int indice = static_cast<int>(
-                visitar(node->argumentos[0]).numero);
-
-            indice--;
-
-            objeto.lista->removerEm(
-                indice);
-
-            return Value();
-        }
-
-        // =============================
-        // limpar()
-        // =============================
-        else if (node->metodo == "limpar")
-        {
-            objeto.lista->limpar();
-
-            return Value();
-        }
+        const Value member = objeto.objeto->obter(node->metodo);
+        if (member.tipo == ValueType::FUNCTION && member.funcao)
+            return executarFunctionValue(member.funcao, avaliarArgumentos(node->argumentos, node->argumentosNomeados));
+    }
+    if (objeto.tipo == ValueType::STRING)
+    {
+        const auto* contract=Collections::find(ValueType::STRING,node->metodo);
+        if(!contract) throw JLRuntimeError(JLErrorCode::FUNCTION_NOT_FOUND,"StringMethodError: metodo inexistente: "+node->metodo,"string");
+        NativeValidation::count(node->argumentos.size(),contract->minArgs,contract->maxArgs,"string."+node->metodo);
+        const auto args=avaliarArgumentos(node->argumentos,{},NativeText::maxBytes*2);
+        return Collections::call(objeto,node->metodo,args.positional,{});
+    }
+    if (objeto.tipo == ValueType::LISTA || objeto.tipo == ValueType::OBJECT)
+    {
+        const auto arguments = avaliarArgumentos(node->argumentos, {});
+        return Collections::call(objeto, node->metodo, arguments.positional,
+                                 [this](const Value &function, const std::vector<Value> &provided)
+                                 {
+                                     return callbackColecao(function, provided);
+                                 });
     }
 
     throw std::runtime_error(
@@ -426,4 +483,3 @@ Value Interpreter::visitarMember(MemberNode *node)
         return objeto.nativo->obterPropriedade(node->nome);
     throw std::runtime_error("Propriedade '" + node->nome + "' nao existe.");
 }
-

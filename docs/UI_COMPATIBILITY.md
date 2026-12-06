@@ -1,62 +1,89 @@
 # Compatibilidade de `#ui` e `#style`
 
-Status: **Nativo** (controle/comportamento Win32 real), **Mapeado** (semântica visual própria), **Parcial** ou **Planejado**.
+O backend web UI V3 foi adicionado em 13/11/2026. Consulte [DIAGNOSTICO_UI_STYLE_V3.md](../DIAGNOSTICO_UI_STYLE_V3.md) para a matriz atual do WebView2 e os resultados reais. `auto` prefere WebView2 quando o Runtime está disponível; `win32` conserva o renderer anterior. Uma dependência ausente tem diagnóstico explícito e fallback anunciado.
 
-| Área | Status | Observação |
-|---|---|---|
-| Árvore declarativa e containers semânticos | Mapeado | layout hierárquico próprio, sem DOM de navegador |
-| Texto, títulos, negrito, itálico, sublinhado, riscado e código | Nativo/Mapeado | fontes Win32 reais; sem motor tipográfico HTML |
-| Input, textarea, button, checkbox, radio, switch e select | Nativo | controles Windows e estados disabled/checked/readonly |
-| `optgroup` | Parcial | opções são achatadas no select nativo |
-| Progress e meter | Nativo/Mapeado | faixa e valor reais via Common Controls |
-| Details e dialog | Parcial | estado aberto/fechado real na criação; sem interação automática |
-| Listas e tabelas | Mapeado | estrutura validada e layout próprio |
-| Cascata type/class/id/inline | Mapeado | precedência determinística; não é cascata CSS completa |
-| px, %, vw, vh, rem e em | Nativo | valores tipados e resolvidos pela viewport |
-| fluxo vertical, row, margem, padding, gap e posição | Nativo | engine própria |
-| Grid, wrap, overflow e scroll avançado | Planejado | ainda não implementados |
-| hover, focus, active, eventos e binding | Planejado | parser não promete comportamento inexistente |
-| animações, transitions e transforms completos | Planejado | ainda não implementados |
-| imagem, vídeo, áudio, Canvas e SVG | Planejado | exigem subsistemas próprios |
-| acessibilidade | Parcial | label nativo básico, role/descrição ainda sem UI Automation completa |
-| renderer Web/Android/iOS | Planejado | somente Win32 estável |
+**As matrizes abaixo documentam o fallback Win32 de 18/10/2026.** Limitações como ausência de DOM, Grid, transições e tipografia de navegador referem-se a esse backend. O backend web usa CSS real, mas mantém os limites de sintaxe e segurança registrados no diagnóstico V3; não implica suporte integral a HTML/CSS.
 
-A meta é ampliar esta matriz em etapas testáveis. Um nome aceito pelo parser não deve ser tratado como equivalência completa ao HTML/CSS quando o backend ainda não tiver semântica correspondente.
+Nesta matriz, **implementado** descreve o caminho existente no código; **parcial** identifica diferenças e limites; **modelo** significa representação/validação sem renderer. Verificação visual e testes são registrados separadamente, sem confundir compilação com validação de aparência.
 
-## Elementos públicos
+## Sintaxe, árvore e cascata
 
-| Elementos | Parser/árvore | Backend Win32 | Status real |
-|---|---|---|---|
-| `button`, `input`, `textarea`, `checkbox`, `radio`, `switch`, `select` | Sim | controle nativo | SUPPORTED |
-| `progress`, `meter`, `hr`, `separator` | Sim | Common Controls/STATIC | SUPPORTED |
-| títulos e texto semântico | Sim | STATIC + fonte nativa | SUPPORTED |
-| containers, listas e tabelas | Sim | engine de layout; alguns containers ganham STATIC visual | PARTIAL |
-| `optgroup` | Sim | opções achatadas no controle | PARTIAL |
-| `details`, `dialog` | Sim | estado inicial aberto/fechado | PARTIAL |
-| `link`/`a` | Sim | texto sublinhado, sem navegação | PARTIAL |
-| `badge`, `tooltip`, `loading` | Sim | apresentação estática | PARTIAL |
-| `img`, `audio`, `video`, Canvas/SVG | Não | ausente | UNSUPPORTED |
+| Recurso | Estado e limites |
+|---|---|
+| `elemento(atributos) = "conteúdo"` e containers com filhos | Parser e AST contextual; preserva conteúdo posicional e sintaxe antiga |
+| Catálogo central de elementos/atributos | Compartilhado pelo parser e runtime; metadados públicos gerados para a extensão |
+| IDs únicos | Validados por árvore; árvores de janelas diferentes podem repetir IDs |
+| Body automático/explicito | Nó real por janela, sem aninhar ou duplicar; estilos explícitos vencem os defaults |
+| `class="a b"` | Classes separadas; regras da folha vencem pela ordem de declaração |
+| Tipo < classe < ID < inline | Implementado em `StyleSheet`, com composição de objetos existentes |
+| `app.style({ seletor {...} })` | Isolado na instância da janela; não altera outra folha |
+| `style.class/type/id` | Compatibilidade global/thread-local; não oferece o isolamento das folhas novas |
+| Seletores compostos, descendentes, atributos e media queries | Não implementados; não equivalem à sintaxe inicial tipo/classe/ID |
 
-## Propriedades de estilo no renderer Win32
+## Elementos e atributos nativos
 
-| Grupo | Resultado no backend | Status real |
-|---|---|---|
-| `width/height`, mínimos e máximos | cálculo e aplicação de caixa | SUPPORTED |
-| `margin`, `padding` e lados | cálculo por lado, inclusive no root | SUPPORTED |
-| `background`, `color` | hex, nomes básicos e `rgb/rgba` visual | SUPPORTED |
-| `fontFamily`, `fontSize`, `fontWeight`, `fontStyle` | fonte Win32 real | SUPPORTED |
-| `textAlign`, `textDecoration`, `lineHeight` | esquerda/centro/direita, underline/strike e altura | SUPPORTED |
-| `borderWidth`, `borderColor`, `borderRadius` | completos em button owner-draw; básicos nos demais | PARTIAL |
-| `display:none`, fluxo vertical, row/flexDirection, alignItems, gap | layout próprio | PARTIAL |
-| `position`, offsets e `zIndex` | static/relative/absolute/fixed; sticky não possui comportamento próprio | PARTIAL |
-| `opacity` | janela raiz somente | PARTIAL |
-| estado `disabled` | controle nativo e sobreposição de estilo | SUPPORTED |
-| `letterSpacing`, `flex`, `justifyContent`, grid rows/columns | modelo validado, sem resultado visual completo | PARTIAL |
-| `hover`, `focus`, `active`, `checked`, `selected` em style | sem máquina de estados visual | UNSUPPORTED |
-| `transition`, scale/rotate/translate | sem compositor/animação | UNSUPPORTED |
-| shadow/textShadow, responsive/theme automático | sem aplicação no renderer | UNSUPPORTED |
-| overflow, cursor, blur, brightness e gradients | não pertencem ao schema público atual | UNSUPPORTED |
+| Elementos | Estado e limites |
+|---|---|
+| Containers semânticos, listas, tabelas | Layout próprio vertical/horizontal; não é layout HTML |
+| Títulos, texto, strong/b, em/i, u/ins, del/s e código | Controles STATIC e fontes Win32; tipografia HTML parcial |
+| Texto ou botão com filhos visuais complexos | Não implementado; erro explícito, em vez de filhos invisíveis |
+| Button, textarea, checkbox, radio e switch | Controles Windows, disabled/checked/readonly conforme o controle |
+| Input text/password/email/search/tel/url/number | Editores nativos; email não valida endereço, number não é um spinbox HTML |
+| Input hidden | Não gera controle visível |
+| Input date/time/datetime/file/range/color | Modelo; abertura recusa o tipo sem implementação |
+| Select simples/múltiplo | ComboBox/ListBox; opções e seleção inicial reais; change entrega value ou lista de values |
+| Option/optgroup | Agrupamento achatado; disabled ou estilo visual individual ainda é recusado |
+| Progress/meter | Faixa e valor via Common Controls |
+| Details/dialog | Estado inicial aberto/fechado; sem interação automática de navegador |
+| Img local | Decoder interno `UIBitmap`, desenho do bitmap com transparência composta; src relativo ao arquivo `.jls` |
+| Picture | Fallback img; seleção por source/media ainda é recusada |
+| Áudio/vídeo/canvas/iframe/embed/object/datalist/SVG | Modelo; abertura retorna diagnóstico de renderer não suportado |
+| Link/a | Apresentação de texto; não navega automaticamente |
+| Badge/tooltip/loading | Apresentação estática; sem serviços especializados |
+| Role/ariaDescription/title | Metadados da árvore; não implica implementação completa de acessibilidade/tooltip |
 
-`SUPPORTED` nesta tabela significa efeito visual verificado pelo caminho público.
-`PARTIAL` indica que o modelo ou parte do comportamento existe, mas não possui
-paridade completa. `UNSUPPORTED` nunca deve ser anunciado como equivalente a CSS.
+## Estilos e eventos
+
+| Recurso | Estado e limites |
+|---|---|
+| Width/height, limites, margem/padding e lados, gap | Engine de caixas própria; não é Flexbox completo |
+| Box sizing | border-box padrão; content-box e aliases PT implementados na engine nativa |
+| px, %, vw/vh, rem/em, pt, vmin/vmax | Valores tipados, resolvidos pela viewport lógica |
+| svw/svh/lvw/lvh/dvw/dvh | Mesma viewport nativa; não há barras de navegador |
+| ch/ex, ângulos, s/ms | Tipados no modelo; não certificam motor tipográfico/transformações/animações |
+| Font family/size/weight/style, cor/fundo, decoração | Aplicação nativa; nomes básicos/hex/rgb; sem equivalência completa de cores CSS |
+| Border width/color/radius | Button owner-draw; outros controles possuem suporte parcial |
+| Display none, visibility hidden, row e alignItems | Layout/visibilidade próprios; não são todos os modos CSS |
+| Scale/translateX/translateY | Transformação básica de caixa do controle; escala não altera o avanço do fluxo. Não é compositor CSS e não transforma subárvores completas |
+| Opacity | Raiz usa alpha Win32; controles usam mistura de cores com fundo, não alpha de subárvore/imagem |
+| Hover/focus/active/disabled/checked | Estados de controles; propriedades nativas resolvidas novamente, sem pseudo-classes completas de navegador |
+| Selected em option | Seleção inicial nativa; estilo individual de option não implementado |
+| Click/input/change/focus/blur/keydown/keyup/mouseenter/mouseleave | Funções JLScript reais, chamadas no loop Win32; sem execução durante construção |
+| Submit | Callback local de botão type=submit; sem validação HTML nem envio HTTP automático |
+| Grid, justifyContent, flex avançado, letterSpacing, sombras, rotação, transições, responsivo/tema automático | Modelo; renderer recusa, inclusive quando aninhado em estado |
+| Filtros, fundos avançados, scroll, animações e propriedades adicionais | Modelo; renderer recusa recursos sem implementação |
+| Gradientes e outros renderizadores | Não implementados |
+
+## Documento e preview de desenvolvimento
+
+| Recurso | Estado e limites |
+|---|---|
+| Host / viewport / body / elementos | Camadas separadas; chrome não entra no AST, estilos ou eventos do programa |
+| Viewport fixa e Auto | Auto acompanha host; presets mantêm dimensões lógicas; zoom só muda apresentação |
+| Centro da página | Modelo corrigido, inclusive no recorte; confirmação visual final ainda pendente após relato do usuário |
+| Painel escuro e Ctrl+Shift+D | Controles nativos com pintura própria; navegação por teclado e seleção real de dispositivo/resolução/orientação verificadas; captura visual ainda pendente |
+| Moldura, tamanho, grade, área segura | Guias de desenvolvimento; área segura genérica, sem emulação de hardware |
+| Release/debug | Flag e pacotes reais executados; release não instancia chrome, debug habilita |
+| Persistência, touch, media queries, scroll | Não adicionados nesta etapa |
+
+## Evidências desta etapa
+
+- Build e link do runtime Windows.
+- Testes de parser/runtime, cascata, isolamento dos objetos StyleSheet e compatibilidade legada.
+- 27 CTests selecionados passaram, incluindo viewport e geração/execução de pacotes release/debug.
+- `examples/ui/ui_viewport.jls` abriu como janela real e registrou clique, entrada de texto e fechamento; última correção de centro validada no modelo, ainda sem captura visual final.
+- Suíte da extensão e exemplos verificados com o executável real.
+- Exemplo `examples/ui/ui_stylesheet.jls` aberto como janela nativa: processo registrou `UI_CLICK_REAL`, `entrar`, `1` e `UI_STYLESHEET_CLOSED`.
+- Captura visual automatizada indisponível nesta sessão: `FrameArrived timed out` / `window capture timed out`. Layout, hover e entrada ainda precisam da conferência visual; não estão certificados pela passagem dos testes de modelo.
+
+Não anunciar esta etapa como “todo HTML/CSS funcionando”. Recursos de modelo só passam a ter suporte visual quando existe implementação e verificação correspondente no renderer.

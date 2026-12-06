@@ -42,6 +42,8 @@
 # Build directories
 build/
 Build/
+!/src/std/build/
+!/src/tooling/build/
 build-*/
 
 # CMake generated files
@@ -88,7 +90,6 @@ node_modules/
 __pycache__/
 *.py[cod]
 .pytest_cache/
-vscode-extension/tests/artifacts/
 
 # Local backups, installed profiles and duplicate source archives (kept on disk)
 /archive/
@@ -103,8 +104,10 @@ vscode-extension/tests/artifacts/
 .env.*
 !.env.example
 !.env.sample
+*.gguf
 .jls/
 .jls-languages/
+**/ai-v2/
 /tests/artifacts/
 /dist/
 /installer/output/

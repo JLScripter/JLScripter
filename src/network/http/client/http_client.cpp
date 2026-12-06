@@ -1,595 +1,381 @@
 #include "network/http/client/http_client.hpp"
-
-#include <stdexcept>
-#include <algorithm>
-#include <cctype>
-#include <chrono>
+#include "jls_version.hpp"
 #include <curl/curl.h>
+#include <algorithm>
+#include <chrono>
+#include <cctype>
+#include <limits>
+#include <memory>
 #include <mutex>
 
-#ifdef _WIN32
-#define WIN32_LEAN_AND_MEAN
-#define _WININET_
-#include <windows.h>
-#include <winhttp.h>
-#else
-#include <cstdio>
-#include <cstdlib>
-#include <unistd.h>
-#endif
-
 namespace
 {
-    //========================================================
-    // Utilitários de conversão e parsing
-    //========================================================
-
-    std::string paraMinusculas(std::string s)
+    void iniciarCurl()
     {
-        std::transform(s.begin(), s.end(), s.begin(),
-                       [](unsigned char c)
-                       { return static_cast<char>(std::tolower(c)); });
-        return s;
+        static std::once_flag once;
+        std::call_once(once, []
+                       { curl_global_init(CURL_GLOBAL_DEFAULT); });
     }
-
-    std::string paraMaisculas(std::string s)
+    std::string lower(std::string value)
     {
-        std::transform(s.begin(), s.end(), s.begin(),
-                       [](unsigned char c)
-                       { return static_cast<char>(std::toupper(c)); });
-        return s;
+        for (char &ch : value)
+            if (ch >= 'A' && ch <= 'Z')
+                ch += 'a' - 'A';
+        return value;
     }
-
-#ifdef _WIN32
-    std::wstring paraWide(const std::string &texto)
+    using Url = std::unique_ptr<CURLU, decltype(&curl_url_cleanup)>;
+    std::string parte(CURLU *url, CURLUPart field, unsigned flags = 0)
     {
-        if (texto.empty())
-            return std::wstring();
-        const int tamanho = MultiByteToWideChar(CP_UTF8, 0, texto.c_str(), -1, nullptr, 0);
-        if (tamanho <= 0)
-            return std::wstring();
-        std::wstring resultado(tamanho - 1, L'\0');
-        MultiByteToWideChar(CP_UTF8, 0, texto.c_str(), -1, &resultado[0], tamanho);
-        return resultado;
+        char *raw = nullptr;
+        if (curl_url_get(url, field, &raw, flags) != CURLUE_OK)
+            return {};
+        std::unique_ptr<char, decltype(&curl_free)> owner(raw, &curl_free);
+        return raw;
     }
-
-    std::string paraNarrow(const wchar_t *texto)
+    bool validarUrl(const std::string &url, CURLU *parsed)
     {
-        if (!texto || !*texto)
-            return std::string();
-        const int tamanho = WideCharToMultiByte(CP_UTF8, 0, texto, -1, nullptr, 0, nullptr, nullptr);
-        if (tamanho <= 0)
-            return std::string();
-        std::string resultado(tamanho - 1, '\0');
-        WideCharToMultiByte(CP_UTF8, 0, texto, -1, &resultado[0], tamanho, nullptr, nullptr);
-        return resultado;
-    }
-#endif
-
-    // Converte a mensagem de erro do SO em texto util.
-    std::string mensagemErroSistema(int codigo)
-    {
-#ifdef _WIN32
-        wchar_t buffer[512] = L"";
-        FormatMessageW(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
-                       nullptr, static_cast<DWORD>(codigo), 0, buffer, 511, nullptr);
-        return paraNarrow(buffer);
-#else
-        (void)codigo;
-        return "erro de sistema";
-#endif
-    }
-
-    // Adiciona o par (nome, valor) ao mapa de cabecalhos ignorando o case
-    // do nome (armazenado em minusculas para consulta simples).
-    void adicionarCabecalho(
-        std::unordered_map<std::string, std::string> &destino,
-        const std::string &nome,
-        const std::string &valor)
-    {
-        std::string chave = paraMinusculas(nome);
-        // Remove o nome da primeira linha de status ("HTTP/1.1 200 OK").
-        if (chave.rfind("http/", 0) == 0)
-            return;
-        destino[chave] = valor;
-    }
-
-    // Interpreta o texto bruto de cabecalhos ("Nome: valor\r\n...").
-    void interpretarCabecalhosBrutos(
-        const std::string &brutos,
-        std::unordered_map<std::string, std::string> &destino)
-    {
-        size_t inicio = 0;
-        while (inicio < brutos.size())
-        {
-            size_t fimLinha = brutos.find("\r\n", inicio);
-            if (fimLinha == std::string::npos)
-            {
-                fimLinha = brutos.find('\n', inicio);
-                if (fimLinha == std::string::npos)
-                    fimLinha = brutos.size();
-            }
-            std::string linha = brutos.substr(inicio, fimLinha - inicio);
-            if (!linha.empty())
-            {
-                const size_t doisPontos = linha.find(':');
-                if (doisPontos != std::string::npos)
-                {
-                    std::string nome = linha.substr(0, doisPontos);
-                    std::string valor = linha.substr(doisPontos + 1);
-                    // Remove espacos iniciais do valor.
-                    size_t inicioValor = 0;
-                    while (inicioValor < valor.size() && (valor[inicioValor] == ' ' || valor[inicioValor] == '\t'))
-                        ++inicioValor;
-                    adicionarCabecalho(destino, nome, valor.substr(inicioValor));
-                }
-            }
-            if (fimLinha == brutos.size())
-                break;
-            inicio = fimLinha + (fimLinha < brutos.size() && brutos[fimLinha] == '\r' && fimLinha + 1 < brutos.size() && brutos[fimLinha + 1] == '\n' ? 2 : 1);
-        }
-    }
-} // namespace
-
-//========================================================
-// Parsing de URL
-//========================================================
-
-bool HttpClient::separarUrl(
-    const std::string &url,
-    std::string &esquema,
-    std::string &host,
-    std::string &porta,
-    std::string &caminho)
-{
-    esquema.clear();
-    host.clear();
-    porta.clear();
-    caminho.clear();
-
-    const size_t separador = url.find("://");
-    if (separador == std::string::npos)
-        return false;
-
-    esquema = paraMinusculas(url.substr(0, separador));
-    if (esquema != "http" && esquema != "https")
-        return false;
-
-    std::string restante = url.substr(separador + 3);
-
-    // Autoridade: [host][:porta]
-    size_t fimAutoridade = restante.find_first_of("/?#");
-    std::string autoridade = restante.substr(0, fimAutoridade);
-
-    caminho = (fimAutoridade == std::string::npos) ? "/" : restante.substr(fimAutoridade);
-    if (caminho.empty())
-        caminho = "/";
-
-    // IPv6 entre colchetes: [::1]:8080
-    if (!autoridade.empty() && autoridade[0] == '[')
-    {
-        const size_t fecha = autoridade.find(']');
-        if (fecha == std::string::npos)
+        if (url.empty() || url.size() > 16384 ||
+            std::any_of(url.begin(), url.end(), [](unsigned char c)
+                        { return c <= 32 || c == 127; }))
             return false;
-        host = autoridade.substr(1, fecha - 1);
-        if (fecha + 1 < autoridade.size())
-        {
-            if (autoridade[fecha + 1] != ':')
+        if (curl_url_set(parsed, CURLUPART_URL, url.c_str(), CURLU_DISALLOW_USER) != CURLUE_OK)
+            return false;
+        const auto scheme = lower(parte(parsed, CURLUPART_SCHEME));
+        return (scheme == "http" || scheme == "https") && !parte(parsed, CURLUPART_HOST).empty();
+    }
+    bool headerValido(const std::string &name, const std::string &value)
+    {
+        if (name.empty())
+            return false;
+        const std::string punctuation = "!#$%&'*+-.^_`|~";
+        for (unsigned char c : name)
+            if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) &&
+                punctuation.find(static_cast<char>(c)) == std::string::npos)
                 return false;
-            porta = autoridade.substr(fecha + 2);
-        }
+        for (unsigned char c : value)
+            if ((c < 32 && c != '\t') || c == 127)
+                return false;
+        return true;
     }
-    else
+    struct Transfer
     {
-        const size_t doisPontos = autoridade.rfind(':');
-        if (doisPontos == std::string::npos)
+        HttpResposta &result;
+        const HttpOpcoes &options;
+        std::size_t headerBytes = 0;
+        bool bodyExceeded = false, headerExceeded = false;
+    };
+    std::size_t corpo(char *data, std::size_t size, std::size_t count, void *context)
+    {
+        auto &t = *static_cast<Transfer *>(context);
+        if ((size && count > std::numeric_limits<std::size_t>::max() / size) ||
+            size * count > t.options.maxResponseBytes - t.result.corpo.size())
         {
-            host = autoridade;
+            t.bodyExceeded = true;
+            return 0;
         }
-        else
-        {
-            host = autoridade.substr(0, doisPontos);
-            porta = autoridade.substr(doisPontos + 1);
-        }
-    }
-
-    if (host.empty())
-        return false;
-    if (porta.empty())
-        porta = (esquema == "https") ? "443" : "80";
-
-    return true;
-}
-
-//========================================================
-// Execução (Windows: WinHTTP)
-//========================================================
-
-#ifdef _WIN32
-HttpResposta HttpClient::winhttpSolicitar(
-    const std::string &metodo,
-    const std::string &url,
-    const std::vector<std::pair<std::string, std::string>> &cabecalhos,
-    const std::string &corpo)
-{
-    HttpResposta resultado;
-    const auto inicio = std::chrono::steady_clock::now();
-
-    // Parsing proprio da URL (evita WinHttpCrackUrl, cuja declaracao no
-    // header Wine/MinGW e incompativel entre ANSI e Wide).
-    std::string esquema, host, porta, caminho;
-    if (!separarUrl(url, esquema, host, porta, caminho))
-    {
-        resultado.erro = "URL invalida: " + url;
-        return resultado;
-    }
-
-    const bool seguro = (esquema == "https");
-    int portaNumero = 80;
-    try
-    {
-        portaNumero = std::stoi(porta);
-    }
-    catch (...)
-    {
-        resultado.erro = "Porta invalida na URL: " + url;
-        return resultado;
-    }
-    if (portaNumero < 1 || portaNumero > 65535)
-    {
-        resultado.erro = "Porta invalida na URL: " + url;
-        return resultado;
-    }
-
-    const std::wstring whost = paraWide(host);
-    const std::wstring wcaminho = paraWide(caminho);
-
-    HINTERNET sessao = WinHttpOpen(
-        L"JLScript/1.0", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
-        WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
-    if (!sessao)
-    {
-        resultado.erro = "Falha ao inicializar WinHTTP: " + mensagemErroSistema(GetLastError());
-        return resultado;
-    }
-
-    HINTERNET conexao = WinHttpConnect(
-        sessao, whost.c_str(), static_cast<INTERNET_PORT>(portaNumero), 0);
-    if (!conexao)
-    {
-        resultado.erro = "Falha ao conectar em " + host +
-                         ": " + mensagemErroSistema(GetLastError());
-        WinHttpCloseHandle(sessao);
-        return resultado;
-    }
-
-    const std::wstring wmetodo = paraWide(paraMaisculas(metodo));
-
-    HINTERNET requisicao = WinHttpOpenRequest(
-        conexao, wmetodo.c_str(), wcaminho.c_str(),
-        nullptr, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES,
-        seguro ? WINHTTP_FLAG_SECURE : 0);
-    if (!requisicao)
-    {
-        resultado.erro = "Falha ao criar requisicao: " + mensagemErroSistema(GetLastError());
-        WinHttpCloseHandle(conexao);
-        WinHttpCloseHandle(sessao);
-        return resultado;
-    }
-
-    // Timeouts: conexao 10s, envio 15s, recebimento 30s.
-    DWORD timeoutConexao = 10000, timeoutEnvio = 15000, timeoutRecebimento = 30000;
-    WinHttpSetTimeouts(requisicao, 0, timeoutConexao, timeoutEnvio, timeoutRecebimento);
-
-    // Segue redirecionamentos automaticamente (padrao da WinHTTP).
-    DWORD politica = WINHTTP_OPTION_REDIRECT_POLICY_ALWAYS;
-    WinHttpSetOption(requisicao, WINHTTP_OPTION_REDIRECT_POLICY, &politica, sizeof(politica));
-
-    // Monta cabecalhos adicionais.
-    std::wstring cabecalhosTexto;
-    for (const auto &par : cabecalhos)
-    {
-        if (par.first.empty())
-            continue;
-        cabecalhosTexto += paraWide(par.first) + L": " + paraWide(par.second) + L"\r\n";
-    }
-
-    const LPVOID ponteiroCorpo = corpo.empty() ? WINHTTP_NO_REQUEST_DATA : (LPVOID)corpo.data();
-    const DWORD tamanhoCorpo = static_cast<DWORD>(corpo.size());
-
-    const BOOL enviado = WinHttpSendRequest(
-        requisicao,
-        cabecalhosTexto.empty() ? WINHTTP_NO_ADDITIONAL_HEADERS : cabecalhosTexto.c_str(),
-        cabecalhosTexto.empty() ? 0 : static_cast<DWORD>(-1L),
-        ponteiroCorpo, tamanhoCorpo, tamanhoCorpo, 0);
-
-    if (!enviado)
-    {
-        resultado.erro = "Falha ao enviar requisicao para " + url +
-                         ": " + mensagemErroSistema(GetLastError());
-        WinHttpCloseHandle(requisicao);
-        WinHttpCloseHandle(conexao);
-        WinHttpCloseHandle(sessao);
-        return resultado;
-    }
-
-    if (!WinHttpReceiveResponse(requisicao, nullptr))
-    {
-        resultado.erro = "Falha ao receber resposta de " + url +
-                         ": " + mensagemErroSistema(GetLastError());
-        WinHttpCloseHandle(requisicao);
-        WinHttpCloseHandle(conexao);
-        WinHttpCloseHandle(sessao);
-        return resultado;
-    }
-
-    // Status HTTP.
-    DWORD codigoStatus = 0;
-    DWORD tamanhoStatus = sizeof(codigoStatus);
-    if (!WinHttpQueryHeaders(
-            requisicao, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
-            WINHTTP_HEADER_NAME_BY_INDEX, &codigoStatus, &tamanhoStatus, WINHTTP_NO_HEADER_INDEX))
-    {
-        codigoStatus = 0;
-    }
-    resultado.status = static_cast<int>(codigoStatus);
-
-    // Cabecalhos brutos -> mapa.
-    DWORD tamanhoBrutos = 0;
-    WinHttpQueryHeaders(
-        requisicao, WINHTTP_QUERY_RAW_HEADERS_CRLF, WINHTTP_HEADER_NAME_BY_INDEX,
-        WINHTTP_NO_OUTPUT_BUFFER, &tamanhoBrutos, WINHTTP_NO_HEADER_INDEX);
-    if (tamanhoBrutos > 0)
-    {
-        std::wstring brutosWide(tamanhoBrutos / sizeof(wchar_t), L'\0');
-        if (WinHttpQueryHeaders(
-                requisicao, WINHTTP_QUERY_RAW_HEADERS_CRLF, WINHTTP_HEADER_NAME_BY_INDEX,
-                &brutosWide[0], &tamanhoBrutos, WINHTTP_NO_HEADER_INDEX))
-        {
-            interpretarCabecalhosBrutos(paraNarrow(brutosWide.c_str()), resultado.cabecalhos);
-        }
-    }
-
-    // Corpo.
-    DWORD disponivel = 0;
-    do
-    {
-        if (!WinHttpQueryDataAvailable(requisicao, &disponivel))
-            break;
-        if (disponivel == 0)
-            break;
-        std::string trecho(disponivel, '\0');
-        DWORD lidos = 0;
-        if (!WinHttpReadData(requisicao, &trecho[0], disponivel, &lidos))
-            break;
-        if (lidos == 0)
-            break;
-        resultado.corpo.append(trecho.data(), lidos);
-    } while (true);
-
-    WinHttpCloseHandle(requisicao);
-    WinHttpCloseHandle(conexao);
-    WinHttpCloseHandle(sessao);
-
-    resultado.tempoMs = static_cast<long long>(
-        std::chrono::duration_cast<std::chrono::milliseconds>(
-            std::chrono::steady_clock::now() - inicio)
-            .count());
-
-    return resultado;
-}
-#endif // _WIN32
-
-//========================================================
-// Execução (outras plataformas: curl via subprocesso)
-//========================================================
-
-#ifndef _WIN32
-namespace
-{
-    std::string citar(const std::string &valor)
-    {
-        std::string citado = "\"";
-        for (char c : valor)
-        {
-            if (c == '"' || c == '\\' || c == '$' || c == '`')
-                citado += '\\';
-            citado += c;
-        }
-        citado += '"';
-        return citado;
-    }
-
-    HttpResposta curlSolicitar(
-        const std::string &metodo,
-        const std::string &url,
-        const std::vector<std::pair<std::string, std::string>> &cabecalhos,
-        const std::string &corpo)
-    {
-        HttpResposta resultado;
-        const auto inicio = std::chrono::steady_clock::now();
-
-        const char *tmpdir = std::getenv("TMPDIR");
-        const std::string base = (tmpdir && *tmpdir) ? tmpdir : "/tmp";
-        const std::string prefixo = base + "/jls_curl_" + std::to_string(getpid());
-
-        const std::string arquivoSaida = prefixo + "_saida.tmp";
-        const std::string arquivoCorpo = prefixo + "_corpo.tmp";
-        const std::string arquivoCabecalhos = prefixo + "_cabecalhos.tmp";
-
-        std::string comando = "curl -sS -L -m 30 -X " + paraMaisculas(metodo);
-
-        for (const auto &par : cabecalhos)
-        {
-            if (par.first.empty())
-                continue;
-            comando += " -H " + citar(par.first + ": " + par.second);
-        }
-
-        if (!corpo.empty())
-        {
-            FILE *arquivo = std::fopen(arquivoCorpo.c_str(), "wb");
-            if (arquivo)
-            {
-                std::fwrite(corpo.data(), 1, corpo.size(), arquivo);
-                std::fclose(arquivo);
-                comando += " --data-binary @" + citar(arquivoCorpo);
-            }
-        }
-
-        comando += " -o " + citar(arquivoSaida) +
-                   " -D " + citar(arquivoCabecalhos) +
-                   " -w \"\\n%{http_code}\" " + citar(url);
-
-        FILE *pipe = popen(comando.c_str(), "r");
-        if (!pipe)
-        {
-            resultado.erro = "curl nao esta disponivel. Instale curl para usar o cliente HTTP nesta plataforma.";
-            return resultado;
-        }
-
-        std::string saida;
-        char buffer[4096];
-        size_t lidos = 0;
-        while ((lidos = fread(buffer, 1, sizeof(buffer), pipe)) > 0)
-            saida.append(buffer, lidos);
-        pclose(pipe);
-
-        // Ultima linha = status code.
-        const size_t quebra = saida.find_last_of('\n');
-        const std::string ultimaLinha = (quebra == std::string::npos)
-                                            ? saida
-                                            : saida.substr(quebra + 1);
         try
         {
-            resultado.status = std::stoi(ultimaLinha);
+            t.result.corpo.append(data, size * count);
+            return size * count;
         }
         catch (...)
         {
-            resultado.erro = "curl falhou: " + (ultimaLinha.empty() ? "sem resposta" : ultimaLinha);
-            return resultado;
+            t.bodyExceeded = true;
+            return 0;
         }
-
-        // Cabecalhos registrados no arquivo -D.
-        FILE *arquivoCabecalhosAberto = std::fopen(arquivoCabecalhos.c_str(), "rb");
-        if (arquivoCabecalhosAberto)
-        {
-            std::string brutos;
-            char chunk[4096];
-            size_t n = 0;
-            while ((n = fread(chunk, 1, sizeof(chunk), arquivoCabecalhosAberto)) > 0)
-                brutos.append(chunk, n);
-            std::fclose(arquivoCabecalhosAberto);
-            interpretarCabecalhosBrutos(brutos, resultado.cabecalhos);
-        }
-
-        // Corpo gravado no arquivo -o.
-        FILE *arquivoSaidaAberto = std::fopen(arquivoSaida.c_str(), "rb");
-        if (arquivoSaidaAberto)
-        {
-            char chunk[8192];
-            size_t n = 0;
-            while ((n = fread(chunk, 1, sizeof(chunk), arquivoSaidaAberto)) > 0)
-                resultado.corpo.append(chunk, n);
-            std::fclose(arquivoSaidaAberto);
-        }
-
-        std::remove(arquivoSaida.c_str());
-        std::remove(arquivoCorpo.c_str());
-        std::remove(arquivoCabecalhos.c_str());
-
-        resultado.tempoMs = static_cast<long long>(
-            std::chrono::duration_cast<std::chrono::milliseconds>(
-                std::chrono::steady_clock::now() - inicio)
-                .count());
-
-        return resultado;
     }
-} // namespace
-#endif // !_WIN32
-
-//========================================================
-// API pública
-//========================================================
-
-HttpResposta HttpClient::solicitar(
-    const std::string &metodo,
-    const std::string &url,
-    const std::vector<std::pair<std::string, std::string>> &cabecalhos,
-    const std::string &corpo)
-{
-    std::string esquema, host, porta, caminho;
-    if (!separarUrl(url, esquema, host, porta, caminho))
+    std::size_t cabecalho(char *data, std::size_t size, std::size_t count, void *context)
     {
-        HttpResposta invalida;
-        invalida.erro = "URL invalida: use http:// ou https:// (ex.: https://exemplo.com/caminho). Recebida: " + url;
-        return invalida;
+        auto &t = *static_cast<Transfer *>(context);
+        if ((size && count > std::numeric_limits<std::size_t>::max() / size) ||
+            size * count > t.options.maxHeaderBytes - t.headerBytes)
+        {
+            t.headerExceeded = true;
+            return 0;
+        }
+        const auto bytes = size * count;
+        t.headerBytes += bytes;
+        try
+        {
+            std::string line(data, bytes);
+            if (line.rfind("HTTP/", 0) == 0)
+                t.result.cabecalhos.clear();
+            const auto colon = line.find(':');
+            if (colon != std::string::npos)
+            {
+                auto value = line.substr(colon + 1);
+                while (!value.empty() && (value.front() == ' ' || value.front() == '\t'))
+                    value.erase(value.begin());
+                while (!value.empty() && (value.back() == '\r' || value.back() == '\n' || value.back() == ' '))
+                    value.pop_back();
+                t.result.cabecalhos[lower(line.substr(0, colon))] = std::move(value);
+            }
+            return bytes;
+        }
+        catch (...)
+        {
+            t.headerExceeded = true;
+            return 0;
+        }
     }
-
-#ifdef _WIN32
-    return winhttpSolicitar(metodo, url, cabecalhos, corpo);
-#else
-    return curlSolicitar(metodo, url, cabecalhos, corpo);
-#endif
+    int progresso(void *context, curl_off_t, curl_off_t, curl_off_t, curl_off_t)
+    {
+        const auto &options = *static_cast<const HttpOpcoes *>(context);
+        return options.cancelamento && options.cancelamento->load(std::memory_order_relaxed) ? 1 : 0;
+    }
+    HttpFalha classificar(CURLcode code)
+    {
+        switch (code)
+        {
+        case CURLE_OPERATION_TIMEDOUT:
+            return HttpFalha::Timeout;
+        case CURLE_COULDNT_RESOLVE_HOST:
+        case CURLE_COULDNT_RESOLVE_PROXY:
+            return HttpFalha::Dns;
+        case CURLE_PEER_FAILED_VERIFICATION:
+        case CURLE_SSL_CONNECT_ERROR:
+        case CURLE_SSL_CERTPROBLEM:
+        case CURLE_SSL_CACERT_BADFILE:
+        case CURLE_SSL_ISSUER_ERROR:
+            return HttpFalha::Tls;
+        case CURLE_URL_MALFORMAT:
+        case CURLE_UNSUPPORTED_PROTOCOL:
+            return HttpFalha::Url;
+        case CURLE_TOO_MANY_REDIRECTS:
+            return HttpFalha::Redirect;
+        case CURLE_FILESIZE_EXCEEDED:
+            return HttpFalha::Corpo;
+        default:
+            return HttpFalha::Conexao;
+        }
+    }
 }
 
-HttpResposta HttpClient::obter(const std::string &url)
+bool HttpClient::separarUrl(const std::string &url, std::string &scheme, std::string &host,
+                            std::string &port, std::string &path)
 {
-    return solicitar("GET", url);
+    iniciarCurl();
+    Url parsed(curl_url(), &curl_url_cleanup);
+    scheme.clear();
+    host.clear();
+    port.clear();
+    path.clear();
+    if (!parsed || !validarUrl(url, parsed.get()))
+        return false;
+    scheme = lower(parte(parsed.get(), CURLUPART_SCHEME));
+    host = parte(parsed.get(), CURLUPART_HOST);
+    port = parte(parsed.get(), CURLUPART_PORT, CURLU_DEFAULT_PORT);
+    path = parte(parsed.get(), CURLUPART_PATH);
+    const auto query = parte(parsed.get(), CURLUPART_QUERY);
+    if (!query.empty())
+        path += "?" + query;
+    return true;
 }
 
-HttpResposta HttpClient::obter(const std::string& url, std::size_t limit)
+static HttpResposta transferir(const std::string &inputMethod, const std::string &url,
+                               const std::vector<std::pair<std::string, std::string>> &headers,
+                               const std::string &body, const HttpOpcoes &options)
 {
+    std::string method = inputMethod;
+    std::transform(method.begin(), method.end(), method.begin(), [](unsigned char c)
+                   { return static_cast<char>(std::toupper(c)); });
     HttpResposta result;
-    if (!limit || url.rfind("https://", 0) != 0) {
-        result.erro = "Download de pacote exige HTTPS e limite positivo.";
+    result.url = url;
+    const auto began = std::chrono::steady_clock::now();
+    auto fail = [&](HttpFalha reason, const char *message)
+    {
+        result.falha = reason;
+        result.erro = message;
+        result.tempoMs = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - began).count();
         return result;
+    };
+    std::string scheme, host, port, path;
+    if (!HttpClient::separarUrl(url, scheme, host, port, path) || (options.somenteHttps && scheme != "https"))
+        return fail(HttpFalha::Url, "URL invalida: use HTTP/HTTPS sem credenciais na URL.");
+    if (method.empty() || method.size() > 20 || !std::all_of(method.begin(), method.end(), [](unsigned char c)
+                                                             { return c >= 'A' && c <= 'Z'; }))
+        return fail(HttpFalha::Url, "Metodo HTTP invalido.");
+    if (options.timeoutMs <= 0 || !options.maxResponseBytes || !options.maxHeaderBytes || options.maxRedirects < 0 || options.maxRedirects > 20)
+        return fail(HttpFalha::Url, "Configuracao HTTP invalida.");
+    if (body.size() > options.maxRequestBytes)
+        return fail(HttpFalha::Corpo, "Corpo de requisicao excede o limite.");
+    if (!headerValido("User-Agent", options.userAgent))
+        return fail(HttpFalha::Cabecalho, "User-Agent invalido.");
+    std::size_t headerSize = 0;
+    for (const auto &entry : headers)
+    {
+        if (!headerValido(entry.first, entry.second))
+            return fail(HttpFalha::Cabecalho, "Cabecalho HTTP invalido.");
+        if (entry.first.size() + entry.second.size() + 4 > options.maxHeaderBytes - headerSize)
+            return fail(HttpFalha::Cabecalho, "Cabecalhos de requisicao excedem o limite.");
+        headerSize += entry.first.size() + entry.second.size() + 4;
     }
-    static std::once_flag init;
-    std::call_once(init, [] { curl_global_init(CURL_GLOBAL_DEFAULT); });
-    CURL* handle = curl_easy_init();
-    if (!handle) { result.erro = "Nao foi possivel criar cliente HTTPS."; return result; }
-    struct Body { std::string* text; std::size_t max; bool exceeded=false; } body{&result.corpo,limit};
-    curl_easy_setopt(handle,CURLOPT_URL,url.c_str());
-    curl_easy_setopt(handle,CURLOPT_FOLLOWLOCATION,1L);
-    curl_easy_setopt(handle,CURLOPT_MAXREDIRS,5L);
-    curl_easy_setopt(handle,CURLOPT_PROTOCOLS_STR,"https");
-    curl_easy_setopt(handle,CURLOPT_REDIR_PROTOCOLS_STR,"https");
-    curl_easy_setopt(handle,CURLOPT_CONNECTTIMEOUT,10L);
-    curl_easy_setopt(handle,CURLOPT_TIMEOUT,120L);
-    curl_easy_setopt(handle,CURLOPT_SSL_VERIFYPEER,1L);
-    curl_easy_setopt(handle,CURLOPT_SSL_VERIFYHOST,2L);
+    if (options.cancelamento && options.cancelamento->load())
+        return fail(HttpFalha::Cancelada, "Requisicao cancelada.");
+    iniciarCurl();
+    std::unique_ptr<CURL, decltype(&curl_easy_cleanup)> handle(curl_easy_init(), &curl_easy_cleanup);
+    if (!handle)
+        return fail(HttpFalha::Conexao, "Nao foi possivel criar cliente HTTP.");
+    CURL *curl = handle.get();
+    curl_slist *rawHeaders = nullptr;
+    for (const auto &header : headers)
+    {
+        auto *next = curl_slist_append(rawHeaders, (header.first + ": " + header.second).c_str());
+        if (!next)
+        {
+            curl_slist_free_all(rawHeaders);
+            return fail(HttpFalha::Cabecalho, "Nao foi possivel preparar cabecalhos.");
+        }
+        rawHeaders = next;
+    }
+    std::unique_ptr<curl_slist, decltype(&curl_slist_free_all)> headerOwner(rawHeaders, &curl_slist_free_all);
+    Transfer transfer{result, options};
+    const std::string agent = options.userAgent.empty() ? "JLScript/" JLS_VERSION : options.userAgent;
+    curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
+    if (options.disableProxy) curl_easy_setopt(curl, CURLOPT_PROXY, "");
+    curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
+    curl_easy_setopt(curl, CURLOPT_PROTOCOLS_STR, options.somenteHttps ? "https" : "http,https");
+    curl_easy_setopt(curl, CURLOPT_REDIR_PROTOCOLS_STR, scheme == "https" ? "https" : "http,https");
+    curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 0L);
+    curl_easy_setopt(curl, CURLOPT_MAXREDIRS, options.maxRedirects);
+    curl_easy_setopt(curl, CURLOPT_UNRESTRICTED_AUTH, 0L);
+    curl_easy_setopt(curl, CURLOPT_TIMEOUT_MS, options.timeoutMs);
+    curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT_MS, std::min(10000L, options.timeoutMs));
+    curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 1L);
+    curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 2L);
 #ifdef _WIN32
-    // Installed Windows runtimes use the OS trust store, not an MSYS2 CA path.
-    curl_easy_setopt(handle,CURLOPT_SSL_OPTIONS,static_cast<long>(CURLSSLOPT_NATIVE_CA));
-    curl_easy_setopt(handle,CURLOPT_CAINFO,static_cast<const char*>(nullptr));
-    curl_easy_setopt(handle,CURLOPT_CAPATH,static_cast<const char*>(nullptr));
+    curl_easy_setopt(curl, CURLOPT_SSL_OPTIONS, static_cast<long>(CURLSSLOPT_NATIVE_CA));
+    curl_easy_setopt(curl, CURLOPT_CAINFO, static_cast<const char *>(nullptr));
+    curl_easy_setopt(curl, CURLOPT_CAPATH, static_cast<const char *>(nullptr));
 #endif
-    curl_easy_setopt(handle,CURLOPT_MAXFILESIZE_LARGE,static_cast<curl_off_t>(limit));
-    curl_easy_setopt(handle,CURLOPT_USERAGENT,"JLScript-PackageManager");
-    curl_easy_setopt(handle,CURLOPT_WRITEDATA,&body);
-    curl_easy_setopt(handle,CURLOPT_WRITEFUNCTION,+[](char* data,std::size_t size,std::size_t count,void* context)->std::size_t {
-        auto& target=*static_cast<Body*>(context);
-        if(size && count>target.max/size){target.exceeded=true;return 0;}
-        const auto bytes=size*count;
-        if(bytes>target.max-target.text->size()){target.exceeded=true;return 0;}
-        try {target.text->append(data,bytes);return bytes;}catch(...){return 0;}
-    });
-    const auto status=curl_easy_perform(handle);
-    long code=0;curl_easy_getinfo(handle,CURLINFO_RESPONSE_CODE,&code);result.status=static_cast<int>(code);
-    if(status!=CURLE_OK)result.erro=body.exceeded?"Resposta HTTPS excedeu o limite.":curl_easy_strerror(status);
-    curl_easy_cleanup(handle);
+    curl_easy_setopt(curl, CURLOPT_USERAGENT, agent.c_str());
+    curl_easy_setopt(curl, CURLOPT_HTTPHEADER, rawHeaders);
+    curl_easy_setopt(curl, CURLOPT_ACCEPT_ENCODING, "");
+    curl_easy_setopt(curl, CURLOPT_CUSTOMREQUEST, method.c_str());
+    if (!body.empty() || method == "POST" || method == "PUT" || method == "PATCH")
+    {
+        curl_easy_setopt(curl, CURLOPT_POSTFIELDS, body.data());
+        curl_easy_setopt(curl, CURLOPT_POSTFIELDSIZE_LARGE, static_cast<curl_off_t>(body.size()));
+    }
+    if (method == "HEAD")
+        curl_easy_setopt(curl, CURLOPT_NOBODY, 1L);
+    curl_easy_setopt(curl, CURLOPT_MAXFILESIZE_LARGE, static_cast<curl_off_t>(options.maxResponseBytes));
+    curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, &corpo);
+    curl_easy_setopt(curl, CURLOPT_WRITEDATA, &transfer);
+    curl_easy_setopt(curl, CURLOPT_HEADERFUNCTION, &cabecalho);
+    curl_easy_setopt(curl, CURLOPT_HEADERDATA, &transfer);
+    curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L);
+    curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, &progresso);
+    curl_easy_setopt(curl, CURLOPT_XFERINFODATA, &options);
+    const CURLcode code = curl_easy_perform(curl);
+    long status = 0;
+    curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &status);
+    result.status = static_cast<int>(status);
+    char *effective = nullptr;
+    if (curl_easy_getinfo(curl, CURLINFO_EFFECTIVE_URL, &effective) == CURLE_OK && effective)
+        result.url = effective;
+    if (code != CURLE_OK)
+    {
+        if (options.cancelamento && options.cancelamento->load())
+            return fail(HttpFalha::Cancelada, "Requisicao cancelada.");
+        if (transfer.bodyExceeded)
+            return fail(HttpFalha::Corpo, "Resposta excedeu o limite de bytes.");
+        if (transfer.headerExceeded)
+            return fail(HttpFalha::Cabecalho, "Cabecalhos da resposta excederam o limite.");
+        return fail(classificar(code), curl_easy_strerror(code));
+    }
+    result.tempoMs = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - began).count();
     return result;
 }
 
-HttpResposta HttpClient::enviarJson(const std::string &url, const std::string &corpo)
+HttpResposta HttpClient::solicitar(const std::string &method, const std::string &url,
+                                   const std::vector<std::pair<std::string, std::string>> &headers, const std::string &body, const HttpOpcoes &options)
 {
-    return solicitar("POST", url,
-                     {{"Content-Type", "application/json; charset=utf-8"}},
-                     corpo);
+    const auto began = std::chrono::steady_clock::now();
+    auto cfg = options;
+    std::string next = url, verb = method, payload = body;
+    std::transform(verb.begin(), verb.end(), verb.begin(), [](unsigned char c)
+                   { return static_cast<char>(std::toupper(c)); });
+    auto activeHeaders = headers;
+    HttpResposta result;
+    for (long count = 0;; ++count)
+    {
+        const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - began).count();
+        cfg.timeoutMs = options.timeoutMs - static_cast<long>(elapsed);
+        if (cfg.timeoutMs <= 0)
+        {
+            result.falha = HttpFalha::Timeout;
+            result.erro = "Tempo limite da requisicao excedido.";
+            break;
+        }
+        result = transferir(verb, next, activeHeaders, payload, cfg);
+        const auto location = result.cabecalhos.find("location");
+        if (!result.sucesso() || !options.redirects || location == result.cabecalhos.end() ||
+            (result.status != 301 && result.status != 302 && result.status != 303 && result.status != 307 && result.status != 308))
+            break;
+        if (count >= options.maxRedirects)
+        {
+            result.falha = HttpFalha::Redirect;
+            result.erro = "Limite de redirecionamentos excedido.";
+            break;
+        }
+        Url current(curl_url(), &curl_url_cleanup), target(curl_url(), &curl_url_cleanup);
+        if (!current || !target || !validarUrl(next, current.get()) || !validarUrl(next, target.get()) ||
+            curl_url_set(target.get(), CURLUPART_URL, location->second.c_str(), CURLU_DISALLOW_USER) != CURLUE_OK)
+        {
+            result.falha = HttpFalha::Url;
+            result.erro = "URL de redirecionamento invalida.";
+            break;
+        }
+        const auto destination = parte(target.get(), CURLUPART_URL);
+        if (!validarUrl(destination, target.get()))
+        {
+            result.falha = HttpFalha::Url;
+            result.erro = "Protocolo de redirecionamento nao permitido.";
+            break;
+        }
+        const bool sameOrigin = lower(parte(current.get(), CURLUPART_SCHEME)) == lower(parte(target.get(), CURLUPART_SCHEME)) &&
+                                lower(parte(current.get(), CURLUPART_HOST)) == lower(parte(target.get(), CURLUPART_HOST)) &&
+                                parte(current.get(), CURLUPART_PORT, CURLU_DEFAULT_PORT) == parte(target.get(), CURLUPART_PORT, CURLU_DEFAULT_PORT);
+        if (!sameOrigin)
+        {
+            const bool downgrade = lower(parte(current.get(), CURLUPART_SCHEME)) == "https" && lower(parte(target.get(), CURLUPART_SCHEME)) != "https";
+            if (options.sameOriginRedirects || downgrade || !payload.empty() || (verb != "GET" && verb != "HEAD"))
+            {
+                result.falha = HttpFalha::Redirect;
+                result.erro = "Redirecionamento para outra origem bloqueado para proteger dados e cabecalhos.";
+                break;
+            }
+            // Legacy/package GET may follow a new origin, but never forwards
+            // Authorization, cookies or arbitrary custom headers to it.
+            activeHeaders.clear();
+        }
+        if ((result.status == 303 && verb != "HEAD") || ((result.status == 301 || result.status == 302) && lower(verb) == "post"))
+        {
+            verb = "GET";
+            payload.clear();
+        }
+        next = destination;
+    }
+    result.tempoMs = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - began).count();
+    return result;
 }
 
-HttpResposta HttpClient::enviar(const std::string &url, const std::string &corpo)
+HttpResposta HttpClient::obter(const std::string &url) { return solicitar("GET", url); }
+HttpResposta HttpClient::obter(const std::string &url, std::size_t limit)
 {
-    return solicitar("POST", url, {}, corpo);
+    HttpOpcoes options;
+    options.maxResponseBytes = limit;
+    options.somenteHttps = true;
+    options.timeoutMs = 120000;
+    options.userAgent = "JLScript-PackageManager";
+    return solicitar("GET", url, {}, "", options);
+}
+HttpResposta HttpClient::enviarJson(const std::string &url, const std::string &body)
+{
+    return solicitar("POST", url, {{"Content-Type", "application/json; charset=utf-8"}}, body);
+}
+HttpResposta HttpClient::enviar(const std::string &url, const std::string &body)
+{
+    return solicitar("POST", url, {}, body);
 }

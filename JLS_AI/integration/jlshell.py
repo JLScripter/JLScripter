@@ -10,6 +10,8 @@ from ..core.response import AIResponse
 
 
 def decode_request(encoded: str) -> Dict[str, Any]:
+    if not isinstance(encoded, str) or len(encoded) > 512000:
+        raise ValueError("Payload excede o limite de protocolo.")
     try:
         raw = base64.b64decode(encoded, validate=True).decode("utf-8")
         payload = json.loads(raw)
@@ -26,9 +28,15 @@ def encode_response(response: AIResponse) -> str:
     )
 
 
-def encode_error(message: str) -> str:
+def encode_error(message: str, code: str = "request_error") -> str:
     return json.dumps(
-        {"type": "response", "sucesso": False, "resposta": "", "erro": message},
+        {
+            "type": "response",
+            "sucesso": False,
+            "resposta": "",
+            "erro": message,
+            "code": code,
+        },
         ensure_ascii=False,
         separators=(",", ":"),
     )

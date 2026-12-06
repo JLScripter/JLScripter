@@ -20,12 +20,56 @@ Scope::Scope(
     capturas = pai ? pai->capturas : std::make_shared<CaptureRegistry>();
 }
 
+Scope::Scope(Scope *parent, const std::vector<std::pair<std::string, Value>> &fileAliases)
+    : Scope(parent)
+{
+    for (const auto &alias : fileAliases)
+        definir(alias.first, alias.second);
+    fileOverlay = true;
+}
+
+bool Scope::hasFileOverlay() const
+{
+    for (auto scope = this; scope; scope = scope->pai)
+        if (scope->fileOverlay) return true;
+    return false;
+}
+
+bool Scope::containsModule(const Module *module)
+{
+    for (auto scope=this; scope; scope=scope->pai) {
+        for (const auto &[name,cell] : scope->variaveis)
+            if (cell->tipo==ValueType::MODULE && cell->modulo==module && findValue(name)==cell.get()) return true;
+    }
+    return false;
+}
+
+Scope &Scope::declarationScope()
+{
+    auto scope = this;
+    while (scope->fileOverlay) scope = scope->pai;
+    return *scope;
+}
+
+Value *Scope::findValue(const std::string &name)
+{
+    bool crossedFile = false;
+    for (auto scope = this; scope; scope = scope->pai) {
+        if (scope->fileOverlay && crossedFile) continue;
+        crossedFile = crossedFile || scope->fileOverlay;
+        const auto it = scope->variaveis.find(name);
+        if (it != scope->variaveis.end()) return it->second.get();
+    }
+    return nullptr;
+}
+
 void Scope::definir(
     const std::string& nome,
     const Value& valor
 )
 {
-    variaveis[nome] = std::make_shared<Value>(valor);
+    auto &target = fileOverlay && variaveis.count(nome) ? *this : declarationScope();
+    target.variaveis[nome] = std::make_shared<Value>(valor);
 }
 
 std::vector<std::string> Scope::nomesLocais() const
@@ -35,80 +79,43 @@ std::vector<std::string> Scope::nomesLocais() const
     return names;
 }
 
+void Scope::definirLote(const std::vector<std::pair<std::string, Value>> &bindings)
+{
+    auto &dest = declarationScope().variaveis;
+    auto updated = dest;
+    for (const auto &binding : bindings)
+        updated[binding.first] = std::make_shared<Value>(binding.second);
+    dest.swap(updated);
+}
+
 bool Scope::existe(
     const std::string& nome
 )
 {
 
-    if(variaveis.count(nome))
-        return true;
-
-    if(pai)
-        return pai->existe(nome);
-
-    return false;
+    return findValue(nome) != nullptr;
 }
 
-Value Scope::obter(
-    const std::string& nome
-)
+Value Scope::obter(const std::string &nome)
 {
-
-    auto it =
-        variaveis.find(nome);
-
-    if(it != variaveis.end())
-    {
-        return *it->second;
-    }
-
-    if(pai)
-    {
-        return pai->obter(nome);
-    }
-
-    throw std::runtime_error(
-        "Variavel nao encontrada: " +
-        nome
-    );
-
+    if (const auto value = findValue(nome)) return *value;
+    throw std::runtime_error("Variavel nao encontrada: " + nome);
 }
-void Scope::atribuir(
-    const std::string& nome,
-    const Value& valor
-)
+
+void Scope::atribuir(const std::string &nome, const Value &valor)
 {
-
-    auto it =
-        variaveis.find(nome);
-
-    if(it != variaveis.end())
-    {
-        *it->second = valor;
+    if (auto binding = findValue(nome)) {
+        *binding = valor;
         return;
     }
-
-    if(pai)
-    {
-        pai->atribuir(
-            nome,
-            valor
-        );
-        return;
-    }
-
-    throw std::runtime_error(
-        "Variavel nao encontrada: " +
-        nome
-    );
-
+    throw std::runtime_error("Variavel nao encontrada: " + nome);
 }
 void Scope::definirFuncao(
     const std::string& nome,
     FunctionNode* funcao
 )
 {
-    funcoes[nome] = funcao;
+    declarationScope().funcoes[nome] = funcao;
 }
 bool Scope::existeFuncao(
     const std::string& nome
@@ -147,6 +154,7 @@ std::shared_ptr<Scope> Scope::capturar(Scope* escopo, Scope* raizEstavel)
     // O mapa é copiado, mas cada binding é compartilhado. Assim closures
     // preservam o ambiente léxico completo e observam atribuições posteriores
     // sem depender da vida do Scope original na pilha.
+    copia->fileOverlay = escopo->fileOverlay;
     copia->variaveis = escopo->variaveis;
     copia->funcoes = escopo->funcoes;
     if (escopo->pai == raizEstavel)

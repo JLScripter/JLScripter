@@ -8,8 +8,8 @@ try {
     $path = Join-Path $ProjectRoot 'tests/build/function-spec-real.txt'
     if ((Get-Content -LiteralPath $path -Raw -ErrorAction Stop) -ne 'JLScript contrato real') { throw 'Efeito real de arquivo incorreto.' }
     $cases = @(
-        @{ File = 'function_spec_type_error.jls'; Expected = @('JL013', 'json.parsear', 'STRING', 'NUMBER') },
-        @{ File = 'function_spec_missing_error.jls'; Expected = @('JL013', 'file.ler', 'path', 'MISSING') },
+        @{ File = 'function_spec_type_error.jls'; Expected = @('JL013', 'json.parse', 'STRING', 'NUMBER') },
+        @{ File = 'function_spec_missing_error.jls'; Expected = @('JL013', 'fs.read', 'path', 'MISSING') },
         @{ File = 'function_spec_port_error.jls'; Expected = @('JL013', 'api.servidor', 'port', 'NUMBER', 'STRING') },
         @{ File = 'function_spec_encoding_error.jls'; Expected = @('JL013', 'encoding', 'utf-8') }
     )

@@ -208,7 +208,8 @@ namespace jls::packages
                 continue;
             }
             const auto declared = archive_entry_size(entry);
-            if (fs::exists(path)) unsafe("Arquivo colide com entrada existente: " + relative);
+            if (fs::exists(path))
+                unsafe("Arquivo colide com entrada existente: " + relative);
             if (declared < 0 || static_cast<std::uintmax_t>(declared) > maxExpanded - total)
                 unsafe("Pacote expandido excede 512 MiB.");
             fs::create_directories(path.parent_path());

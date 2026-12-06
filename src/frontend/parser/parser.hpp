@@ -1,13 +1,16 @@
 #pragma once
 
+#include "frontend/lexer/keywords.hpp"
 #include <initializer_list>
 #include <memory>
 #include <string>
 #include <utility>
 #include <vector>
+#include <stdexcept>
 
 #include "frontend/lexer/token.hpp"
 #include "frontend/ast/ast.hpp"
+#include "diagnostics/runtime_error.hpp"
 
 class Parser
 {
@@ -25,6 +28,55 @@ private:
     std::vector<Token> tokens;
     size_t indice = 0;
     size_t profundidade = 0;
+    size_t profundidadeUnaria = 0;
+    size_t profundidadeAtribuicao = 0;
+    size_t profundidadeEstrutural = 0;
+    size_t contextoValorCor = 0;
+    bool contextoFonteExtracao = false;
+    bool contextoCondicional = false;
+    ASTNode *expressaoCondicional();
+    size_t contextoFuncao = 0, contextoLoop = 0, contextoSwitch = 0;
+    struct ControlContext
+    {
+        enum Kind { Function, Loop, Switch };
+        Parser &parser;
+        size_t function, loop, selection;
+        bool conditional;
+        ControlContext(Parser &owner, Kind kind)
+            : parser(owner), function(owner.contextoFuncao), loop(owner.contextoLoop), selection(owner.contextoSwitch), conditional(owner.contextoCondicional)
+        {
+            if (kind == Function)
+            {
+                ++parser.contextoFuncao;
+                parser.contextoLoop = parser.contextoSwitch = 0;
+                parser.contextoCondicional = false;
+            }
+            else if (kind == Loop) ++parser.contextoLoop;
+            else ++parser.contextoSwitch;
+        }
+        ~ControlContext()
+        {
+            parser.contextoFuncao = function;
+            parser.contextoLoop = loop;
+            parser.contextoSwitch = selection;
+            parser.contextoCondicional = conditional;
+        }
+    };
+    struct RecursionGuard
+    {
+        size_t &depth;
+        explicit RecursionGuard(size_t &value) : depth(value)
+        {
+            // Leave stack headroom for constructing and unwinding diagnostics.
+            // Each nested expression traverses several precedence functions.
+            if (++depth > 256)
+            {
+                --depth;
+                throw JLRuntimeError(JLErrorCode::SYNTAX, "Expressoes excedem o limite seguro de 256 niveis.", "parser");
+            }
+        }
+        ~RecursionGuard() { --depth; }
+    };
     std::vector<std::unique_ptr<ASTNode>> nos;
 
     template <typename T, typename... Args>
@@ -75,9 +127,11 @@ private:
     // Declarações
     //=====================================
 
+    bool contextual(TokenType type) { return verificar(TokenType::IDENTIFICADOR) && Keywords::contextual(atual().lexema,type); }
     ASTNode *declaracao();
 
     ASTNode *variavel();
+    ASTNode *extracao();
 
     ASTNode *funcao();
 
@@ -128,8 +182,10 @@ private:
     ASTNode *logicoE();
 
     ASTNode *igualdade();
+    ASTNode *pipeline();
 
     ASTNode *comparacao();
+    ASTNode *deslocamento();
 
     ASTNode *termo();
 
@@ -149,4 +205,8 @@ private:
     UIElementNode *uiRoot();
     UIElementNode *uiElement();
     ObjectNode *styleObject();
+    ASTNode *musicBlock(unsigned depth = 0);
+    StyleBlockNode *styleBlock();
+    ASTNode *styleConditional();
+    ASTNode *windowStyle();
 };

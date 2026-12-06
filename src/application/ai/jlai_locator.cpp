@@ -9,6 +9,8 @@
 #include <windows.h>
 #elif defined(__linux__)
 #include <unistd.h>
+#elif defined(__APPLE__)
+#include <mach-o/dyld.h>
 #endif
 
 namespace fs = std::filesystem;
@@ -78,10 +80,26 @@ std::filesystem::path JlaiLocator::encontrarScript()
         for (fs::path dir = fs::path(executable).parent_path(); !dir.empty(); dir = dir.parent_path())
         {
             const fs::path candidate = dir / "JLS_AI" / "main.py";
+            const fs::path installedCandidate = dir / "tools" / "JLS_AI" / "main.py";
             if (fs::is_regular_file(candidate))
                 return candidate;
+            if (fs::is_regular_file(installedCandidate))
+                return installedCandidate;
             if (dir == dir.root_path())
                 break;
+        }
+    }
+#elif defined(__APPLE__)
+    uint32_t size=0;
+    _NSGetExecutablePath(nullptr,&size);
+    std::vector<char> executable(size);
+    if (_NSGetExecutablePath(executable.data(),&size)==0)
+    {
+        for(fs::path dir=fs::weakly_canonical(executable.data()).parent_path();!dir.empty();dir=dir.parent_path())
+        {
+            for(const auto &candidate:{dir/"tools"/"JLS_AI"/"main.py",dir/"JLS_AI"/"main.py"})
+                if(fs::is_regular_file(candidate))return candidate;
+            if(dir==dir.root_path())break;
         }
     }
 #endif

@@ -12,6 +12,7 @@ class Function
 private:
 
     std::string nome;
+    bool asynchronous = false;
 
     std::vector<std::string> parametros;
     std::vector<ASTNode *> valoresPadrao;
@@ -39,6 +40,8 @@ public:
         const std::vector<ASTNode *>& valoresPadrao = {}
     );
 
+    bool isAsync() const {return asynchronous;}
+    void setAsync(bool value) {asynchronous=value;}
     const std::string& getNome() const;
 
     const std::vector<std::string>& getParametros() const;

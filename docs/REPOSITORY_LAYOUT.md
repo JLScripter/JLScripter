@@ -29,7 +29,7 @@ JLScript/
 ├── tests/
 │   ├── unit/                 testes C++ e unidades
 │   ├── integration/          integração do runtime/compilador
-│   ├── e2e/                  core, runtime, diagnósticos, áudio e compilador
+│   ├── e2e/                  core, runtime, diagnósticos e compilador
 │   ├── modules/              bibliotecas por domínio: api/, ui/, style/ etc.
 │   ├── helpers/              runners PowerShell compartilhados
 │   ├── fixtures/             dados de entrada; math/ e github/
@@ -160,7 +160,7 @@ de código ativo é mais seguro do que apagar versões antigas durante a organiz
   Para usar o runtime validado, execute `bin/jls.exe` ou `build/jls.exe` por
   caminho explícito. Uma atualização da instalação é uma ação separada; uma
   versão global antiga de `dev build` ainda pode usar o layout antigo.
-- Execução real: `examples/ola_mundo.jls` imprime `ola mundo`, e o programa
+- Execução real: `examples/basics/ola_mundo.jls` imprime `ola mundo`, e o programa
   pessoal movido para `tests/manual/teste.jls` imprime `oi`, ambos com exit 0.
 - O exemplo `examples/ui/server.jls` foi validado pelo parser, sem abrir janela.
 - JLS AI: 87 testes aprovados, incluindo a validação dos 170 exemplos pelo
@@ -181,5 +181,5 @@ não foi recarregada: use `Developer: Reload Window` para carregar a extensão
 reorganizada, preservando antes documentos não salvos.
 
 Logs locais: `artifacts/organization/jls-ai-tests.log`, `jls-ai-catalog.log` e
-`vscode-extension/tests/artifacts/extension-host.json`. Os diretórios gerados
+`tests/editor/artifacts/extension-host.json`. Os diretórios gerados
 são ignorados pelo Git, sem remover artefatos já staged/versionados.

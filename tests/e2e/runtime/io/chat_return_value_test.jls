@@ -1,0 +1,8 @@
+func pedirNome() {
+    va nome = chat("Nome: ")
+    mostrar(nome)
+    return nome
+}
+va resposta = pedirNome()
+mostrar(resposta == "João 🧪")
+mostrar("RETORNO=" + resposta)

@@ -15,8 +15,8 @@ public:
 
     std::string name() const override { return "sqlite"; }
     Value capabilities() const override;
-    Value execute(const std::string& sql, const std::vector<Value>& parameters) override;
-    Value query(const std::string& sql, const std::vector<Value>& parameters, bool one) override;
+    Value execute(const std::string &sql, const std::vector<Value> &parameters) override;
+    Value query(const std::string &sql, const std::vector<Value> &parameters, bool one) override;
     void begin() override;
     void commit() override;
     void rollback() override;
@@ -29,6 +29,6 @@ private:
 
     void garantirAberto(const std::string &metodo) const;
     sqlite3_stmt *preparar(const std::string &sql) const;
-    void vincular(sqlite3_stmt *statement, const std::vector<Value>& parametros) const;
+    void vincular(sqlite3_stmt *statement, const std::vector<Value> &parametros) const;
     Value comandoTransacao(const char *sql, const std::string &metodo);
 };

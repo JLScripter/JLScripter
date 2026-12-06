@@ -16,6 +16,7 @@ namespace Updater
         bool disponivel = false;      // existe versao mais nova
         std::string versaoAtual;      // versao do jls.exe em execucao
         std::string versaoDisponivel; // versao mais recente publicada
+        std::uint64_t buildDisponivel = 0;
         std::string nomeInstalador;   // JLScript-<versao>-windows-x64-setup.exe
         std::string urlInstalador;    // URL de download do instalador
         std::string sha256;           // checksum esperado do instalador

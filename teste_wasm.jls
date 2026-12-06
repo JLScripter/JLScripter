@@ -1,0 +1,6 @@
+func somar(a, b) {
+    retorne a + b;
+}
+
+va resultado = somar(10, 20);
+mostrar(resultado);

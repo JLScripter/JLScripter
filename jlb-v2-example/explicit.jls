@@ -1,0 +1,2 @@
+import("./shared.jlb")
+va n = 'nome'

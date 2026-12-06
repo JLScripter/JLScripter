@@ -1,0 +1,5 @@
+import [#ui, #style]
+file.write("smart-ai-native-files.txt", "REAL_NATIVE_FILE")
+va nome = chat("SMART_AI_NOME: ")
+se (nome != "Lucas AI") { mostrar(1 / 0) }
+mostrar("SMART_AI_RESULT=" + nome)

@@ -223,15 +223,22 @@ class Confirmations(unittest.TestCase):
     def test_repl_confirmation_restores_line_editor(self):
         with self.launch("repl") as child:
             child.expect("jls>")
-            child.send("install hello\r")
-            child.expect("Deseja continuar?")
-            child.send("sim\r")
-            child.expect("atualizados com sucesso")
+            plan_offset = child.send("install hello\r")
+            child.expect("Plano de instalacao", plan_offset)
+            child.expect("Deseja continuar?", plan_offset)
+            install_offset = child.send("sim\r")
+            child.expect("atualizados com sucesso", install_offset)
+            child.expect("jls>", install_offset)
             offset = child.send('mostrar("INTERACTIVE_" + "REPL_PASS")\r')
             child.expect("INTERACTIVE_REPL_PASS", offset)
-            child.expect("jls>", offset)
-            child.send("\x03")
-            child.expect("^C")
+            # The prompt printed after installation may still arrive after
+            # send(). Only the prompt following the command's actual result
+            # proves that execution has returned to the line editor.
+            result_end = child.output().index("INTERACTIVE_REPL_PASS", offset) + len("INTERACTIVE_REPL_PASS")
+            child.expect("jls>", result_end)
+            cancel_offset = child.send("\x03")
+            child.expect("^C", cancel_offset)
+            child.expect("jls>", cancel_offset)
             child.send("sair\r")
             self.assertEqual(child.finish(), 0)
         self.assertTrue((self.fixture.project / "jls.lock").is_file())

@@ -69,9 +69,14 @@ namespace Keywords
 
             {"break", TokenType::BREAK},
             {"pare", TokenType::BREAK},
+            {"parar", TokenType::BREAK},
 
             {"continue", TokenType::CONTINUE},
             {"continuar", TokenType::CONTINUE},
+            {"pular", TokenType::CONTINUE},
+            // Forma legível para loops deliberadamente contínuos. A execução
+            // continua respeitando a solicitação global de parada do runtime.
+            {"infinito", TokenType::TRUE},
             {"try", TokenType::TRY},
             {"tente", TokenType::TRY},
             {"catch", TokenType::CATCH},
@@ -94,6 +99,14 @@ namespace Keywords
             {"mostrar", TokenType::MOSTRAR},
             {"chat", TokenType::CHAT}};
 
+    const std::unordered_map<std::string, TokenType> contextuais = {
+        {"fluxo", TokenType::ASYNC}, {"async", TokenType::ASYNC},
+        {"aguarda", TokenType::AWAIT}, {"await", TokenType::AWAIT},
+        {"tenta", TokenType::TRY}, {"pegar", TokenType::CATCH}, {"fim", TokenType::FINALLY},
+        {"lanca", TokenType::THROW}, {"throw", TokenType::THROW}
+    };
+    bool contextual(const std::string &word, TokenType type)
+    { const auto it=contextuais.find(word);return it!=contextuais.end()&&it->second==type; }
     bool existe(const std::string &palavra)
     {
         return tabela.find(palavra) != tabela.end();

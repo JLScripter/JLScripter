@@ -1,0 +1,9 @@
+import #style
+
+va mensagem = "nao renderizar"
+mensagem.style {
+    terminal {
+        tamanhoFonte: 40px
+    }
+}
+mostrar(mensagem)

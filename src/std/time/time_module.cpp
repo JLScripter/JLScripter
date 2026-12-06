@@ -1,4 +1,7 @@
 #include "std/time/time_module.hpp"
+#include "runtime/time/civil_time.hpp"
+#include "runtime/time/time_selector.hpp"
+#include "diagnostics/runtime_error.hpp"
 
 #include "runtime/core/function.hpp"
 #include "runtime/core/module.hpp"
@@ -10,89 +13,125 @@
 #include <sstream>
 #include <stdexcept>
 
-namespace
-{
-    Value agora(bool ingles)
-    {
+namespace {
+    FunctionSpec nowSpec(const std::string & name) {
+        FunctionSpec spec;
+        spec.name = name;
+        spec.parameters = {
+            ParameterSpec("selector", {
+                ValueType::NATIVE_OBJECT,
+                ValueType::NULL_VALUE
+                })
+        };
+        spec.parameters[0].optional(Value::null());
+        spec.returns.types = {
+            ValueType::OBJECT,
+            ValueType::NUMBER
+        };
+        spec.documentation = "Sem argumento retorna a data/hora local. Com hr retorna a hora atual como numero inteiro de 0 a 23.";
+        return spec;
+    }
+
+    Value agora(const std::vector < Value > & arguments, bool ingles) {
         // Contrato de tempo civil: retorna a hora local do sistema em um objeto
         // com campos numéricos. `agora` usa nomes PT-BR e `now`, nomes ingleses.
         const auto instante = std::chrono::system_clock::now();
-        const auto epochMs = std::chrono::duration_cast<std::chrono::milliseconds>(instante.time_since_epoch()).count();
-        const std::time_t tempo = std::chrono::system_clock::to_time_t(instante);
-        std::tm local{};
-#ifdef _WIN32
-        localtime_s(&local, &tempo);
-#else
-        localtime_r(&tempo, &local);
-#endif
-
-        auto *objeto = new Object();
-        objeto->definir(ingles ? "year" : "ano", Value::fromNumber(local.tm_year + 1900));
-        objeto->definir(ingles ? "month" : "mes", Value::fromNumber(local.tm_mon + 1));
-        objeto->definir(ingles ? "day" : "dia", Value::fromNumber(local.tm_mday));
-        objeto->definir(ingles ? "hour" : "hora", Value::fromNumber(local.tm_hour));
-        objeto->definir(ingles ? "minute" : "minuto", Value::fromNumber(local.tm_min));
-        objeto->definir(ingles ? "second" : "segundo", Value::fromNumber(local.tm_sec));
-        objeto->definir(ingles ? "millisecond" : "milissegundo", Value::fromNumber(epochMs % 1000));
-
-        std::ostringstream exibicao;
-        exibicao << std::setfill('0');
-        if (ingles)
-        {
-            exibicao << std::setw(4) << local.tm_year + 1900 << '-'
-                     << std::setw(2) << local.tm_mon + 1 << '-'
-                     << std::setw(2) << local.tm_mday;
+        const auto epochMs = std::chrono::duration_cast < std::chrono::milliseconds >(instante.time_since_epoch()).count();
+        auto result = jls::time::civilDate(epochMs, ingles);
+        if (arguments[0].tipo == ValueType::NULL_VALUE) return result;
+        const auto selector = std::dynamic_pointer_cast < jls::time::TimeSelector >(arguments[0].nativo);
+        if (!selector)
+        throw JLRuntimeError(JLErrorCode::ARGUMENT, "Use o seletor nativo hr, sem aspas.",
+            ingles?"time.now": "tempo.agora", "selector");
+        switch (selector->field) {
+            case jls::time::Field::Hour:
+            return result.objeto->obter(ingles?"hour": "hora");
         }
-        else
-        {
-            exibicao << std::setw(2) << local.tm_mday << '/'
-                     << std::setw(2) << local.tm_mon + 1 << '/'
-                     << std::setw(4) << local.tm_year + 1900;
-        }
-        exibicao << ' ' << std::setw(2) << local.tm_hour << ':'
-                 << std::setw(2) << local.tm_min << ':'
-                 << std::setw(2) << local.tm_sec;
-        objeto->definirRepresentacao(exibicao.str());
-        return Value::fromObject(objeto);
+        throw JLRuntimeError(JLErrorCode::ARGUMENT, "Seletor de tempo nao suportado.", "time");
     }
 
-    void validarTimer(const std::vector<Value> &argumentos, const std::string &nome)
-    {
-        if (argumentos.size() != 2 || argumentos[1].tipo != ValueType::FUNCTION || !argumentos[1].funcao)
-            throw std::runtime_error(nome + " espera uma duração e uma função de callback.");
-    }
 }
 
-Module *TimeModule::criar(TimeRuntime &runtime, CallbackFactory criarCallback)
-{
-    auto *modulo = new Module("tempo");
-    modulo->definirNativo("agora", [](const std::vector<Value> &argumentos)
-                          {
-        if (!argumentos.empty()) throw std::runtime_error("tempo.agora() não recebe argumentos.");
-        return agora(false); });
-    modulo->definirNativo("now", [](const std::vector<Value> &argumentos)
-                          {
-        if (!argumentos.empty()) throw std::runtime_error("time.now() does not receive arguments.");
-        return agora(true); });
+Module * TimeModule::criar(TimeRuntime & runtime, CallbackFactory criarCallback) {
+    auto * modulo = new Module("tempo");
+    modulo->definirNativo(nowSpec("agora"), [](const std::vector < Value > & argumentos) {
+        return agora(argumentos, false);
+        });
+    modulo->definirNativo(nowSpec("now"), [](const std::vector < Value > & argumentos) {
+        return agora(argumentos, true);
+        });
+    FunctionSpec formatted;
+    formatted.name = "formatarHora";
+    formatted.aliases = {
+        "formatHour"
+    };
+    formatted.parameters = {
+        ParameterSpec("pattern", {
+            ValueType::STRING
+            })
+    };
+    formatted.parameters[0].aliases = {
+        "formato"
+    };
+    formatted.parameters[0].optional(Value::fromString(jls::time::defaultHourFormat));
+    formatted.returns.types = {
+        ValueType::STRING
+    };
+    formatted.documentation = "Hora local real: 09h05min03s. Padroes HH:mm:ss ou HH'h'mm'min'ss's'. Seletores de agora/now continuam numericos.";
+    modulo->definirNativo(std::move(formatted), [](const std::vector < Value > & args) {
+        const auto epoch = std::chrono::duration_cast < std::chrono::milliseconds >(std::chrono::system_clock::now().time_since_epoch()).count();
+            return Value::fromString(jls::time::formatHour(epoch, args[0].texto));
+        });
 
-    const auto criarTimer = [&runtime, criarCallback](const std::vector<Value> &argumentos, bool repetitivo, const std::string &nome)
-    {
-        validarTimer(argumentos, nome);
+    const auto criarTimer = [& runtime, criarCallback](const std::vector < Value > & argumentos,
+        bool repetitivo, const std::string & nome) {
         const auto ms = TimeRuntime::extrairDuracao(argumentos[0], nome);
         TimeRuntime::Callback callback = criarCallback(argumentos[1].funcao);
         auto timer = repetitivo
-                         ? runtime.cada(ms, callback)
-                         : runtime.depois(ms, callback);
+        ?runtime.cada(ms, callback)
+        : runtime.depois(ms, callback);
         return Value::fromNative(timer);
     };
 
-    modulo->definirNativo("depois", [criarTimer](const std::vector<Value> &args)
-                          { return criarTimer(args, false, "tempo.depois()"); });
-    modulo->definirNativo("after", [criarTimer](const std::vector<Value> &args)
-                          { return criarTimer(args, false, "time.after()"); });
-    modulo->definirNativo("cada", [criarTimer](const std::vector<Value> &args)
-                          { return criarTimer(args, true, "tempo.cada()"); });
-    modulo->definirNativo("every", [criarTimer](const std::vector<Value> &args)
-                          { return criarTimer(args, true, "time.every()"); });
+    FunctionSpec after;
+    after.name = "depois";
+    after.aliases = {
+        "after"
+    };
+    after.parameters = {
+        ParameterSpec("delay", {
+            ValueType::NUMBER,
+            ValueType::DURATION
+            }),
+        ParameterSpec("callback", {
+            ValueType::FUNCTION
+            })
+    };
+    after.returns.types = {
+        ValueType::NATIVE_OBJECT
+    };
+    modulo->definirNativo(std::move(after), [criarTimer](const std::vector < Value > & args) {
+        return criarTimer(args, false, "tempo.depois()");
+        });
+    FunctionSpec every;
+    every.name = "cada";
+    every.aliases = {
+        "every"
+    };
+    every.parameters = {
+        ParameterSpec("interval", {
+            ValueType::NUMBER,
+            ValueType::DURATION
+            }),
+        ParameterSpec("callback", {
+            ValueType::FUNCTION
+            })
+    };
+    every.returns.types = {
+        ValueType::NATIVE_OBJECT
+    };
+    modulo->definirNativo(std::move(every), [criarTimer](const std::vector < Value > & args) {
+        return criarTimer(args, true, "tempo.cada()");
+        });
     return modulo;
 }

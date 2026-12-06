@@ -1,93 +1,194 @@
-name: Publicar Release JLScript
-
+name: JLScript - pacotes privados multiplataforma
 on:
   push:
-    tags: ["v*"]
+    tags: ['v*']
   workflow_dispatch:
-
+    inputs:
+      publish:
+        description: Publicar uma NOVA Release privada apos compilar e testar
+        type: boolean
+        default: false
+      termux:
+        description: Compilar Termux Bionic ARM64 no container oficial
+        type: boolean
+        default: false
+      macos:
+        description: Incluir macOS Intel e ARM64
+        type: boolean
+        default: false
 permissions:
   contents: read
-
 jobs:
-  build:
-    name: ${{ matrix.name }}
+  native:
+    if: github.event.repository.private
     strategy:
       fail-fast: false
       matrix:
         include:
-          - name: windows-x64
+          - platform: windows-x64
             os: windows-latest
-            platform: windows-x64
-          - name: linux-x64
-            os: ubuntu-latest
-            platform: linux-x64
-          - name: macos-intel
-            os: macos-13
+          - platform: linux-x64
+            os: ubuntu-22.04
+          - platform: linux-arm64
+            os: ubuntu-22.04-arm
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Dependencias Linux
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ninja-build cmake g++ libssl-dev libarchive-dev libcurl4-openssl-dev zlib1g-dev
+      - uses: msys2/setup-msys2@v2
+        if: runner.os == 'Windows'
+        with:
+          msystem: UCRT64
+          update: true
+          path-type: inherit
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-openssl
+            mingw-w64-ucrt-x86_64-libarchive
+            mingw-w64-ucrt-x86_64-curl
+            mingw-w64-ucrt-x86_64-zlib
+      - name: Restaurar SDK Windows oficial
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/Restore-WebView2.ps1
+      - name: Build Windows UCRT
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DJLS_BUILD_TESTS=OFF
+          cmake --build build --parallel 2
+      - name: Build Linux nativo
+        if: runner.os == 'Linux'
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DJLS_BUILD_TESTS=OFF
+          cmake --build build --parallel 2
+      - name: Testar runtime e instaladores
+        shell: bash
+        env:
+          JLS_NO_UPDATE_CHECK: '1'
+          JLS_TEST_EXE: ${{ github.workspace }}/build/jls${{ runner.os == 'Windows' && '.exe' || '' }}
+        run: |
+          python -B tests/integration/runtime/test_native_core_flow.py
+          python -B tests/integration/runtime/test_calc_engine.py
+          python -B tests/integration/runtime/test_collections_v2.py
+          python -B tests/integration/distribution/test_distribution.py
+      - name: Assinar e gerar instalador Windows para publicacao
+        if: runner.os == 'Windows' && inputs.publish
+        shell: pwsh
+        env:
+          JLS_SIGNING_PFX_BASE64: ${{ secrets.JLS_SIGNING_PFX_BASE64 }}
+          JLS_SIGNING_PFX_PASSWORD: ${{ secrets.JLS_SIGNING_PFX_PASSWORD }}
+        run: |
+          if (-not $env:JLS_SIGNING_PFX_BASE64 -or -not $env:JLS_SIGNING_PFX_PASSWORD) { throw 'Certificado ausente; publicacao Windows bloqueada.' }
+          choco install innosetup --yes --no-progress
+          $pfx = Join-Path $env:RUNNER_TEMP 'jls-signing.pfx'
+          [IO.File]::WriteAllBytes($pfx,[Convert]::FromBase64String($env:JLS_SIGNING_PFX_BASE64))
+          $password = ConvertTo-SecureString $env:JLS_SIGNING_PFX_PASSWORD -AsPlainText -Force
+          $certificate = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $password
+          try {
+            $iscc = Get-ChildItem 'C:\Program Files*\Inno Setup*\ISCC.exe' | Select-Object -First 1 -ExpandProperty FullName
+            ./installer/scripts/Build-WindowsInstaller.ps1 -IsccPath $iscc -CertificateThumbprint $certificate.Thumbprint -RequireSignature
+            New-Item -ItemType Directory dist -Force | Out-Null
+            Copy-Item installer/output/*-setup.exe dist/
+          } finally {
+            Remove-Item "Cert:\CurrentUser\My\$($certificate.Thumbprint)" -Force -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath $pfx -Force -ErrorAction SilentlyContinue
+          }
+      - name: Empacotar runtime nativo
+        shell: bash
+        run: python scripts/package_runtime.py --binary build/jls${{ runner.os == 'Windows' && '.exe' || '' }} --platform ${{ matrix.platform }} --output dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.platform }}
+          path: dist/*
+          if-no-files-found: error
+
+  termux:
+    if: github.event.repository.private && inputs.termux
+    runs-on: ubuntu-22.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Bionic ARM64 no ambiente oficial Termux
+        shell: bash
+        run: |
+          mkdir -p dist
+          chmod 777 dist
+          docker run --rm --security-opt seccomp=unconfined \
+            --mount "type=bind,source=$PWD,target=/repo,readonly" \
+            --mount "type=bind,source=$PWD/dist,target=/out" \
+            termux/termux-docker:aarch64 bash -euc '
+              pkg update -y
+              pkg install -y clang cmake ninja pkg-config openssl libarchive libcurl zlib python nodejs
+              cmake -S /repo -B "$HOME/jls-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DJLS_BUILD_TESTS=OFF
+              cmake --build "$HOME/jls-build" --parallel 2
+              export JLS_TEST_EXE="$HOME/jls-build/jls" JLS_NO_UPDATE_CHECK=1
+              python -B /repo/tests/integration/runtime/test_collections_v2.py
+              python -B /repo/tests/integration/runtime/test_native_core_flow.py
+              python -B /repo/tests/integration/runtime/test_calc_engine.py
+              python -B /repo/tests/integration/distribution/test_distribution.py
+              python /repo/scripts/package_runtime.py --binary "$HOME/jls-build/jls" --platform termux-arm64 --output /out
+            '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: termux-arm64
+          path: dist/*
+          if-no-files-found: error
+
+  macos:
+    if: github.event.repository.private && inputs.macos
+    strategy:
+      matrix:
+        include:
+          - os: macos-15-intel
             platform: macos-x64
-          - name: macos-arm64
-            os: macos-14
+          - os: macos-14
             platform: macos-arm64
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - name: Configurar CMake
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-      - name: Compilar CLI
-        run: cmake --build build --config Release
-      - name: Testes (sem hardware Android externo)
-        run: ctest --test-dir build -C Release --output-on-failure -E "connector_adb_(devices|refused)_real"
-      - name: Verificar ausencia de segredos versionados
-        shell: pwsh
-        run: ./scripts/Test-RepositorySecrets.ps1
-      - name: Instalar Inno Setup
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: choco install innosetup --yes --no-progress
-      - name: Gerar instalador Windows e metadados
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $iscc = Get-ChildItem 'C:\Program Files*\Inno Setup*\ISCC.exe' -Recurse | Select-Object -First 1 -ExpandProperty FullName
-          if (-not $iscc) { throw 'ISCC.exe nao encontrado.' }
-          if (-not $env:JLS_SIGNING_PFX_BASE64 -or -not $env:JLS_SIGNING_PFX_PASSWORD) { throw 'Secrets de assinatura ausentes; release sem assinatura e bloqueada.' }
-          $pfx = Join-Path $env:RUNNER_TEMP 'jls-signing.pfx'
-          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:JLS_SIGNING_PFX_BASE64))
-          $password = ConvertTo-SecureString $env:JLS_SIGNING_PFX_PASSWORD -AsPlainText -Force
-          $certificate = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $password
-          try {
-            ./installer/scripts/Build-WindowsInstaller.ps1 -IsccPath $iscc -CertificateThumbprint $certificate.Thumbprint -RequireSignature
-            ./scripts/Build-Portable.ps1
-            ./scripts/Generate-Sbom.ps1
-            ./installer/scripts/Sync-ReleaseMetadata.ps1 -RequireWindowsInstaller
-            ./scripts/Verify-Release.ps1 -RequireSignature
-            New-Item -ItemType Directory -Path dist -Force | Out-Null
-            Copy-Item installer/output/* dist/
-          } finally {
-            Remove-Item "Cert:\CurrentUser\My\$($certificate.Thumbprint)" -Force -ErrorAction SilentlyContinue
-            Remove-Item $pfx -Force -ErrorAction SilentlyContinue
-          }
-        env:
-          JLS_SIGNING_PFX_BASE64: ${{ secrets.JLS_SIGNING_PFX_BASE64 }}
-          JLS_SIGNING_PFX_PASSWORD: ${{ secrets.JLS_SIGNING_PFX_PASSWORD }}
-      - name: Empacotar runtime Unix
-        if: runner.os != 'Windows'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build e verificacao nativos
         shell: bash
         run: |
-          set -euo pipefail
-          mkdir -p dist/runtime
-          cp build/jls dist/runtime/jls
-          cp -R JLS_AI dist/runtime/JLS_AI
-          tar -czf "dist/jls-${{ matrix.platform }}.tar.gz" -C dist/runtime jls JLS_AI
-          rm -rf dist/runtime
+          brew install cmake ninja openssl@3 libarchive curl
+          cmake -S . -B build -G Ninja -DJLS_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$(brew --prefix openssl@3);$(brew --prefix libarchive);$(brew --prefix curl)"
+          cmake --build build --parallel 2
+          export JLS_TEST_EXE="$PWD/build/jls" JLS_NO_UPDATE_CHECK=1
+          python -B tests/integration/runtime/test_collections_v2.py
+          python -B tests/integration/runtime/test_calc_engine.py
+          python -B tests/integration/runtime/test_native_core_flow.py
+          python -B tests/integration/distribution/test_distribution.py
+          python scripts/package_runtime.py --binary build/jls --platform ${{ matrix.platform }} --output dist
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.name }}
+          name: ${{ matrix.platform }}
           path: dist/*
           if-no-files-found: error
 
   release:
-    needs: build
-    runs-on: ubuntu-latest
+    needs: [native, termux, macos]
+    if: >-
+      always() && github.event.repository.private && inputs.publish &&
+      needs.native.result == 'success' &&
+      (needs.termux.result == 'success' || needs.termux.result == 'skipped') &&
+      (needs.macos.result == 'success' || needs.macos.result == 'skipped')
+    runs-on: ubuntu-22.04
     permissions:
       contents: write
     steps:
@@ -96,12 +197,20 @@ jobs:
         with:
           path: dist
           merge-multiple: true
-      - name: Gerar manifesto e checksums verificaveis
+      - name: Preparar clientes e checksums privados
         shell: pwsh
         run: |
-          ./installer/scripts/Sync-ReleaseMetadata.ps1 -AssetDirectory dist
+          Copy-Item installer/scripts/install_runtime.py,installer/scripts/install.sh,installer/scripts/install-termux.sh,installer/scripts/install-windows.ps1 dist/
+          ./installer/scripts/Sync-ReleaseMetadata.ps1 -AssetDirectory dist -RequireWindowsInstaller
           Copy-Item installer/release-assets.json dist/release-assets.json
-      - uses: softprops/action-gh-release@v2
-        with:
-          generate_release_notes: true
-          files: dist/*
+      - name: Publicar nova release sem sobrescrever versao existente
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          tag="$(python3 -c 'import json;print(json.load(open("installer/version.json"))["releaseTag"])')"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Release ja existe: atualize a versao canonica antes de publicar outro pacote.' >&2
+            exit 1
+          fi
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "JLScript $tag" --generate-notes dist/*

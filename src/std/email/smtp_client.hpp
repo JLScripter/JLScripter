@@ -21,6 +21,7 @@ private:
     std::string senha;
     std::string remetente;
     bool tls = true;
+    long timeoutMs=15000,connectTimeoutMs=5000;
 
     Value enviar(Object *mensagem);
 };

@@ -1,5 +1,10 @@
 # Auditoria das bibliotecas oficiais — 28/09/2026
 
+Estado atualizado em 02/11/2026: `#image` e `#audio` foram retirados. Evidências antigas abaixo são históricas. O decoder de imagens interno de `#ui` e o transporte de mídia de WhatsApp/e-mail permanecem.
+> Registro histórico. Para as correções, testes e pendências atuais, consulte
+> [a verificação de 15/10/2026](TESTER_READINESS_2026-10-15.md). Os estados abaixo
+> não garantem suporte a recursos adicionados posteriormente ou a todo sistema.
+
 Esta auditoria não considera uma biblioteca pronta apenas porque o import funciona. Para cada módulo foi verificado o caminho `import -> módulo nativo -> backend -> efeito observável`, os testes existentes e as limitações que dependem de credencial, hardware ou infraestrutura externa.
 
 Estados usados:
@@ -35,8 +40,6 @@ Não restou biblioteca oficial classificada como **QUEBRADA** nesta revisão. Is
 | `#xml` | **PRONTA** | Parse, criação, salvamento e leitura em arquivo; XXE/DTD bloqueados. | XPath/XSLT não estão expostos. |
 | `#cli` | **PRONTA** | Aplicação real com comandos, argumentos, flags, versão e ajuda. | Prompt interativo avançado pertence ao REPL. |
 | `#email` | **PRONTA** | Entrega SMTP real a servidor local, MIME HTML e anexo de imagem binária verificados; configuração, mensagem e método aceitam nomes PT/EN no mesmo backend. | Produção depende de servidor, credenciais e política TLS válidos. |
-| `#image` | **PRONTA** | PNG/JPEG/BMP reais; abrir, medir, redimensionar, cortar, girar, espelhar, salvar e reabrir. | Outros codecs não são anunciados. |
-| `#audio` | **PRONTA** | WAV PCM real versionado; execução direta valida leitura, edição, salvamento e playback `waveOut` com frames efetivamente enviados. | Playback é READY no Windows; MP3/AAC retornam JL851 sem simulação. |
 | `#style` | **PARCIAL** | Modelo, aliases PT/EN, temas, composição e validações estão prontos; o renderer aplica dimensões, espaçamento, cores, fontes, bordas básicas, posição e estado disabled. | Grid, estados interativos, transições, transforms, sombras e responsividade ainda são apenas modelo, não resultado visual. |
 | `#compiler` | **PARCIAL** | LDK real com lexer/parser/AST/bytecode/VM para a fatia MiniLang e build E2E. | Arrays, loops, classes, nativas, JIT, LSP e self-hosting completo permanecem planejados. |
 | `#compilador` | **PARCIAL** | Mesmo backend real de `#compiler`, com API em português. | Possui exatamente os limites do LDK atual. |
@@ -65,7 +68,7 @@ Não restou biblioteca oficial classificada como **QUEBRADA** nesta revisão. Is
 ### Consistência PT/EN e integração
 
 - aliases nativos reutilizam a mesma callback, sem duplicar lógica de negócio;
-- arquivo, processo, ambiente, rede, thread, teste, log, compressão, CSV, XML, CLI, imagem, matemática, criptografia e e-mail possuem a superfície PT/EN auditada;
+- arquivo, processo, ambiente, rede, thread, teste, log, compressão, CSV, XML, CLI, matemática, criptografia e e-mail possuem a superfície PT/EN auditada;
 - o IntelliSense deriva uma árvore sincronizada com esses nomes e possui teste de regressão próprio;
 - o catálogo da JLS AI inclui o tópico de áudio usado pelos diagnósticos JL850/JL851.
 
@@ -75,7 +78,7 @@ Não restou biblioteca oficial classificada como **QUEBRADA** nesta revisão. Is
 cmake -S . -B artifacts/builds/style -G Ninja -DCMAKE_BUILD_TYPE=Release -DJLS_WARNINGS_AS_ERRORS=ON
 cmake --build artifacts/builds/style -j 4
 ctest --test-dir artifacts/builds/style --output-on-failure -j 4
-python -m unittest discover -s JLS_AI/tests
+python -m unittest discover -s tests/ai
 Push-Location vscode-extension; npm test; Pop-Location
 ```
 

@@ -8,6 +8,7 @@
 namespace
 {
     thread_local UIPreviewOverride currentOverride;
+    thread_local bool development = true;
 
     std::string lower(std::string value)
     {
@@ -149,3 +150,5 @@ int UIDevices::lengthPixels(const Value &value, const std::string &argument)
 void UIDevices::setPreviewOverride(UIPreviewOverride value) { currentOverride = std::move(value); }
 UIPreviewOverride UIDevices::previewOverride() { return currentOverride; }
 void UIDevices::clearPreviewOverride() { currentOverride = {}; }
+bool UIDevices::developmentMode() { return development; }
+void UIDevices::setDevelopmentMode(bool enabled) { development = enabled; }

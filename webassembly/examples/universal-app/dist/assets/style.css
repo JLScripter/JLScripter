@@ -1,0 +1,102 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: system-ui,sans-serif;
+}
+
+#jls-root {
+    display: block;
+    min-height: 100vh;
+}
+
+[hidden] {
+    display: none!important;
+}
+
+[data-jls-layout=row] {
+    display: flex;
+    flex-direction: row;
+    gap: 8px;
+}
+
+[data-jls-layout=column] {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+button {
+    cursor: pointer;
+}
+
+:where(.flex) {
+    display: flex;
+}
+
+:where(.items-center) {
+    align-items: center;
+}
+
+:where(.gap-4) {
+    gap: 16px;
+}
+
+:where(.p-4) {
+    padding: 16px;
+}
+
+:where(.bg-zinc-900) {
+    background-color: #18181b;
+}
+
+#jls-root {
+    background: #101010;
+    color: #ffffff;
+}
+
+:where(.p-6) {
+    padding: 24px;
+}
+
+:where(.gap-4) {
+    gap: 16px;
+}
+
+:where(.p-4) {
+    padding: 16px;
+}
+
+:where(.rounded-xl) {
+    border-radius: 12px;
+}
+
+:where(.bg-zinc-900) {
+    background-color: #18181b;
+}
+
+:where(.text-purple-400) {
+    color: #c084fc;
+}
+
+:where(.text-4xl) {
+    font-size: 36px;
+}
+
+:where(.gap-4) {
+    gap: 16px;
+}
+
+:where(.p-4) {
+    padding: 16px;
+}
+
+button {
+    padding: 12.000000px;
+    border-radius: 8.000000px;
+    background: #7c3aed;
+    color: #ffffff;
+    border: none;
+}

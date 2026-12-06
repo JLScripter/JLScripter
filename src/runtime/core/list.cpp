@@ -3,6 +3,8 @@
 
 #include <algorithm>
 #include <stdexcept>
+#include <cmath>
+#include "diagnostics/runtime_error.hpp"
 
 List::List()
 {
@@ -31,8 +33,7 @@ void List::inserir(
     if (indice < 0 ||
         static_cast<size_t>(indice) > valores.size())
     {
-        throw std::runtime_error(
-            "Indice fora da lista.");
+        throw JLRuntimeError(JLErrorCode::ARGUMENT, "ListIndexError: indice fora da lista.", "list.insert");
     }
 
     valores.insert(
@@ -46,8 +47,7 @@ void List::removerEm(int indice)
     if (indice < 0 ||
         static_cast<size_t>(indice) >= valores.size())
     {
-        throw std::runtime_error(
-            "Indice fora da lista.");
+        throw JLRuntimeError(JLErrorCode::ARGUMENT, "ListIndexError: indice fora da lista.", "list.removeAt");
     }
 
     valores.erase(
@@ -105,12 +105,17 @@ void List::inverter()
 // ordenar
 void List::ordenar()
 {
-    std::sort(
+    for (const auto& value : valores)
+        if ((value.tipo != ValueType::NUMBER && value.tipo != ValueType::STRING) ||
+            value.tipo != valores.front().tipo ||
+            (value.tipo == ValueType::NUMBER && !std::isfinite(value.numero)))
+            throw JLRuntimeError(JLErrorCode::TYPE, "ListTypeError: ordenacao exige numeros finitos ou textos homogeneos.", "list.sort");
+    std::stable_sort(
         valores.begin(),
         valores.end(),
         [](const Value& a,
            const Value& b)
         {
-            return a.numero < b.numero;
+            return a.tipo == ValueType::STRING ? a.texto < b.texto : a.numero < b.numero;
         });
 }

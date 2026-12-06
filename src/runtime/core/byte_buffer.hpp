@@ -10,6 +10,7 @@ class ByteBuffer final : public NativeObject
 {
 public:
     explicit ByteBuffer(std::vector<std::uint8_t> data);
+    static std::vector<std::uint8_t> decodeBase64(const std::string& text);
     const std::vector<std::uint8_t>& data() const noexcept { return storage; }
     std::string representar() const override;
     std::string paraJson() const override;

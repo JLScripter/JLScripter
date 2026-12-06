@@ -1,0 +1,108 @@
+import [#style, #test como teste, #json]
+
+teste("ColorValue reconhece hex e nomes em portugues e ingles", func() {
+    va brancoHex = #fff
+    va pretoHex = #000
+    va vermelhoHex = #ff0000
+    va verdeHex = #50fa7b
+    va roxoHex = #bd93f9
+    teste.igual(brancoHex.toString(), "#ffffff")
+    teste.igual(pretoHex.toString(), "#000000")
+    teste.igual(vermelhoHex.toString(), "#ff0000")
+    teste.igual(verdeHex.toString(), "#50fa7b")
+    teste.igual(roxoHex.toString(), "#bd93f9")
+    teste.igual(branco, white)
+    teste.igual(vermelho, red)
+    teste.igual(azul, blue)
+})
+
+teste("Style V3 mantem o valor e aplica condicao, alias e renderer terminal", func() {
+    va conectado = true
+    va status = "API online"
+    status.style {
+        se (conectado) {
+            cor: #50fa7b
+        } senao {
+            color: #ff5555
+        }
+        terminal {
+            negrito: true
+        }
+    }
+
+    teste.igual(status, "API online")
+    teste.igual(status.toString(), "API online")
+    teste.igual(json.stringify(status), "\"API online\"")
+    teste.verdadeiro(status.temStyle())
+    teste.igual(status.styleInfo().cor, #50fa7b)
+    teste.igual(status.styleInfo().terminal.negrito, true)
+    mostrar(status)
+})
+
+teste("Style V3 suporta retorno de funcao, forma rapida e estilo reutilizavel", func() {
+    func escolherCor(erro) {
+        se (erro) { retorne #ff5555 }
+        retorne #50fa7b
+    }
+
+    va base = style {
+        bold: true
+        underline: true
+    }
+    va alerta = style(base) {
+        cor: escolherCor(true)
+    }
+    va mensagem = "Falhou"
+    mensagem.style(alerta)
+    teste.igual(mensagem, "Falhou")
+    teste.igual(mensagem.toString(), "Falhou")
+    teste.igual(mensagem.styleInfo().cor, #ff5555)
+    teste.verdadeiro(mensagem.temStyle())
+
+    va rapido = "Pronto".style(cor: #50fa7b, negrito: true)
+    teste.igual(rapido, "Pronto")
+    teste.igual(rapido.styleInfo().cor, #50fa7b)
+
+    va generico = style("JLScript") {
+        cor: #bd93f9
+    }
+    teste.igual(generico, "JLScript")
+    teste.igual(generico.styleInfo().cor, #bd93f9)
+
+    va numero = 10
+    numero.style { cor: #fff }
+    teste.igual(numero + 5, 15)
+    numero.limparStyle()
+    teste.falso(numero.temStyle())
+    va numeroFormatado = 10
+    mostrar(numeroFormatado.style { bold: true })
+
+    va decimal = 1.5
+    decimal.style { italic: true }
+    teste.igual(decimal + 0.5, 2)
+    va ativo = true
+    ativo.style { underline: true }
+    teste.igual(ativo, true)
+
+    va digitando = "carregando"
+    digitando.style {
+        effect: typing
+        duration: 300
+    }
+    teste.igual(digitando.styleInfo().efeitos[0].nome, "digitar")
+    teste.igual(digitando.styleInfo().efeitos[0].opcoes.duracao, 300)
+})
+
+teste("Style V3 nao propaga metadata para filhos de colecoes", func() {
+    va itens = ["A", "B"]
+    itens.style { cor: #fff }
+    teste.verdadeiro(itens.temStyle())
+    teste.falso(itens[0].temStyle())
+
+    va objeto = { nome: "JLScript" }
+    objeto.style { cor: #fff }
+    teste.verdadeiro(objeto.temStyle())
+    teste.falso(objeto.nome.temStyle())
+})
+
+mostrar("STYLE_V3_OK")

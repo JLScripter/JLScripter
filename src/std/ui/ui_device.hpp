@@ -5,9 +5,31 @@
 #include <optional>
 #include <string>
 
-enum class UIDevice { Unspecified, Mobile, Tablet, Desktop, Tv, Car, Web };
-enum class UIPlatform { Native, Windows, Android, Ios, Web, AndroidTv };
-enum class UIOrientation { Auto, Portrait, Landscape };
+enum class UIDevice
+{
+    Unspecified,
+    Mobile,
+    Tablet,
+    Desktop,
+    Tv,
+    Car,
+    Web
+};
+enum class UIPlatform
+{
+    Native,
+    Windows,
+    Android,
+    Ios,
+    Web,
+    AndroidTv
+};
+enum class UIOrientation
+{
+    Auto,
+    Portrait,
+    Landscape
+};
 
 struct DevicePreset
 {
@@ -33,15 +55,17 @@ struct UIPreviewOverride
 
 namespace UIDevices
 {
-UIDevice parseDevice(const std::string &value);
-UIPlatform parsePlatform(const std::string &value);
-UIOrientation parseOrientation(const std::string &value);
-DevicePreset preset(UIDevice device);
-std::string name(UIDevice device);
-std::string platformName(UIPlatform platform);
-std::string orientationName(UIOrientation orientation);
-int lengthPixels(const Value &value, const std::string &argument);
-void setPreviewOverride(UIPreviewOverride value);
-UIPreviewOverride previewOverride();
-void clearPreviewOverride();
+    UIDevice parseDevice(const std::string &value);
+    UIPlatform parsePlatform(const std::string &value);
+    UIOrientation parseOrientation(const std::string &value);
+    DevicePreset preset(UIDevice device);
+    std::string name(UIDevice device);
+    std::string platformName(UIPlatform platform);
+    std::string orientationName(UIOrientation orientation);
+    int lengthPixels(const Value &value, const std::string &argument);
+    void setPreviewOverride(UIPreviewOverride value);
+    UIPreviewOverride previewOverride();
+    void clearPreviewOverride();
+    bool developmentMode();
+    void setDevelopmentMode(bool enabled);
 }

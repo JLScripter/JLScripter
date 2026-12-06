@@ -39,7 +39,7 @@ try {
     $jlb = Join-Path $temporary "build/module.jlb"
     if (-not (Test-Path -LiteralPath $jlb)) { throw "Bytecode não foi criado." }
     $instructions = Get-Content -Raw $jlb
-    foreach ($expected in @("IMPORT #audio", "METHOD_CALL_EXPRESSION cortar", "NAMED_ARGUMENT inicio", "NAMED_ARGUMENT fim")) {
+    foreach ($expected in @("IMPORT #fs", "METHOD_CALL_EXPRESSION escrever", "NAMED_ARGUMENT caminho", "NAMED_ARGUMENT conteudo")) {
         if ($instructions -notmatch [regex]::Escape($expected)) { throw "Bytecode perdeu instrução: $expected`n$instructions" }
     }
     $styleBytecode = (& $Jls --no-color compile $style 2>&1 | Out-String)

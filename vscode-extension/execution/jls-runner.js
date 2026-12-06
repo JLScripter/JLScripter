@@ -1,7 +1,8 @@
 const path = require("path");
 const { randomBytes } = require("crypto");
-const { processResult } = require("./jlsai-bridge");
+const { processResult } = require("./process-result");
 const { EditorInput } = require("./editor-input");
+const { executionDirectory } = require("./execution-policy");
 
 class JLScriptRunner {
   constructor(vscode, executableResolver, output, options = {}) {
@@ -45,8 +46,11 @@ class JLScriptRunner {
     const result = await processResult(
       executable,
       args,
-      { cwd: path.dirname(document.fileName), windowsHide: true,
-        env: { ...process.env, JLS_EDITOR_INPUT_TOKEN: inputToken } },
+      {
+        cwd: executionDirectory(this.vscode, document),
+        windowsHide: true,
+        env: { ...process.env, JLS_EDITOR_INPUT_TOKEN: inputToken },
+      },
       (text) => {
         if (runId === this.runSerial) this.output.append(text);
       },
@@ -54,11 +58,16 @@ class JLScriptRunner {
       (child) => {
         if (runId === this.runSerial) {
           this.activeChild = child;
-          this.editorInput = editorInput = new EditorInput(this.vscode, child, inputToken, this.output, () => runId === this.runSerial);
-        }
-        else if (typeof child.kill === "function") child.kill();
+          this.editorInput = editorInput = new EditorInput(
+            this.vscode,
+            child,
+            inputToken,
+            this.output,
+            () => runId === this.runSerial,
+          );
+        } else if (typeof child.kill === "function") child.kill();
       },
-      (text, stderr) => editorInput ? editorInput.filter(text, stderr) : text,
+      (text, stderr) => (editorInput ? editorInput.filter(text, stderr) : text),
     );
     if (runId !== this.runSerial) return { ...result, cancelled: true };
     this.activeChild = null;
@@ -75,9 +84,9 @@ class JLScriptRunner {
       return { ...result, failed: true };
     }
 
-    const combined = `${result.stdout}\n${result.stderr}`;
-    const diagnosticCodes = [...new Set(combined.match(/JL\d{3}/g) || [])];
-    const failed = result.exitCode !== 0 || diagnosticCodes.length > 0;
+    const combined = `${result.stdout}${result.stderr}`;
+    const failed = result.exitCode !== 0;
+    const diagnosticCodes = failed ? [...new Set(combined.match(/JL\d{3}/g) || [])] : [];
     if (combined && !combined.endsWith("\n")) this.output.appendLine("");
     this.output.appendLine(
       failed

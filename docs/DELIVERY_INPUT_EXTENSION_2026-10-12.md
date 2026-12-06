@@ -1,5 +1,6 @@
 # Entrada interativa, retorno e extensão — 12/10/2026
 
+> Registro histórico. Atualização de 02/11/2026: `chat()` lê imediatamente e retorna String; os módulos públicos `#image` e `#audio` foram removidos. Consulte `reports/stabilization-2026-11-02.md` para o estado atual.
 Checkout: `D:\JLScripter`. Runtime e extensão continuam na versão **3.2.0**.
 
 ## Correções e responsabilidades

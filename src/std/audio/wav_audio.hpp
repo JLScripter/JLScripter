@@ -16,7 +16,15 @@ class WavAudio final : public NativeObject
 {
 public:
     explicit WavAudio(const std::string &caminho);
-    explicit WavAudio(const std::vector<std::uint8_t>& encoded);
+    explicit WavAudio(const std::vector<std::uint8_t> &encoded);
+    WavAudio(unsigned rate, unsigned channels, std::size_t frames);
+    int rootPitch() const { return rootNote; }
+    unsigned sampleRate() const { return taxaAudio; }
+    unsigned channels() const { return canaisAudio; }
+    std::uint64_t frames() const { return quadros(); }
+    double sample(std::uint64_t frame, unsigned channel) const;
+    void setSample(std::uint64_t frame, unsigned channel, double value);
+    static bool musicalStage(const std::string &name);
     ~WavAudio() override = default;
     bool possuiPropriedade(const std::string &nome) const override;
     Value obterPropriedade(const std::string &nome) const override;
@@ -25,6 +33,7 @@ public:
     Value executarMetodoNomeado(const std::string &nome, const CallArguments &argumentos) override;
 
 private:
+    int rootNote = 60;
     std::uint16_t canaisAudio = 0;
     std::uint32_t taxaAudio = 0;
     std::uint16_t bitsAudio = 0;
@@ -36,8 +45,8 @@ private:
     void cortar(std::int64_t inicioMs, std::int64_t fimMs);
     void volume(double percentual);
     void salvar(const std::string &caminho) const;
-    void carregar(std::istream& entrada);
-    void escreverWav(std::ostream& saida) const;
+    void carregar(std::istream &entrada);
+    void escreverWav(std::ostream &saida) const;
     void tocar();
     std::string estado(bool portugues) const;
 };

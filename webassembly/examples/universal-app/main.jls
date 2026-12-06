@@ -1,0 +1,83 @@
+import "./components/header.jls"
+
+va app = ui.window()
+va contador = app.load("contador")
+se (contador == null) {
+    contador = 0
+}
+va saudacao = "Digite seu nome"
+va resposta = "API aguardando"
+
+func incrementar() {
+    contador = contador + 1
+    app.store("contador", contador)
+}
+
+func diminuir() {
+    contador = contador - 1
+    app.store("contador", contador)
+}
+
+func reiniciar() {
+    contador = 0
+    app.store("contador", contador)
+}
+
+func saudar() {
+    saudacao = "Ola, " + app.value("nome")
+}
+
+func inicio() {
+    app.navigate("/")
+}
+
+func sobre() {
+    app.navigate("/sobre")
+}
+
+func receber(dados) {
+    resposta = dados.generator
+}
+
+func falhou(erro) {
+    resposta = erro
+}
+
+func consultar() {
+    app.fetch("./manifest.json", receber, falhou)
+}
+
+app.backend("web")
+app.title("JLScript Universal V3")
+app.wind(true)
+app.style({background: "#101010", color: "#ffffff"})
+cabecalho("JLScript Universal")
+app.uiAppend({
+    main(class="p-6") {
+        row(class="gap-4") {
+            button(id="inicio", click=inicio) = "Inicio"
+            button(id="sobre", click=sobre) = "Sobre"
+        }
+        section(id="pagina-inicio", class="p-4 rounded-xl bg-zinc-900") {
+            h2("Contador persistente")
+            h1(id="contador", class="text-purple-400 text-4xl") = contador
+            row(class="gap-4") {
+                button(id="menos", click=diminuir) = "-"
+                button(id="mais", click=incrementar) = "+"
+                button(id="reset", click=reiniciar) = "Reiniciar"
+            }
+            input(id="nome", placeholder="Nome")
+            button(id="saudar", click=saudar) = "Enviar"
+            p(id="saudacao") = saudacao
+        }
+        section(id="pagina-sobre", class="p-4") {
+            h2("API JSON")
+            button(id="consultar", click=consultar) = "Consultar manifesto"
+            p(id="resposta") = resposta
+        }
+    }
+})
+style.type("button", {padding: 12px, borderRadius: 8px, background: "#7c3aed", color: "#ffffff", border: "none"})
+app.route("/", "pagina-inicio")
+app.route("/sobre", "pagina-sobre")
+app.open()

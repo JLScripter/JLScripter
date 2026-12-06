@@ -6,7 +6,7 @@
 class Compiler
 {
 public:
-    std::filesystem::path compilarArquivo(const std::string& arquivoFonte,
-                                          const std::string& arquivoSaida = "",
+    std::filesystem::path compilarArquivo(const std::string &arquivoFonte,
+                                          const std::string &arquivoSaida = "",
                                           bool release = true);
 };

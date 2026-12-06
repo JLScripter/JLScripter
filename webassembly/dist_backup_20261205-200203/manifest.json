@@ -1,0 +1,5 @@
+{
+    "generator": "JLScript",
+    "runtime": "wasm-aot-experimental",
+    "entry": "index.html"
+}

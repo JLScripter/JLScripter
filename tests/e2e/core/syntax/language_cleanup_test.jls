@@ -10,6 +10,6 @@ func soma(a, b) {
     retorne a + b
 }
 
-mostrar(numeros[1])
+mostrar(numeros[0])
 mostrar(config.base)
 mostrar(soma(10, 20))

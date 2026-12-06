@@ -26,4 +26,3 @@ private:
     std::string mimeType;
     std::string bytes;
 };
-

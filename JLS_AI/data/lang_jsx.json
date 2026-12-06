@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "id": "jsx",
+  "label": "JSX/TSX",
+  "extensions": [
+    ".jsx",
+    ".tsx"
+  ],
+  "aliases": [
+    "jsx",
+    "tsx"
+  ],
+  "summary": "Extensao de sintaxe para React (JSX/TSX): funcoes que retornam elementos.",
+  "style_notes": "Componentes funcionais com hooks; tipagem explicita em TypeScript. Mantenha retorno estavel.",
+  "syntax": {
+    "component": "function Saudacao({ nome }: { nome: string }) {\n  return <h1 className=\"titulo\">Ola, {nome}!</h1>;\n}",
+    "props": "interface BotaoProps {\n  label: string;\n  onClick: () => void;\n  variant?: 'primario' | 'secundario';\n}\n\nfunction Botao({ label, onClick, variant = 'primario' }: BotaoProps) {\n  return <button className={`btn btn-${variant}`} onClick={onClick}>{label}</button>;\n}",
+    "state": "const [contador, setContador] = useState(0);",
+    "effect": "useEffect(() => {\n  const id = setInterval(() => tick(), 1000);\n  return () => clearInterval(id);\n}, []);",
+    "list": "return (\n  <ul>\n    {itens.map((item) => (\n      <li key={item.id}>{item.nome}</li>\n    ))}\n  </ul>\n);",
+    "fragment": "return <> ... </>;"
+  },
+  "builtins": [
+    {
+      "name": "useState",
+      "signature": "useState<T>(inicial)",
+      "description": "Estado local do componente.",
+      "status": "standard"
+    },
+    {
+      "name": "useEffect",
+      "signature": "useEffect(fn, deps?)",
+      "description": "Efeitos colaterais.",
+      "status": "standard"
+    },
+    {
+      "name": "useMemo",
+      "signature": "useMemo(() => valor, deps)",
+      "description": "Memoriza valor calculado.",
+      "status": "standard"
+    },
+    {
+      "name": "useCallback",
+      "signature": "useCallback(fn, deps)",
+      "description": "Memoriza referencia de funcao.",
+      "status": "standard"
+    },
+    {
+      "name": "useRef",
+      "signature": "useRef<T>(inicial)",
+      "description": "Referencia mutavel entre renders.",
+      "status": "standard"
+    },
+    {
+      "name": "useContext",
+      "signature": "useContext(Contexto)",
+      "description": "Consome valor de um contexto.",
+      "status": "standard"
+    }
+  ],
+  "idioms": [
+    "Mantenha componentes pequenos e focados.",
+    "Estabilize callbacks passados a filhos com useCallback.",
+    "Keys estaveis em listas (id, nao indice).",
+    "Evite efeitos colaterais em render; use useEffect.",
+    "Em TypeScript, declare Props como interface."
+  ]
+}

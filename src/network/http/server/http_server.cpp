@@ -3,6 +3,7 @@
 #include "network/http/server/http_protocol.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cctype>
 #include <cstring>
 #include <filesystem>
@@ -22,6 +23,8 @@ using SocketType = SOCKET;
 #else
 #include <arpa/inet.h>
 #include <netinet/in.h>
+#include <fcntl.h>
+#include <poll.h>
 #include <sys/socket.h>
 #include <unistd.h>
 using SocketType = int;
@@ -36,6 +39,34 @@ namespace
     int winsockReferences = 0;
     std::mutex winsockMutex;
     std::atomic<bool> globalStop{false};
+    thread_local HttpServer *currentWorkerServer = nullptr;
+    thread_local bool stopAfterResponse = false;
+
+    bool setSocketBlocking(SocketType socket, bool blocking)
+    {
+#ifdef _WIN32
+        u_long nonblocking = blocking ? 0 : 1;
+        return ioctlsocket(socket, FIONBIO, &nonblocking) == 0;
+#else
+        const auto flags = fcntl(socket, F_GETFL, 0);
+        return flags != -1 && fcntl(socket, F_SETFL,
+                                   blocking ? flags & ~O_NONBLOCK : flags | O_NONBLOCK) != -1;
+#endif
+    }
+
+    int waitReadable(SocketType socket)
+    {
+#ifdef _WIN32
+        fd_set readable;
+        FD_ZERO(&readable);
+        FD_SET(socket, &readable);
+        timeval interval{0, 100000};
+        return select(0, &readable, nullptr, nullptr, &interval);
+#else
+        pollfd readable{socket, POLLIN, 0};
+        return poll(&readable, 1, 100);
+#endif
+    }
 
     std::string upper(std::string value)
     {
@@ -279,6 +310,21 @@ void HttpServer::cors(CorsOptions optionsValue)
     corsOptions = std::move(optionsValue);
 }
 
+void HttpServer::configurarPorta(int port)
+{
+    if (executando())
+        throw std::runtime_error("ArgumentError: pare o servidor antes de mudar a porta.");
+    if (port < 1 || port > 65535)
+        throw std::runtime_error("ArgumentError: porta HTTP deve estar entre 1 e 65535.");
+    portaServidor = port;
+}
+
+std::string HttpServer::url() const
+{
+    const std::string address = hostServidor == "0.0.0.0" ? "127.0.0.1" : hostServidor;
+    return "http://" + address + ":" + std::to_string(portaServidor);
+}
+
 void HttpServer::iniciar()
 {
     if (ativo)
@@ -336,6 +382,12 @@ void HttpServer::iniciar()
         liberarWinsock();
         throw std::runtime_error("Falha ao escutar na porta " + std::to_string(portaServidor) + ".");
     }
+    if (!setSocketBlocking(listener, false))
+    {
+        CLOSE_SOCKET(listener);
+        liberarWinsock();
+        throw std::runtime_error("HttpListenError: falha ao configurar o socket de escuta.");
+    }
     socketOuvinte = static_cast<long long>(listener);
     parando = false;
     ativo = true;
@@ -355,23 +407,19 @@ void HttpServer::iniciar()
 
 void HttpServer::parar()
 {
-    ativo = false;
-    parando = true;
-    const long long listener = socketOuvinte.exchange(-1);
-    if (listener != -1)
+    // The callback's HTTP reply still belongs to this worker. Let it flush
+    // before the interpreter sees the server as stopped and joins workers.
+    if (currentWorkerServer == this)
     {
-        shutdown(static_cast<SocketType>(listener), SHUTDOWN_BOTH);
-        CLOSE_SOCKET(static_cast<SocketType>(listener));
-    }
-    condicaoFila.notify_all();
-    bool currentWorker = false;
-    for (const auto &worker : workers)
-        if (worker.joinable() && worker.get_id() == std::this_thread::get_id())
-            currentWorker = true;
-    if (threadServidor.joinable() && threadServidor.get_id() != std::this_thread::get_id())
-        threadServidor.join();
-    if (currentWorker)
+        stopAfterResponse = true;
         return;
+    }
+    solicitarParadaLocal();
+    if (threadServidor.joinable())
+        threadServidor.join();
+    const auto listener = socketOuvinte.exchange(-1);
+    if (listener != -1)
+        CLOSE_SOCKET(static_cast<SocketType>(listener));
     {
         std::lock_guard<std::mutex> lock(mutexFila);
         for (long long client : socketsAtivos)
@@ -403,6 +451,18 @@ void HttpServer::liberarWinsock()
 #endif
 }
 int HttpServer::porta() const { return portaServidor; }
+void HttpServer::solicitarParadaLocal()
+{
+    {
+        // The queue predicate must change under its mutex so a worker cannot
+        // miss the shutdown notification between checking it and sleeping.
+        std::lock_guard<std::mutex> lock(mutexFila);
+        parando = true;
+    }
+    condicaoFila.notify_all();
+    ativo = false;
+}
+
 bool HttpServer::executando() const { return ativo.load(); }
 void HttpServer::solicitarParada() { globalStop = true; }
 bool HttpServer::paradaSolicitada() { return globalStop.load(); }
@@ -410,22 +470,29 @@ void HttpServer::limparParadaSolicitada() { globalStop = false; }
 
 void HttpServer::aceitarConexoes()
 {
+    const auto listener = static_cast<SocketType>(socketOuvinte.load());
     while (!parando)
     {
-        const long long listenerValue = socketOuvinte.load();
-        if (listenerValue == -1)
-            break;
-        const SocketType client = accept(static_cast<SocketType>(listenerValue), nullptr, nullptr);
+        // The owner closes the listener after this loop exits. A timed
+        // readiness wait avoids closing a Winsock handle during accept().
+        if (waitReadable(listener) <= 0 || parando)
+            continue;
+        const SocketType client = accept(listener, nullptr, nullptr);
         if (client == INVALID_SOCKET_VALUE)
         {
             if (parando)
                 break;
             continue;
         }
+        if (!setSocketBlocking(client, true))
+        {
+            CLOSE_SOCKET(client);
+            continue;
+        }
         bool accepted = false;
         {
             std::lock_guard<std::mutex> lock(mutexFila);
-            if (filaClientes.size() < maxFila)
+            if (!parando && filaClientes.size() < maxFila)
             {
                 filaClientes.push_back(static_cast<long long>(client));
                 accepted = true;
@@ -435,7 +502,8 @@ void HttpServer::aceitarConexoes()
             condicaoFila.notify_one();
         else
         {
-            sendAll(client, "HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+            if (!parando)
+                sendAll(client, "HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
             CLOSE_SOCKET(client);
         }
     }
@@ -444,6 +512,7 @@ void HttpServer::aceitarConexoes()
 
 void HttpServer::workerLoop()
 {
+    currentWorkerServer = this;
     for (;;)
     {
         long long client = -1;
@@ -451,20 +520,24 @@ void HttpServer::workerLoop()
             std::unique_lock<std::mutex> lock(mutexFila);
             condicaoFila.wait(lock, [&]
                               { return parando || !filaClientes.empty(); });
-            if (filaClientes.empty())
-            {
-                if (parando)
-                    return;
-                continue;
-            }
+            if (parando)
+                return;
             client = filaClientes.front();
             filaClientes.pop_front();
             socketsAtivos.insert(client);
         }
+        stopAfterResponse = false;
         atenderConexao(client);
         {
             std::lock_guard<std::mutex> lock(mutexFila);
             socketsAtivos.erase(client);
+            shutdown(static_cast<SocketType>(client), SHUTDOWN_BOTH);
+            CLOSE_SOCKET(static_cast<SocketType>(client));
+        }
+        if (stopAfterResponse)
+        {
+            solicitarParadaLocal();
+            return;
         }
     }
 }
@@ -491,7 +564,20 @@ void HttpServer::atenderConexao(long long socketValue)
     if (getpeername(client, reinterpret_cast<sockaddr *>(&peer), &peerLength) == 0)
         inet_ntop(AF_INET, &peer.sin_addr, remote, sizeof(remote));
     HttpProtocolReader reader([&](char *data, int size)
-                              { return recv(client, data, size, 0); });
+    {
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+        // Winsock may leave recv() waiting on a partial request during shutdown.
+        // Bound each readiness wait so idle clients observe parando promptly.
+        while (!parando && std::chrono::steady_clock::now() < deadline)
+        {
+            const int ready = waitReadable(client);
+            if (ready < 0)
+                return -1;
+            if (ready > 0 && !parando)
+                return static_cast<int>(recv(client, data, size, 0));
+        }
+        return -1;
+    });
     for (std::size_t requestNumber = 0; requestNumber < 100 && !parando; ++requestNumber)
     {
         ParsedHttpRequest parsed;
@@ -536,11 +622,11 @@ void HttpServer::atenderConexao(long long socketValue)
             }
 
             const bool isHead = request.metodo == "HEAD";
-            const bool keepAlive = request.manterConexao && !parando;
+            bool keepAlive = request.manterConexao && !parando;
             Response response;
             response.configurarStreaming(
                 [&](const Response &streamResponse)
-                { if (!sendAll(client, responseHeaders(streamResponse, keepAlive, true, 0, false))) throw std::runtime_error("Cliente desconectou durante os headers do stream."); },
+                { if (!sendAll(client, responseHeaders(streamResponse, keepAlive && !stopAfterResponse, true, 0, false))) throw std::runtime_error("Cliente desconectou durante os headers do stream."); },
                 [&](const std::string &chunk, bool final)
                 { if (isHead) return; if (final) { if (!sendAll(client, "0\r\n\r\n")) throw std::runtime_error("Cliente desconectou ao finalizar stream."); return; } std::ostringstream size; size << std::hex << chunk.size(); if (!sendAll(client, size.str() + "\r\n") || !sendAll(client, chunk) || !sendAll(client, "\r\n")) throw std::runtime_error("Cliente desconectou durante stream."); });
 
@@ -608,6 +694,7 @@ void HttpServer::atenderConexao(long long socketValue)
                     }
                 }
             }
+            keepAlive = keepAlive && !stopAfterResponse && !parando;
             if (response.streaming())
             {
                 if (!response.finished())
@@ -658,8 +745,6 @@ void HttpServer::atenderConexao(long long socketValue)
             break;
         }
     }
-    shutdown(client, SHUTDOWN_BOTH);
-    CLOSE_SOCKET(client);
 }
 
 bool HttpServer::caminhoCorresponde(const std::string &route, const std::string &path, std::unordered_map<std::string, std::string> *parameters) const

@@ -1,0 +1,2041 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Win32-ninja"
+	tests="168"
+	failures="3"
+	disabled="0"
+	skipped="1"
+	hostname="Dev"
+	time="524"
+	timestamp="2026-12-05T16:31:48"
+	>
+	<testcase name="jlshell_editor_unit" classname="jlshell_editor_unit" time="0.205199" status="run">
+		<properties/>
+		<system-out>REPL buffer, Unicode, VT decoder and command colors OK
+</system-out>
+	</testcase>
+	<testcase name="runtime_core_consistency" classname="runtime_core_consistency" time="8.13771" status="run">
+		<properties/>
+		<system-out>test_async_bilingual_returns_and_error_propagation (__main__.CoreConsistency.test_async_bilingual_returns_and_error_propagation) ... ok
+test_callback_mutation_uses_original_snapshot (__main__.CoreConsistency.test_callback_mutation_uses_original_snapshot) ... ok
+test_composed_emoji_and_byte_counts (__main__.CoreConsistency.test_composed_emoji_and_byte_counts) ... ok
+test_conditions_and_nested_else_if (__main__.CoreConsistency.test_conditions_and_nested_else_if) ... ok
+test_exceptions_finally_and_real_command_context (__main__.CoreConsistency.test_exceptions_finally_and_real_command_context) ... ok
+test_function_argument_and_declaration_errors (__main__.CoreConsistency.test_function_argument_and_declaration_errors) ... ok
+test_functions_returns_defaults_closures_and_recursion (__main__.CoreConsistency.test_functions_returns_defaults_closures_and_recursion) ... ok
+test_import_aliases_repetition_and_deprecation (__main__.CoreConsistency.test_import_aliases_repetition_and_deprecation) ... ok
+test_invalid_control_f...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="runtime_strings_integration" classname="runtime_strings_integration" time="14.3994" status="run">
+		<properties/>
+		<system-out>......
+----------------------------------------------------------------------
+Ran 6 tests in 13.865s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="runtime_files_integration" classname="runtime_files_integration" time="5.03544" status="fail">
+		<failure message="Failed"/>
+		<properties/>
+		<system-out>..FFF.........s
+======================================================================
+FAIL: test_atomic_replacement_preserves_encoding_and_no_temp_is_left (__main__.FileRuntime.test_atomic_replacement_preserves_encoding_and_no_temp_is_left) (encoding='utf-8-bom')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\JLScripter\tests\integration\runtime\test_files.py", line 91, in test_atomic_replacement_preserves_encoding_and_no_temp_is_left
+    self.execute('import #test\ntest.equal(file.replaceText("replace.txt","ação","João"),2)\n'
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        'test.equal(file.read("replace.txt"),"João João")\ntest.equal(file.encoding("replace.txt"),'+q(reported)+')\n')
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\JLScripter\tests\integration\runtime\test_files.py", line 30, in execute
+    self.assertEqual(result.returncode,0 if ok else 1,result.stdout+result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 0 : 
+     +--------------------------------------------------------------------+
+     |                      JL852 - Falha de arquivo                      |
+     +--------------------------------------------------------------------+
+     | Arquivo:                                                           |
+     | D:\JLScripter\artifacts\files\22ea50d2ab094c8b9d620c372199cd43\app |
+     | .jls                                                               |
+     |                                                                    |
+     | Funcao: atomicWrite()                                              |
+     | Parametro: path                                                    |
+     | Mensagem: FileBusyError: O arquivo esta sendo usado por outro      |
+     | processo.                                                          |
+     | Arquivo: replace.txt                                               |
+     | Explicacao: A operacao nao cumpriu o contrato declarado pelo       |
+     | runtime.                                                           |
+     | Sugestao: Confira a funcao e o parametro indicados.                |
+     | Documentacao: https://jlscript.dev/errors/JL852                    |
+     +--------------------------------------------------------------------+
+
+Dica: use 'jls ai error' para explicar este erro.
+
+
+======================================================================
+FAIL: test_atomic_replacement_preserves_encoding_and_no_temp_is_left (__main__.FileRuntime.test_atomic_replacement_preserves_encoding_and_no_temp_is_left) (encoding='utf-16-le')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\JLScripter\tests\integration\runtime\test_files.py", line 91, in test_atomic_replacement_preserves_encoding_and_no_temp_is_left
+    self.execute('import #test\ntest.equal(file.replaceText("replace.txt","ação","João"),2)\n'
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        'test.equal(file.read("replace.txt"),"João João")\ntest.equal(file.encoding("replace.txt"),'+q(reported)+')\n')
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\JLScripter\tests\integration\runtime\test_files.py", line 30, in execute
+    self.assertEqual(result.returncode,0 if ok else 1,result.stdout+result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 0 : 
+     +--------------------------------------------------------------------+
+     |                      JL852 - Falha de arquivo                      |
+     +--------------------------------------------------------------------+
+     | Arquivo:                                                           |
+     | D:\JLScripter\artifacts\files\22ea50d2ab094c8b9d620c372199cd43\app |
+     | .jls                                                               |
+     |                                                                    |
+     | Funcao: atomicWrite()                                              |
+     | Parametro: path                                                    |
+     | Mensagem: FileBusyError: O arquivo esta sendo usado por outro      |
+     | processo.                                                          |
+     | Arquivo: replace.txt                                               |
+     | Explicacao: A operacao nao cumpriu o contrato declarado pelo       |
+     | runtime.                                                           |
+     | Sugestao: Confira a funcao e o parametro indicados.                |
+     | Documentacao: https://jlscript.dev/errors/JL852                    |
+     +--------------------------------------------------------------------+
+
+Dica: use 'jls ai error' para explicar este erro.
+
+
+======================================================================
+FAIL: test_atomic_replacement_preserves_encoding_and_no_temp_is_left (__main__.FileRuntime.test_atomic_replacement_preserves_encoding_and_no_temp_is_left) (encoding='utf-16-be')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\JLScripter\tests\integration\runtime\test_files.py", line 91, in test_atomic_replacement_preserves_encoding_and_no_temp_is_left
+    self.execute('import #test\ntest.equal(file.replaceText("replace.txt","ação","João"),2)\n'
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        'test.equal(file.read("replace.txt"),"João João")\ntest.equal(file.encoding("replace.txt"),'+q(reported)+')\n')
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\JLScripter\tests\integration\runtime\test_files.py", line 30, in execute
+    self.assertEqual(result.returncode,0 if ok else 1,result.stdout+result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 0 : 
+     +--------------------------------------------------------------------+
+     |                      JL852 - Falha de arquivo                      |
+     +--------------------------------------------------------------------+
+     | Arquivo:                                                           |
+     | D:\JLScripter\artifacts\files\22ea50d2ab094c8b9d620c372199cd43\app |
+     | .jls                                                               |
+     |                                                                    |
+     | Funcao: atomicWrite()                                              |
+     | Parametro: path                                                    |
+     | Mensagem: FileBusyError: O arquivo esta sendo usado por outro      |
+     | processo.                                                          |
+     | Arquivo: replace.txt                                               |
+     | Explicacao: A operacao nao cumpriu o contrato declarado pelo       |
+     | runtime.                                                           |
+     | Sugestao: Confira a funcao e o parametro indicados.                |
+     | Documentacao: https://jlscript.dev/errors/JL852                    |
+     +--------------------------------------------------------------------+
+
+Dica: use 'jls ai error' para explicar este erro.
+
+
+----------------------------------------------------------------------
+Ran 13 tests in 4.465s
+
+FAILED (failures=3, skipped=1)
+</system-out>
+	</testcase>
+	<testcase name="runtime_src_regressions" classname="runtime_src_regressions" time="10.5067" status="run">
+		<properties/>
+		<system-out>test_builtin_server_port_validation_precedes_socket_operations (__main__.SourceRegressions.test_builtin_server_port_validation_precedes_socket_operations) ... ok
+test_csv_and_xml_unicode_path_round_trips (__main__.SourceRegressions.test_csv_and_xml_unicode_path_round_trips) ... ok
+test_csv_empty_quoted_values_and_cr_line_endings (__main__.SourceRegressions.test_csv_empty_quoted_values_and_cr_line_endings) ... ok
+test_csv_invalid_write_does_not_truncate_existing_file (__main__.SourceRegressions.test_csv_invalid_write_does_not_truncate_existing_file) ... ok
+test_csv_multiline_quoted_fields_and_invalid_quotes (__main__.SourceRegressions.test_csv_multiline_quoted_fields_and_invalid_quotes) ... ok
+test_decimal_conversion_requires_entire_finite_string (__main__.SourceRegressions.test_decimal_conversion_requires_entire_finite_string) ... ok
+test_generated_cpp_preserves_small_numeric_literals (__main__.SourceRegressions.test_generated_cpp_preserves_small_numeric_literals) ... ok
+test_increment_decrement_require_numbe...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="runtime_collections_integration" classname="runtime_collections_integration" time="1.66184" status="run">
+		<properties/>
+		<system-out>..
+----------------------------------------------------------------------
+Ran 2 tests in 1.094s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="cpp_editor_configuration" classname="cpp_editor_configuration" time="6.5701" status="run">
+		<properties/>
+		<system-out>PASS: 246 src units; 0 standalone headers; report D:\JLScripter\artifacts\source-audit\headers-5b4375378a104d9e87ecccb36efc4c50\report.json
+</system-out>
+	</testcase>
+	<testcase name="package_manager_real" classname="package_manager_real" time="27.2592" status="run">
+		<properties/>
+		<system-out>test_archive_windows_paths_duplicates_and_links (__main__.Packages.test_archive_windows_paths_duplicates_and_links) ... ok
+test_confirmation_bilingual_and_uninstall_cancellation (__main__.Packages.test_confirmation_bilingual_and_uninstall_cancellation) ... ok
+test_confirmation_yes_persistence_and_external_import (__main__.Packages.test_confirmation_yes_persistence_and_external_import) ... ok
+test_corrupt_installed_file_requires_force (__main__.Packages.test_corrupt_installed_file_requires_force) ... ok
+test_dependencies_order_cycle_and_conflict (__main__.Packages.test_dependencies_order_cycle_and_conflict) ... ok
+test_dry_run_and_cancel_modify_nothing (__main__.Packages.test_dry_run_and_cancel_modify_nothing) ... ok
+test_eof_requires_yes (__main__.Packages.test_eof_requires_yes) ... ok
+test_hash_failure_rolls_back_existing_project (__main__.Packages.test_hash_failure_rolls_back_existing_project) ... ok
+test_incompatible_runtime_and_platform (__main__.Packages.test_incompatible_runtime_and_platform) ... ok
+tes...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="native_api_real" classname="native_api_real" time="13.0268" status="run">
+		<properties/>
+		<system-out>test_all_verbs_and_json_bodies (__main__.NativeApiTests.test_all_verbs_and_json_bodies) ... ok
+test_async_call_does_not_block_following_statement (__main__.NativeApiTests.test_async_call_does_not_block_following_statement) ... ok
+test_async_closure_assimilation (__main__.NativeApiTests.test_async_closure_assimilation) ... ok
+test_async_finally_waits_for_cleanup (__main__.NativeApiTests.test_async_finally_waits_for_cleanup) ... ok
+test_await_outside_async_diagnostic (__main__.NativeApiTests.test_await_outside_async_diagnostic) ... ok
+test_await_type_and_sync_context (__main__.NativeApiTests.test_await_type_and_sync_context) ... ok
+test_bounded_queue_and_cleanup (__main__.NativeApiTests.test_bounded_queue_and_cleanup) ... ok
+test_bytes_body_and_head (__main__.NativeApiTests.test_bytes_body_and_head) ... ok
+test_cancel_real_and_idempotence (__main__.NativeApiTests.test_cancel_real_and_idempotence) ... ok
+test_cfg_snapshot_headers_query (__main__.NativeApiTests.test_cfg_snapshot_headers_query) ... ok
+test_connect...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="tester_readiness_real" classname="tester_readiness_real" time="7.84646" status="run">
+		<properties/>
+		<system-out>....
+----------------------------------------------------------------------
+Ran 4 tests in 6.411s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="ai_terminal_session_real" classname="ai_terminal_session_real" time="21.6677" status="run">
+		<properties/>
+		<system-out>test_actual_error_and_rerun_do_not_close_session (__main__.TerminalSession.test_actual_error_and_rerun_do_not_close_session) ... ok
+test_model_receives_real_code_and_failed_result_only_after_consent (__main__.TerminalSession.test_model_receives_real_code_and_failed_result_only_after_consent) ... 
+[JLS AI] Executando C:\Users\WIN 10 PRO\AppData\Local\Temp\jls-terminal-session-h2hnwe62\diagnostic.jls
+ACTUAL_OUTPUT
+
+     +--------------------------------------------------------------------+
+     |                 JL010 - Erro interno da linguagem                  |
+     +--------------------------------------------------------------------+
+     | Arquivo: C:\Users\WIN 10                                           |
+     | PRO\AppData\Local\Temp\jls-terminal-session-h2hnwe62\diagnostic.jl |
+     | s                                                                  |
+     |                                                                    |
+     | Mensagem: Divisao por zero                                         |...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="ui_stylesheet_runtime_real" classname="ui_stylesheet_runtime_real" time="2.57165" status="run">
+		<properties/>
+		<system-out>..........
+----------------------------------------------------------------------
+Ran 10 tests in 2.187s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="ui_document_runtime_real" classname="ui_document_runtime_real" time="18.2224" status="run">
+		<properties/>
+		<system-out>.....
+----------------------------------------------------------------------
+Ran 5 tests in 17.406s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="jlshell_commands_real" classname="jlshell_commands_real" time="7.37334" status="run">
+		<properties/>
+		<system-out>..............
+----------------------------------------------------------------------
+Ran 14 tests in 6.760s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="jlshell_registry_real" classname="jlshell_registry_real" time="6.37853" status="run">
+		<properties/>
+		<system-out>.......
+----------------------------------------------------------------------
+Ran 7 tests in 5.912s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="jlshell_editor_conpty_real" classname="jlshell_editor_conpty_real" time="16.9584" status="run">
+		<properties/>
+		<system-out>.......................
+----------------------------------------------------------------------
+Ran 23 tests in 15.919s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="jlshell_completion_conpty_real" classname="jlshell_completion_conpty_real" time="6.819" status="run">
+		<properties/>
+		<system-out>........
+----------------------------------------------------------------------
+Ran 8 tests in 6.355s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="jlshell_local_bridge_real" classname="jlshell_local_bridge_real" time="4.76165" status="run">
+		<properties/>
+		<system-out>...Real cancellation transcript: D:\JLScripter\artifacts\packages\integration\fd519255896845e8aa246eb906037896\cancel-session.txt
+....
+----------------------------------------------------------------------
+Ran 7 tests in 4.067s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="ai_settings_security" classname="ai_settings_security" time="1.20808" status="run">
+		<properties/>
+		<system-out>......
+----------------------------------------------------------------------
+Ran 6 tests in 0.133s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="ai_providers_v2" classname="ai_providers_v2" time="7.43697" status="run">
+		<properties/>
+		<system-out>..............
+----------------------------------------------------------------------
+Ran 14 tests in 4.299s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="ai_cloud_assistant" classname="ai_cloud_assistant" time="3.27064" status="run">
+		<properties/>
+		<system-out>...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.968s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="ai_provider_chain" classname="ai_provider_chain" time="21.5307" status="run">
+		<properties/>
+		<system-out>....................
+----------------------------------------------------------------------
+Ran 20 tests in 19.213s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="ai_terminal_agent" classname="ai_terminal_agent" time="3.96322" status="run">
+		<properties/>
+		<system-out>...............
+----------------------------------------------------------------------
+Ran 15 tests in 2.592s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="ai_copilot_runtime" classname="ai_copilot_runtime" time="7.16349" status="run">
+		<properties/>
+		<system-out>.......
+----------------------------------------------------------------------
+Ran 7 tests in 3.710s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="ai_copilot_conpty_real" classname="ai_copilot_conpty_real" time="44.9053" status="run">
+		<properties/>
+		<system-out>.......
+----------------------------------------------------------------------
+Ran 7 tests in 43.986s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="ai_settings_conpty_real" classname="ai_settings_conpty_real" time="4.6101" status="run">
+		<properties/>
+		<system-out>..
+----------------------------------------------------------------------
+Ran 2 tests in 4.094s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="ai_runtime_input_conpty_real" classname="ai_runtime_input_conpty_real" time="10.9727" status="run">
+		<properties/>
+		<system-out>....
+----------------------------------------------------------------------
+Ran 4 tests in 10.173s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="package_confirmation_conpty_real" classname="package_confirmation_conpty_real" time="7.00192" status="run">
+		<properties/>
+		<system-out>test_ctrl_c_cancels_cli_without_installation (__main__.Confirmations.test_ctrl_c_cancels_cli_without_installation) ... ok
+test_enter_default_and_uninstall_cancel (__main__.Confirmations.test_enter_default_and_uninstall_cancel) ... ok
+test_invalid_answer_then_portuguese_cancel (__main__.Confirmations.test_invalid_answer_then_portuguese_cancel) ... ok
+test_powershell_y_enter_installs (__main__.Confirmations.test_powershell_y_enter_installs) ... ok
+test_repl_confirmation_restores_line_editor (__main__.Confirmations.test_repl_confirmation_restores_line_editor) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 5.058s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="postgresql_provider_real" classname="postgresql_provider_real" time="0.41818" status="notrun">
+		<skipped message="SKIP_RETURN_CODE=77"/>
+		<properties/>
+		<system-out>SKIP: local PostgreSQL client is unavailable; set JLS_TEST_POSTGRESQL to run the real provider integration.
+</system-out>
+	</testcase>
+	<testcase name="connector_tcp_loopback_real" classname="connector_tcp_loopback_real" time="1.46053" status="run">
+		<properties/>
+		<system-out>connected
+tcp
+127.0.0.1
+38471
+true
+disconnected
+</system-out>
+	</testcase>
+	<testcase name="mobile_rejects_generic_tcp" classname="mobile_rejects_generic_tcp" time="1.33213" status="run">
+		<properties/>
+		<system-out>jls.exe : 
+No D:\JLScripter\tests\helpers\run_tcp_integration.ps1:12 caractere:16
++     $output = (&amp; $Jls run $Fixture 2&gt;&amp;1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+✗ JL701 — Não foi possível conectar ao dispositivo
+Motivo: #mobile exige uma conexão Android criada por connector.adb() ou connector.usb(); uma conexão TCP genérica não 
+identifica um celular.
+Dica: verifique o IP/porta, ative a depuração USB ou sem fio e aceite a autorização no Android.
+</system-out>
+	</testcase>
+	<testcase name="connector_tcp_refused" classname="connector_tcp_refused" time="0.583202" status="run">
+		<properties/>
+		<system-out>timeout
+tcp
+127.0.0.1
+9
+Connection timed out after 300 ms
+</system-out>
+	</testcase>
+	<testcase name="connector_adb_refused_real" classname="connector_adb_refused_real" time="1.73293" status="run">
+		<properties/>
+		<system-out>timeout
+adb
+127.0.0.1
+9
+Processo externo excedeu o timeout de 500 ms.
+timeout
+</system-out>
+	</testcase>
+	<testcase name="connector_adb_missing" classname="connector_adb_missing" time="1.17947" status="run">
+		<properties/>
+		<system-out>jls.exe : 
+No D:\JLScripter\tests\helpers\run_expected_failure.ps1:11 caractere:16
++     $output = (&amp; $Jls run $Fixture 2&gt;&amp;1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+✗ JL701 — Não foi possível conectar ao dispositivo
+Motivo: ADB não encontrado. Instale o Android Platform Tools ou configure JLS_ADB_PATH.
+Dica: verifique o IP/porta, ative a depuração USB ou sem fio e aceite a autorização no Android.
+</system-out>
+	</testcase>
+	<testcase name="connector_adb_validation" classname="connector_adb_validation" time="1.59533" status="run">
+		<properties/>
+		<system-out>jls.exe : 
+No D:\JLScripter\tests\helpers\run_expected_failure.ps1:11 caractere:16
++     $output = (&amp; $Jls run $Fixture 2&gt;&amp;1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+✗ JL701 — Não foi possível conectar ao dispositivo
+Motivo: Endereço IPv4 inválido: 999.1.1.1.
+Dica: verifique o IP/porta, ative a depuração USB ou sem fio e aceite a autorização no Android.
+</system-out>
+	</testcase>
+	<testcase name="connector_adb_pair_validation" classname="connector_adb_pair_validation" time="1.85814" status="run">
+		<properties/>
+		<system-out>jls.exe : 
+No D:\JLScripter\tests\helpers\run_expected_failure.ps1:11 caractere:16
++     $output = (&amp; $Jls run $Fixture 2&gt;&amp;1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+✗ JL701 — Não foi possível conectar ao dispositivo
+Motivo: O código de pareamento ADB deve conter exatamente 6 dígitos.
+Dica: verifique o IP/porta, ative a depuração USB ou sem fio e aceite a autorização no Android.
+</system-out>
+	</testcase>
+	<testcase name="connector_bluetooth_discovery" classname="connector_bluetooth_discovery" time="2.06392" status="run">
+		<properties/>
+		<system-out>[]
+</system-out>
+	</testcase>
+	<testcase name="named_arguments_runtime" classname="named_arguments_runtime" time="0.100396" status="run">
+		<properties/>
+		<system-out>100
+100
+200
+300
+7
+2000 ms
+5000 ms
+</system-out>
+	</testcase>
+	<testcase name="connector_named_timeout_real" classname="connector_named_timeout_real" time="0.641679" status="run">
+		<properties/>
+		<system-out>adb
+timeout
+Processo externo excedeu o timeout de 200 ms.
+</system-out>
+	</testcase>
+	<testcase name="connector_all_named_real" classname="connector_all_named_real" time="0.481679" status="run">
+		<properties/>
+		<system-out>adb
+127.0.0.1
+9
+timeout
+</system-out>
+	</testcase>
+	<testcase name="named_argument_duplicate" classname="named_argument_duplicate" time="1.15784" status="run">
+		<properties/>
+		<system-out>jls.exe : 
+No D:\JLScripter\tests\helpers\run_expected_failure.ps1:11 caractere:16
++     $output = (&amp; $Jls run $Fixture 2&gt;&amp;1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                   JL013 - Argumentos inválidos                    |
+     +--------------------------------------------------------------------+
+     | Arquivo:                                                           |
+     | D:\JLScripter\tests\e2e\runtime\functions\named_argument_duplicate |
+     | _error.jls                                                         |
+     |                                                                    |
+     | Mensagem: ArgumentError: o argumento 'timeout' foi informado mais  |
+     | de uma vez.                                                        |
+     | Explicacao: Os argumentos d...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="named_argument_after_named" classname="named_argument_after_named" time="1.10065" status="run">
+		<properties/>
+		<system-out>jls.exe : 
+No D:\JLScripter\tests\helpers\run_expected_failure.ps1:11 caractere:16
++     $output = (&amp; $Jls run $Fixture 2&gt;&amp;1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                   JL013 - Argumentos inválidos                    |
+     +--------------------------------------------------------------------+
+     | Arquivo:                                                           |
+     | D:\JLScripter\tests\e2e\runtime\functions\named_argument_after_nam |
+     | ed_error.jls                                                       |
+     |                                                                    |
+     | Mensagem: ArgumentError: argumentos posicionais não podem         |
+     | aparecer depois de argumentos nomeados.                            |
+     | Explicacao: Os argumentos d...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="named_argument_unknown" classname="named_argument_unknown" time="1.22307" status="run">
+		<properties/>
+		<system-out>jls.exe : 
+No D:\JLScripter\tests\helpers\run_expected_failure.ps1:11 caractere:16
++     $output = (&amp; $Jls run $Fixture 2&gt;&amp;1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                   JL013 - Argumentos inválidos                    |
+     +--------------------------------------------------------------------+
+     | Arquivo:                                                           |
+     | D:\JLScripter\tests\e2e\runtime\functions\named_argument_unknown_e |
+     | rror.jls                                                           |
+     |                                                                    |
+     | Mensagem: ArgumentError: o argumento 'desconhecido' não existe em |
+     | 'teste'.                                                           |
+     |   em teste()               ...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="named_argument_twice" classname="named_argument_twice" time="1.08621" status="run">
+		<properties/>
+		<system-out>jls.exe : 
+No D:\JLScripter\tests\helpers\run_expected_failure.ps1:11 caractere:16
++     $output = (&amp; $Jls run $Fixture 2&gt;&amp;1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                   JL013 - Argumentos inválidos                    |
+     +--------------------------------------------------------------------+
+     | Arquivo:                                                           |
+     | D:\JLScripter\tests\e2e\runtime\functions\named_argument_twice_err |
+     | or.jls                                                             |
+     |                                                                    |
+     | Mensagem: ArgumentError: o argumento 'timeout' foi informado como  |
+     | posicional e também por nome.                                     |
+     |   em teste()               ...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="named_argument_required" classname="named_argument_required" time="1.23924" status="run">
+		<properties/>
+		<system-out>jls.exe : 
+No D:\JLScripter\tests\helpers\run_expected_failure.ps1:11 caractere:16
++     $output = (&amp; $Jls run $Fixture 2&gt;&amp;1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                   JL013 - Argumentos inválidos                    |
+     +--------------------------------------------------------------------+
+     | Arquivo:                                                           |
+     | D:\JLScripter\tests\e2e\runtime\functions\named_argument_required_ |
+     | error.jls                                                          |
+     |                                                                    |
+     | Mensagem: ArgumentError: o argumento obrigatório 'valor' não foi |
+     | informado em 'teste'.                                              |
+     |   em teste()               ...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="language_cleanup_runtime" classname="language_cleanup_runtime" time="0.158341" status="run">
+		<properties/>
+		<system-out>1
+https://example.com
+30
+</system-out>
+	</testcase>
+	<testcase name="import_alias_runtime" classname="import_alias_runtime" time="0.238139" status="run">
+		<properties/>
+		<system-out>DeprecatedModuleWarning: #math foi renomeado para #calc. Use import #calc.
+9
+{"ok":true}
+[Module]
+</system-out>
+	</testcase>
+	<testcase name="package_external_manifest" classname="package_external_manifest" time="3.42668" status="run">
+		<properties/>
+		<system-out>✓ Projeto criado em D:\JLScripter\build\package-test\CleanupPackage
+{"summary": {"documents": 4, "examples": 171, "knowledge": 41, "languages": 8}, "issues": ["keywords: ausentes nos dados: aguarda, async, await, fim, fluxo, infinito, lanca, parar, pegar, pular, tenta, throw", "builtins: ausentes nos dados: erro, error", "modules: ausentes nos dados: audio, calc, fl, ia", "errors: ausentes nos dados: JL850, JL851"]}
+[aviso] A base da JLS_AI nao foi atualizada automaticamente. Use: jls ai update
+✓ pacote.json atualizado em D:\JLScripter\build\package-test\CleanupPackage\pacote.json
+</system-out>
+	</testcase>
+	<testcase name="http_server_lifecycle" classname="http_server_lifecycle" time="1.47625" status="run">
+		<properties/>
+		<system-out>HTTP status=online; shutdown=stopping; processo encerrado
+</system-out>
+	</testcase>
+	<testcase name="http_api_express_real" classname="http_api_express_real" time="2.21977" status="run">
+		<properties/>
+		<system-out>Invoke-WebRequest : Não é possível localizar um parâmetro que coincida com o nome de parâmetro 'SkipHttpErrorCheck'.
+No D:\JLScripter\tests\helpers\run_http_api_express_test.ps1:27 caractere:185
++ ... text/plain; charset=utf-8" -Body $payload -SkipHttpErrorCheck -Timeou ...
++                                               ~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [Invoke-WebRequest], ParameterBindingException
+    + FullyQualifiedErrorId : NamedParameterNotFound,Microsoft.PowerShell.Commands.InvokeWebRequestCommand
+ 
+</system-out>
+	</testcase>
+	<testcase name="http_api_professional_real" classname="http_api_professional_real" time="12.62" status="run">
+		<properties/>
+		<system-out>False
+#api profissional E2E: protocolo, JSON, HEAD, OPTIONS, 404/405, CORS, middleware, keep-alive, chunked, multipart, streaming e concorrencia PASS
+[JLS API] callback/middleware falhou: HTTP:400:JSON invalido na linha 1, coluna 2 (posicao 1): chaves do objeto precisam ser texto entre aspas.
+  em &lt;anonima&gt;()
+</system-out>
+	</testcase>
+	<testcase name="whatsapp_cloud_api_real" classname="whatsapp_cloud_api_real" time="0.61063" status="run">
+		<properties/>
+		<system-out>[ JLScript API ]
+Servidor iniciado
+Host: 127.0.0.1
+Porta: 39203
+URL: http://127.0.0.1:39203
+Exposto na rede local: NAO
+Ctrl+C para encerrar.
+200
+true
+{"autorizado":"Bearer token-de-teste","corpo":"{\"messaging_product\":\"whatsapp\",\"recipient_type\":\"individual\",\"to\":\"55 61 99441-6869\",\"type\":\"text\",\"text\":{\"preview_url\":false,\"body\":\"Olá pela Cloud API\"}}","caminho":"/vTeste/phone-123/messages"}
+{"id":1,"nome":"e2e","name":"e2e","phoneNumberId":"phone-123","versao":"vTeste","version":"vTeste","baseUrl":"http://127.0.0.1:39203","configurado":true,"configured":true}
+</system-out>
+	</testcase>
+	<testcase name="phase1_official_modules" classname="phase1_official_modules" time="1.26163" status="run">
+		<properties/>
+		<system-out>jls.exe : DeprecatedModuleWarning: #file foi renomeado para #fs. Use import #fs.
+No D:\JLScripter\tests\helpers\run_phase1_modules.ps1:17 caractere:20
++         $output = (&amp; $Jls --no-color run $Fixture 2&gt;&amp;1 | Out-String)
++                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (DeprecatedModul...Use import #fs.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Olá JLScript
+Nova linha
+true
+dados.txt
+.txt
+true
+true
+true
+[dados.txt, movido.txt, origem, renomeada]
+2
+123
+true
+dev
+false
+false
+[2026-12-05T19:36:44Z] [info] Servidor iniciado {"id":10,"nome":"Lucas"}
+{"nivel":"aviso","mensagem":"Memória alta","tempo":"2026-12-05T19:36:44Z"}
+true
+2
+Lucas, Silva
+disse "oi"
+João
+</system-out>
+	</testcase>
+	<testcase name="file_missing_diagnostic" classname="file_missing_diagnostic" time="1.69809" status="run">
+		<properties/>
+		<system-out>jls.exe : DeprecatedModuleWarning: #file foi renomeado para #fs. Use import #fs.
+No D:\JLScripter\tests\helpers\run_expected_failure.ps1:11 caractere:16
++     $output = (&amp; $Jls run $Fixture 2&gt;&amp;1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (DeprecatedModul...Use import #fs.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+     +--------------------------------------------------------------------+
+     |                  JL005 - Arquivo não encontrado                   |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:\JLScripter\tests\modules\file\file_missing_error.jls   |
+     |                                                                    |
+     | Funcao: read()                                                     |
+     | Parametro: path                                                    |
+     | Mensagem: FileNotFoundError: Arquivo nao encontrado.               |
+     |...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="database_sqlite_real" classname="database_sqlite_real" time="1.54153" status="run">
+		<properties/>
+		<system-out>jls.exe : DeprecatedModuleWarning: #file foi renomeado para #fs. Use import #fs.
+No D:\JLScripter\tests\helpers\run_database_module.ps1:12 caractere:20
++         $output = (&amp; $Jls --no-color run $Fixture 2&gt;&amp;1 | Out-String)
++                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (DeprecatedModul...Use import #fs.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+1
+1
+1
+Lucas
+20
+1
+21
+1
+true
+true
+false
+</system-out>
+	</testcase>
+	<testcase name="database_invalid_sql_diagnostic" classname="database_invalid_sql_diagnostic" time="1.08096" status="run">
+		<properties/>
+		<system-out>jls.exe : 
+No D:\JLScripter\tests\helpers\run_expected_failure.ps1:11 caractere:16
++     $output = (&amp; $Jls run $Fixture 2&gt;&amp;1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                  JL860 - Falha no banco de dados                   |
+     +--------------------------------------------------------------------+
+     | Arquivo:                                                           |
+     | D:\JLScripter\tests\modules\database\database_invalid_sql_error.jl |
+     | s                                                                  |
+     |                                                                    |
+     | Funcao: database.sql()                                             |
+     | Mensagem: #database: SQL inválido: SQL logic error                |
+     | Explicacao: A operacao nao ...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="crypto_real" classname="crypto_real" time="0.126936" status="run">
+		<properties/>
+		<system-out>abed27b9655ce8663ffd772a4aa6b7a3bf4bb66a81109253568caa2c190b1148
+985d3a4b1083344e9678adf4db5cbe6f8e769a7d2861fba42a766b4c8901b49c261deca93258de4ac1d5302ecc726b607c2ad90f7eaa6ca926216313a4593b4b
+SkxTY3JpcHQ=
+JLScript
+07f6a694a51e3bc9fc4b600096d7b5c620d1aabd804d4a8cf33dbadd71ea3d38
+true
+true
+true
+mensagem secreta
+</system-out>
+	</testcase>
+	<testcase name="crypto_aes_authentication" classname="crypto_aes_authentication" time="2.28008" status="run">
+		<properties/>
+		<system-out>jls.exe : 
+No D:\JLScripter\tests\helpers\run_expected_failure.ps1:11 caractere:16
++     $output = (&amp; $Jls run $Fixture 2&gt;&amp;1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                   JL013 - Argumentos inválidos                    |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:\JLScripter\tests\modules\crypto\crypto_auth_error.jls  |
+     |                                                                    |
+     | Funcao: crypto.aes.decrypt()                                       |
+     | Mensagem: CryptoAuthenticationError: chave incorreta ou dados      |
+     | adulterados.                                                       |
+     | Explicacao: A operacao nao cumpriu o contrato declarado pelo       |
+     | runtime.                   ...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="compress_real_and_zip_slip" classname="compress_real_and_zip_slip" time="1.80498" status="run">
+		<properties/>
+		<system-out>Não é possível converter o valor "-1577123840" para o tipo "System.UInt32". Erro: "Valor era muito grande ou muito 
+pequeno para UInt32."
+No D:\JLScripter\tests\helpers\run_compress_module.ps1:57 caractere:17
++                 $entry.ExternalAttributes = [int][uint32]0xA1FF0000
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidArgument: (:) [], RuntimeException
+    + FullyQualifiedErrorId : InvalidCastIConvertible
+ 
+</system-out>
+	</testcase>
+	<testcase name="xml_real_and_xxe_protection" classname="xml_real_and_xxe_protection" time="1.7783" status="run">
+		<properties/>
+		<system-out>jls.exe : DeprecatedModuleWarning: #file foi renomeado para #fs. Use import #fs.
+No D:\JLScripter\tests\helpers\run_xml_module.ps1:17 caractere:20
++         $output = (&amp; $Jls --no-color run $Fixture 2&gt;&amp;1 | Out-String)
++                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (DeprecatedModul...Use import #fs.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Lucas &amp; Joicy
+20
+2
+editor
+&lt;usuario&gt;&lt;nome&gt;Lucas&lt;/nome&gt;&lt;idade&gt;20&lt;/idade&gt;&lt;/usuario&gt;
+
+Lucas &amp; Joicy
+true
+xxe-bloqueado
+</system-out>
+	</testcase>
+	<testcase name="process_real" classname="process_real" time="1.7042" status="run">
+		<properties/>
+		<system-out>Aviso: process.executar(texto) esta obsoleto; use process.shell(texto) ou process.executar(programa, argumentos).
+saida-processo 
+
+erro-processo  
+
+7
+true
+true
+true
+0
+false
+true
+</system-out>
+	</testcase>
+	<testcase name="net_tcp_loopback_real" classname="net_tcp_loopback_real" time="2.08002" status="run">
+		<properties/>
+		<system-out>Dev
+fe80::5631:55c9:b2b6:5f13
+::1
+true
+39451
+ping-jls
+7
+</system-out>
+	</testcase>
+	<testcase name="thread_isolated_parallel_real" classname="thread_isolated_parallel_real" time="2.30664" status="run">
+		<properties/>
+		<system-out>false
+true
+isolada-ok
+true
+t1
+t2
+true
+true
+timeout-ok
+paralelo-ms=1432
+</system-out>
+	</testcase>
+	<testcase name="test_module_and_cli_real" classname="test_module_and_cli_real" time="1.25371" status="run">
+		<properties/>
+		<system-out>✓ soma deve retornar 4 (0.6569 ms)
+
+1 teste passou
+0 falharam
+✗ falha mostra esperado e recebido (0.3601 ms)
+TestAssertionError: Esperado: 4
+Recebido: 5
+Diferenca: $
+Arquivo: D:\JLScripter\tests\build\test-cli-project\tests\falha.test.jls
+✓ soma deve retornar 4 (0.2218 ms)
+
+1 teste passou
+1 falhou
+</system-out>
+	</testcase>
+	<testcase name="cli_application_real" classname="cli_application_real" time="1.76284" status="run">
+		<properties/>
+		<system-out>Olá Lucas
+4568
+true
+meuapp 1.2.3
+
+Uso: meuapp &lt;comando&gt; [opcoes]
+
+Comandos:
+  meuapp ola [opcoes]
+  --nome &lt;str&gt;  Nome para saudar
+  --porta &lt;int&gt;  Porta do servidor
+  --debug  Ativa debug
+  --help
+  --version
+1.2.3
+</system-out>
+	</testcase>
+	<testcase name="email_smtp_local_real" classname="email_smtp_local_real" time="3.17938" status="run">
+		<properties/>
+		<system-out>true
+smtp-local-mime-imagem-real-ok
+</system-out>
+	</testcase>
+	<testcase name="official_all_libraries_smoke" classname="official_all_libraries_smoke" time="0.532101" status="run">
+		<properties/>
+		<system-out>DeprecatedModuleWarning: #file foi renomeado para #fs. Use import #fs.
+DeprecatedModuleWarning: #math foi renomeado para #calc. Use import #calc.
+✓ todas as bibliotecas oficiais importam (0.1679 ms)
+✓ json preserva objeto e tipos (0.6143 ms)
+✓ math calcula valores reais (0.0667 ms)
+✓ system consulta a plataforma (0.2551 ms)
+✓ time retorna data local válida (0.18 ms)
+✓ whatsapp inicia sem sessão fantasma (0.0642 ms)
+✓ style cria objeto estruturado e aliases (0.6402 ms)
+✓ style compoe sem alterar a base (0.1228 ms)
+✓ style cria tema com tokens livres (0.0885 ms)
+✓ style valida layout, sombra, posicao e transformacao (0.2052 ms)
+STYLE_OK
+✓ ColorValue reconhece hex e nomes em portugues e ingles (0.0658 ms)
+API online
+✓ Style V3 mantem o valor e aplica condicao, alias e renderer terminal (0.2448 ms)
+10
+✓ Style V3 suporta retorno de funcao, forma rapida e estilo reutilizavel (0.6223 ms)
+✓ Style V3 nao propaga metadata para filhos de colecoes (0.0682 ms)
+STYLE_V3_OK
+
+14 testes passaram
+...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="style_runtime" classname="style_runtime" time="0.085249" status="run">
+		<properties/>
+		<system-out>✓ style cria objeto estruturado e aliases (0.7398 ms)
+✓ style compoe sem alterar a base (0.1107 ms)
+✓ style cria tema com tokens livres (0.0895 ms)
+✓ style valida layout, sombra, posicao e transformacao (0.2044 ms)
+STYLE_OK
+</system-out>
+	</testcase>
+	<testcase name="style_v3_runtime" classname="style_v3_runtime" time="1.36862" status="run">
+		<properties/>
+		<system-out>STYLE_V3_INTEGRATION_OK: 4 cases, formatter, lint, no-color, context/type/property/side-effect diagnostics
+</system-out>
+	</testcase>
+	<testcase name="official_library_aliases_en" classname="official_library_aliases_en" time="0.538869" status="run">
+		<properties/>
+		<system-out>DeprecatedModuleWarning: #file foi renomeado para #fs. Use import #fs.
+DeprecatedModuleWarning: #math foi renomeado para #calc. Use import #calc.
+Aviso: process.executar(texto) esta obsoleto; use process.shell(texto) ou process.executar(programa, argumentos).
+ALIASES_EN_OK
+</system-out>
+	</testcase>
+	<testcase name="style_operator_disambiguation" classname="style_operator_disambiguation" time="0.0971872" status="run">
+		<properties/>
+		<system-out>2
+16
+</system-out>
+	</testcase>
+	<testcase name="ui_configuration" classname="ui_configuration" time="1.88125" status="run">
+		<properties/>
+		<system-out>UI round 1 OK: native window, controls, color, sizing, min/max, close
+UI round 2 OK: native window, controls, color, sizing, min/max, close
+</system-out>
+	</testcase>
+	<testcase name="ui_invalid_element" classname="ui_invalid_element" time="1.12313" status="run">
+		<properties/>
+		<system-out>jls.exe : 
+No D:\JLScripter\tests\helpers\run_expected_failure.ps1:11 caractere:16
++     $output = (&amp; $Jls run $Fixture 2&gt;&amp;1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                 JL901 - Elemento visual inválido                  |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:\JLScripter\tests\modules\ui\ui_invalid_element.jls     |
+     |                                                                    |
+     | Mensagem: UIElementError: 'input' nao aceita conteudo textual.     |
+     | Explicacao: A árvore visual contém um elemento ou valor          |
+     | inválido.                                                         |
+     | Sugestao: Use div { text = "..." button = "..." } dentro de ui().  |
+     | Documentacao: https://jlscr...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="ui_invalid_style" classname="ui_invalid_style" time="1.17946" status="run">
+		<properties/>
+		<system-out>jls.exe : 
+No D:\JLScripter\tests\helpers\run_expected_failure.ps1:11 caractere:16
++     $output = (&amp; $Jls run $Fixture 2&gt;&amp;1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                 JL802 - Valor de estilo inválido                  |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:\JLScripter\tests\modules\ui\ui_invalid_style.jls       |
+     |                                                                    |
+     | Mensagem: StyleValueError: valor inválido para 'largura'.         |
+     | Recebido: banana. Esperado: número (px implícito), auto ou       |
+     | dimensão com px, %, vw, vh, rem, em ou pt.                        |
+     | Explicacao: O valor não é válido para essa propriedade de       |
+     | estilo.                    ...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="ui_native_window" classname="ui_native_window" time="2.68061" status="run">
+		<properties/>
+		<system-out>UI round 1 OK: native window, controls, color, sizing, min/max, close
+UI round 2 OK: native window, controls, color, sizing, min/max, close
+</system-out>
+	</testcase>
+	<testcase name="ui_v2_native_window" classname="ui_v2_native_window" time="2.12588" status="run">
+		<properties/>
+		<system-out>UI V2 OK: declarative tree, class/id/type cascade, native inputs, disabled button, layout and close
+</system-out>
+	</testcase>
+	<testcase name="ui_device_preview_real" classname="ui_device_preview_real" time="2.84831" status="run">
+		<properties/>
+		<system-out>UI_PREVIEW_REAL_OK
+</system-out>
+	</testcase>
+	<testcase name="ui_v3_components_real" classname="ui_v3_components_real" time="4.26346" status="run">
+		<properties/>
+		<system-out>UI V3 OK: semantic text, native typography, progress, switch, optgroup, details, dialog and row gap are native
+</system-out>
+	</testcase>
+	<testcase name="ui_v2_configuration" classname="ui_v2_configuration" time="0.0935187" status="run">
+		<properties/>
+		<system-out>[UI Window: JLScript UI V2]
+UI_V2_CONFIG_OK
+</system-out>
+	</testcase>
+	<testcase name="ui_v2_pt_configuration" classname="ui_v2_pt_configuration" time="0.0757058" status="run">
+		<properties/>
+		<system-out>UI_V2_PT_OK
+</system-out>
+	</testcase>
+	<testcase name="ui_v2_table_configuration" classname="ui_v2_table_configuration" time="0.0984404" status="run">
+		<properties/>
+		<system-out>UI_V2_TABLE_OK
+</system-out>
+	</testcase>
+	<testcase name="ui_v2_units" classname="ui_v2_units" time="0.0898775" status="run">
+		<properties/>
+		<system-out>800px
+50%
+100vh
+100vw
+2rem
+1.5em
+UI_V2_UNITS_OK
+</system-out>
+	</testcase>
+	<testcase name="ui_v2_elements" classname="ui_v2_elements" time="0.166753" status="run">
+		<properties/>
+		<system-out>UI_V2_ELEMENTS_OK
+</system-out>
+	</testcase>
+	<testcase name="ui_device_metadata" classname="ui_device_metadata" time="0.0569335" status="run">
+		<properties/>
+		<system-out>{"nome":"JL Mobile","dispositivo":"Mobile","plataforma":"Android","desenvolvimento":true,"orientacao":"Portrait","largura":412,"altura":915,"motor":"auto","aberta":false}
+UI_DEVICE_PT_OK
+</system-out>
+	</testcase>
+	<testcase name="ui_device_metadata_en" classname="ui_device_metadata_en" time="0.07985" status="run">
+		<properties/>
+		<system-out>{"name":"JL Tablet","device":"Tablet","platform":"iOS","development":true,"orientation":"Portrait","width":820,"height":1180,"backend":"auto","open":false}
+UI_DEVICE_EN_OK
+</system-out>
+	</testcase>
+	<testcase name="cli_targets_real" classname="cli_targets_real" time="0.45369" status="run">
+		<properties/>
+		<system-out>Available JLScript targets
+
+windows	Ready
+windows-x64	Ready (packaged runtime, no C++ compiler required)
+web	Planned (WebRenderer not implemented yet)
+android	Missing toolchain
+android-tv	Missing toolchain
+linux	Planned
+macos	Requires compatible Apple/macOS toolchain
+ios	Requires compatible Apple/macOS toolchain
+</system-out>
+	</testcase>
+	<testcase name="cli_doctor_android_real" classname="cli_doctor_android_real" time="1.06684" status="run">
+		<properties/>
+		<system-out>DOCTOR_TARGET_OK android code=1
+</system-out>
+	</testcase>
+	<testcase name="windows_target_build_real" classname="windows_target_build_real" time="9.95426" status="run">
+		<properties/>
+		<system-out>WINDOWS_TARGET_BUILD_REAL_OK
+</system-out>
+	</testcase>
+	<testcase name="create_app_build_clean_real" classname="create_app_build_clean_real" time="7.96029" status="run">
+		<properties/>
+		<system-out>CREATE_APP_BUILD_CLEAN_REAL_OK
+</system-out>
+	</testcase>
+	<testcase name="ui_v2_invalid_attribute" classname="ui_v2_invalid_attribute" time="1.03552" status="run">
+		<properties/>
+		<system-out>jls.exe : 
+No D:\JLScripter\tests\helpers\run_expected_failure.ps1:11 caractere:16
++     $output = (&amp; $Jls run $Fixture 2&gt;&amp;1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                 JL905 - Atributo visual inválido                  |
+     +--------------------------------------------------------------------+
+     | Arquivo:                                                           |
+     | D:\JLScripter\tests\modules\ui\ui_v2_invalid_attribute.jls         |
+     |                                                                    |
+     | Mensagem: UIAttributeError: 'disabled' nao e compativel com h1.    |
+     | Explicacao: O atributo não existe ou não é compatível com esse |
+     | elemento visual.                                                   |
+     | Sugestao: Confira os atribu...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="ui_v2_invalid_unit" classname="ui_v2_invalid_unit" time="1.2422" status="run">
+		<properties/>
+		<system-out>jls.exe : 
+No D:\JLScripter\tests\helpers\run_expected_failure.ps1:11 caractere:16
++     $output = (&amp; $Jls run $Fixture 2&gt;&amp;1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                JL803 - Unidade de estilo inválida                 |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:\JLScripter\tests\modules\ui\ui_v2_invalid_unit.jls     |
+     |                                                                    |
+     | Mensagem: StyleUnitError: unidade de estilo desconhecida 'banana'. |
+     | Use uma unidade visual registrada, como px, %, vh, vw, rem, em ou  |
+     | pt.                                                                |
+     | Explicacao: A unidade não pertence ao sistema de medidas visuais  |
+     | da JLScript.               ...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="style_alias_runtime" classname="style_alias_runtime" time="0.100757" status="run">
+		<properties/>
+		<system-out>#ff0000
+10
+false
+</system-out>
+	</testcase>
+	<testcase name="style_invalid_property" classname="style_invalid_property" time="1.05265" status="run">
+		<properties/>
+		<system-out>jls.exe : 
+No D:\JLScripter\tests\helpers\run_expected_failure.ps1:11 caractere:16
++     $output = (&amp; $Jls run $Fixture 2&gt;&amp;1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |              JL801 - Propriedade de estilo inválida               |
+     +--------------------------------------------------------------------+
+     | Arquivo:                                                           |
+     | D:\JLScripter\tests\modules\style\style_invalid_property.jls       |
+     |                                                                    |
+     | Mensagem: StylePropertyError: propriedade de estilo desconhecida   |
+     | 'largurra'. Você quis dizer 'largura'?                            |
+     | Explicacao: A propriedade informada não faz parte do esquema      |
+     | oficial de estilos da JLScr...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="style_invalid_value" classname="style_invalid_value" time="1.07852" status="run">
+		<properties/>
+		<system-out>jls.exe : 
+No D:\JLScripter\tests\helpers\run_expected_failure.ps1:11 caractere:16
++     $output = (&amp; $Jls run $Fixture 2&gt;&amp;1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                 JL802 - Valor de estilo inválido                  |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:\JLScripter\tests\modules\style\style_invalid_value.jls |
+     |                                                                    |
+     | Mensagem: StyleValueError: valor inválido para 'opacidade'.       |
+     | Recebido: 500. Esperado: número entre 0 e 1.                      |
+     | Explicacao: O valor não é válido para essa propriedade de       |
+     | estilo.                                                            |
+     | Sugestao: Use o tipo, inter...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="style_invalid_hex" classname="style_invalid_hex" time="1.24858" status="run">
+		<properties/>
+		<system-out>jls.exe : 
+No D:\JLScripter\tests\helpers\run_expected_failure.ps1:11 caractere:16
++     $output = (&amp; $Jls run $Fixture 2&gt;&amp;1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                 JL802 - Valor de estilo inválido                  |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:\JLScripter\tests\modules\style\style_invalid_hex.jls   |
+     |                                                                    |
+     | Mensagem: StyleColorError: cor inválida para 'fundo'. Recebido:   |
+     | #GGG. Esperado: hexadecimal #RGB, #RGBA, #RRGGBB ou #RRGGBBAA.     |
+     | Explicacao: O valor não é válido para essa propriedade de       |
+     | estilo.                                                            |
+     | Sugestao: Use o tipo, inter...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="style_invalid_transition" classname="style_invalid_transition" time="1.54956" status="run">
+		<properties/>
+		<system-out>jls.exe : 
+No D:\JLScripter\tests\helpers\run_expected_failure.ps1:11 caractere:16
++     $output = (&amp; $Jls run $Fixture 2&gt;&amp;1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                 JL802 - Valor de estilo inválido                  |
+     +--------------------------------------------------------------------+
+     | Arquivo:                                                           |
+     | D:\JLScripter\tests\modules\style\style_invalid_transition.jls     |
+     |                                                                    |
+     | Mensagem: StyleValueError: 'duracao' exige uma duração não      |
+     | negativa.                                                          |
+     | Explicacao: O valor não é válido para essa propriedade de       |
+     | estilo.                    ...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="style_invalid_dimension" classname="style_invalid_dimension" time="1.35219" status="run">
+		<properties/>
+		<system-out>jls.exe : 
+No D:\JLScripter\tests\helpers\run_expected_failure.ps1:11 caractere:16
++     $output = (&amp; $Jls run $Fixture 2&gt;&amp;1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                 JL802 - Valor de estilo inválido                  |
+     +--------------------------------------------------------------------+
+     | Arquivo:                                                           |
+     | D:\JLScripter\tests\modules\style\style_invalid_dimension.jls      |
+     | Linha: 2                                                           |
+     |                                                                    |
+     | Trecho:                                                            |
+     |   1 | import #style                                                |
+     | &gt; 2 | va quebrado = style({...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="compiler_and_bytecode_modes" classname="compiler_and_bytecode_modes" time="9.16255" status="run">
+		<properties/>
+		<system-out>native-build-ok
+module-build-rejected-safely
+bytecode-imports-ok
+style-bytecode-and-build-gate-ok
+ui-bytecode-and-build-gate-ok
+</system-out>
+	</testcase>
+	<testcase name="compiler_language_kit_e2e" classname="compiler_language_kit_e2e" time="1.92765" status="run">
+		<properties/>
+		<system-out>LANGUAGE_KIT_E2E_OK lexer parser AST precedence bytecode VM outputs=30,14,42 planned-feature-rejected
+</system-out>
+	</testcase>
+	<testcase name="selfhost_source_info_real" classname="selfhost_source_info_real" time="0.0963418" status="run">
+		<properties/>
+		<system-out>ℹ Executando ferramenta oficial escrita em JLScript: D:\JLScripter\src\selfhost\tools\source_info.jls
+DeprecatedModuleWarning: #file foi renomeado para #fs. Use import #fs.
+SELFHOST_SOURCE_INFO
+39
+</system-out>
+	</testcase>
+	<testcase name="legacy_importa_rejected" classname="legacy_importa_rejected" time="1.89581" status="run">
+		<properties/>
+		<system-out>jls.exe : 
+No D:\JLScripter\tests\helpers\run_expected_failure.ps1:11 caractere:16
++     $output = (&amp; $Jls run $Fixture 2&gt;&amp;1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                      JL003 - Erro de sintaxe                       |
+     +--------------------------------------------------------------------+
+     | Arquivo:                                                           |
+     | D:\JLScripter\tests\e2e\core\syntax\legacy_importa_error.jls       |
+     |                                                                    |
+     | Mensagem: Sintaxe removida: 'importa'. Use 'import #modulo' e      |
+     | 'import #modulo como alias'.                                       |
+     | Explicacao: A estrutura do código não corresponde à sintaxe     |
+     | esperada pela JLScript.    ...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="legacy_importe_rejected" classname="legacy_importe_rejected" time="0.759417" status="run">
+		<properties/>
+		<system-out>jls.exe : 
+No D:\JLScripter\tests\helpers\run_expected_failure.ps1:11 caractere:16
++     $output = (&amp; $Jls run $Fixture 2&gt;&amp;1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                      JL003 - Erro de sintaxe                       |
+     +--------------------------------------------------------------------+
+     | Arquivo:                                                           |
+     | D:\JLScripter\tests\e2e\core\syntax\legacy_importe_error.jls       |
+     |                                                                    |
+     | Mensagem: Sintaxe removida: 'importe'. Use 'import #modulo' e      |
+     | 'import #modulo como alias'.                                       |
+     | Explicacao: A estrutura do código não corresponde à sintaxe     |
+     | esperada pela JLScript.    ...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="legacy_usar_rejected" classname="legacy_usar_rejected" time="1.53684" status="run">
+		<properties/>
+		<system-out>jls.exe : 
+No D:\JLScripter\tests\helpers\run_expected_failure.ps1:11 caractere:16
++     $output = (&amp; $Jls run $Fixture 2&gt;&amp;1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                      JL003 - Erro de sintaxe                       |
+     +--------------------------------------------------------------------+
+     | Arquivo: D:\JLScripter\tests\e2e\core\syntax\legacy_usar_error.jls |
+     |                                                                    |
+     | Mensagem: Sintaxe removida: 'usar'. Use 'import #modulo' e 'import |
+     | #modulo como alias'.                                               |
+     | Explicacao: A estrutura do código não corresponde à sintaxe     |
+     | esperada pela JLScript.                                            |
+     | Sugestao: Verifique parênt...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="legacy_apelido_rejected" classname="legacy_apelido_rejected" time="1.1941" status="run">
+		<properties/>
+		<system-out>jls.exe : 
+No D:\JLScripter\tests\helpers\run_expected_failure.ps1:11 caractere:16
++     $output = (&amp; $Jls run $Fixture 2&gt;&amp;1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                      JL003 - Erro de sintaxe                       |
+     +--------------------------------------------------------------------+
+     | Arquivo:                                                           |
+     | D:\JLScripter\tests\e2e\core\syntax\legacy_apelido_error.jls       |
+     |                                                                    |
+     | Mensagem: Sintaxe removida: 'apelido'. Use 'import #modulo' e      |
+     | 'import #modulo como alias'.                                       |
+     | Explicacao: A estrutura do código não corresponde à sintaxe     |
+     | esperada pela JLScript.    ...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="legacy_api_declaration_rejected" classname="legacy_api_declaration_rejected" time="1.26038" status="run">
+		<properties/>
+		<system-out>jls.exe : 
+No D:\JLScripter\tests\helpers\run_expected_failure.ps1:11 caractere:16
++     $output = (&amp; $Jls run $Fixture 2&gt;&amp;1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                      JL003 - Erro de sintaxe                       |
+     +--------------------------------------------------------------------+
+     | Arquivo:                                                           |
+     | D:\JLScripter\tests\e2e\core\syntax\legacy_api_declaration_error.j |
+     | ls                                                                 |
+     |                                                                    |
+     | Mensagem: Sintaxe removida: declaração tipada com 'api'. Declare |
+     | valores com 'va', 'let' ou 'ins'.                                  |
+     | Explicacao: A estrutura do ...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="legacy_lista_declaration_rejected" classname="legacy_lista_declaration_rejected" time="1.29004" status="run">
+		<properties/>
+		<system-out>jls.exe : 
+No D:\JLScripter\tests\helpers\run_expected_failure.ps1:11 caractere:16
++     $output = (&amp; $Jls run $Fixture 2&gt;&amp;1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                      JL003 - Erro de sintaxe                       |
+     +--------------------------------------------------------------------+
+     | Arquivo:                                                           |
+     | D:\JLScripter\tests\e2e\core\syntax\legacy_lista_declaration_error |
+     | .jls                                                               |
+     |                                                                    |
+     | Mensagem: Sintaxe removida: declaração tipada com 'lista'.       |
+     | Declare valores com 'va', 'let' ou 'ins'.                          |
+     | Explicacao: A estrutura do ...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="legacy_info_dsl_rejected" classname="legacy_info_dsl_rejected" time="1.18656" status="run">
+		<properties/>
+		<system-out>jls.exe : 
+No D:\JLScripter\tests\helpers\run_expected_failure.ps1:11 caractere:16
++     $output = (&amp; $Jls run $Fixture 2&gt;&amp;1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                      JL003 - Erro de sintaxe                       |
+     +--------------------------------------------------------------------+
+     | Arquivo:                                                           |
+     | D:\JLScripter\tests\e2e\core\syntax\legacy_info_dsl_error.jls      |
+     |                                                                    |
+     | Mensagem: Sintaxe removida: 'info {}'. Use o manifesto externo     |
+     | jls.json.                                                          |
+     | Explicacao: A estrutura do código não corresponde à sintaxe     |
+     | esperada pela JLScript.    ...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="legacy_class_pack_rejected" classname="legacy_class_pack_rejected" time="1.21098" status="run">
+		<properties/>
+		<system-out>jls.exe : 
+No D:\JLScripter\tests\helpers\run_expected_failure.ps1:11 caractere:16
++     $output = (&amp; $Jls run $Fixture 2&gt;&amp;1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                      JL003 - Erro de sintaxe                       |
+     +--------------------------------------------------------------------+
+     | Arquivo:                                                           |
+     | D:\JLScripter\tests\e2e\core\syntax\legacy_class_pack_error.jls    |
+     |                                                                    |
+     | Mensagem: Sintaxe removida: 'class'. Use 'import #modulo' e        |
+     | 'import #modulo como alias'.                                       |
+     | Explicacao: A estrutura do código não corresponde à sintaxe     |
+     | esperada pela JLScript.    ...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="legacy_module_alias_rejected" classname="legacy_module_alias_rejected" time="1.12563" status="run">
+		<properties/>
+		<system-out>jls.exe : 
+No D:\JLScripter\tests\helpers\run_expected_failure.ps1:11 caractere:16
++     $output = (&amp; $Jls run $Fixture 2&gt;&amp;1 | Out-String)
++                ~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+     +--------------------------------------------------------------------+
+     |                   JL002 - Biblioteca inexistente                   |
+     +--------------------------------------------------------------------+
+     | Arquivo:                                                           |
+     | D:\JLScripter\tests\e2e\core\syntax\legacy_module_alias_error.jls  |
+     |                                                                    |
+     | Funcao: import()                                                   |
+     | Parametro: module                                                  |
+     | Esperado: registered module                                        |
+     | Recebido: STRING           ...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="security_parser_limits" classname="security_parser_limits" time="1.4737" status="run">
+		<properties/>
+		<system-out>[ok] limites de tamanho e profundidade do parser
+</system-out>
+	</testcase>
+	<testcase name="security_bytecode_validation" classname="security_bytecode_validation" time="2.29418" status="run">
+		<properties/>
+		<system-out>[ok] bytecode valido, adulterado e truncado
+</system-out>
+	</testcase>
+	<testcase name="security_update_manifest" classname="security_update_manifest" time="2.23966" status="run">
+		<properties/>
+		<system-out>[ok] updater rejeitou HTTP/hash invalido/manifesto incompleto
+</system-out>
+	</testcase>
+	<testcase name="professional_cli_and_repl" classname="professional_cli_and_repl" time="6.14562" status="run">
+		<properties/>
+		<system-out>professional-cli-ok
+</system-out>
+	</testcase>
+	<testcase name="cli_cmd_unicode_path" classname="cli_cmd_unicode_path" time="1.75871" status="run">
+		<properties/>
+		<system-out>unicode-cmd-ok
+</system-out>
+	</testcase>
+	<testcase name="runtime_module_registry_unit" classname="runtime_module_registry_unit" time="0.254904" status="run">
+		<properties/>
+		<system-out>MODULE_REGISTRY_OK
+</system-out>
+	</testcase>
+	<testcase name="runtime_module_registry_real" classname="runtime_module_registry_real" time="0.140487" status="run">
+		<properties/>
+		<system-out>DeprecatedModuleWarning: #file foi renomeado para #fs. Use import #fs.
+MODULE_REGISTRY_REAL_OK
+</system-out>
+	</testcase>
+	<testcase name="runtime_function_spec_unit" classname="runtime_function_spec_unit" time="0.316987" status="run">
+		<properties/>
+		<system-out>FUNCTION_SPEC_UNIT_OK
+</system-out>
+	</testcase>
+	<testcase name="runtime_function_spec_integration" classname="runtime_function_spec_integration" time="2.03018" status="run">
+		<properties/>
+		<system-out>FUNCTION_SPEC_INTEGRATION_OK: aliases, defaults, tipos, config, erro estruturado e arquivo real.
+</system-out>
+	</testcase>
+	<testcase name="runtime_exception_parser_unit" classname="runtime_exception_parser_unit" time="0.100922" status="run">
+		<properties/>
+		<system-out>EXCEPTION_PARSER_UNIT_OK
+</system-out>
+	</testcase>
+	<testcase name="runtime_exceptions_integration" classname="runtime_exceptions_integration" time="1.49996" status="run">
+		<properties/>
+		<system-out>EXCEPTIONS_INTEGRATION_OK: erro real, PT/EN, finally, return, break, continue e propagacao.
+</system-out>
+	</testcase>
+	<testcase name="runtime_return_alias_parser_unit" classname="runtime_return_alias_parser_unit" time="0.479367" status="run">
+		<properties/>
+		<system-out>RETURN_ALIAS_PARSER_UNIT_OK
+</system-out>
+	</testcase>
+	<testcase name="runtime_return_bilingual_integration" classname="runtime_return_bilingual_integration" time="10.3638" status="run">
+		<properties/>
+		<system-out>FUNCTION_RETURN_BILINGUAL_E2E_OK
+✓ Compilacao concluida
+  D:\JLScripter\tests\build\functions\function_return_bilingual_test.exe
+10
+42
+3
+-1
+RETURN_BILINGUAL_INTEGRATION_OK: PT/EN, tres formas de funcao, closures, valores falsy, finally e executavel C++ real.
+</system-out>
+	</testcase>
+	<testcase name="vscode_editor_input_real" classname="vscode_editor_input_real" time="2.07126" status="run">
+		<properties/>
+		<system-out>editor-input: framing, Unicode, sequential dialogs, empty response, password and cancellation PASS
+editor-input: REAL jls.exe + runner, cached chat, Unicode, ler, password, cancel, stdin and EOF PASS
+</system-out>
+	</testcase>
+	<testcase name="whatsapp_link_real" classname="whatsapp_link_real" time="0.159559" status="run">
+		<properties/>
+		<system-out>WHATSAPP_LINK_REAL_OK
+</system-out>
+	</testcase>
+	<testcase name="whatsapp_media_real" classname="whatsapp_media_real" time="0.428738" status="run">
+		<properties/>
+		<system-out>DeprecatedModuleWarning: #file foi renomeado para #fs. Use import #fs.
+[ JLScript API ]
+Servidor iniciado
+Host: 127.0.0.1
+Porta: 39204
+URL: http://127.0.0.1:39204
+Exposto na rede local: NAO
+Ctrl+C para encerrar.
+WHATSAPP_MEDIA_REAL_OK
+</system-out>
+	</testcase>
+	<testcase name="official_library_missing_aliases" classname="official_library_missing_aliases" time="0.461497" status="run">
+		<properties/>
+		<system-out>MISSING_LIBRARY_ALIASES_OK
+</system-out>
+	</testcase>
+	<testcase name="version_metadata_consistency" classname="version_metadata_consistency" time="0.524563" status="run">
+		<properties/>
+		<system-out>-- Release version metadata is consistent: JLScript 4.2.0, build 146.
+</system-out>
+	</testcase>
+	<testcase name="runtime_bytes_unit" classname="runtime_bytes_unit" time="0.17562" status="run">
+		<properties/>
+		<system-out>BYTES_UNIT_OK
+</system-out>
+	</testcase>
+	<testcase name="ui_style_sheet_unit" classname="ui_style_sheet_unit" time="0.211839" status="run">
+		<properties/>
+		<system-out>UI_STYLE_SHEET_OK: cascade, schemas, colors, metadata, terminal renderer, UI adapter, effects
+</system-out>
+	</testcase>
+	<testcase name="ui_viewport_unit" classname="ui_viewport_unit" time="0.324524" status="run">
+		<properties/>
+		<system-out>UI_VIEWPORT_OK: body, defaults, box model, presets, resize, units, zoom, fit, isolation, release mode
+</system-out>
+	</testcase>
+	<testcase name="runtime_bytes_integration" classname="runtime_bytes_integration" time="3.54462" status="run">
+		<properties/>
+		<system-out>jls.exe : DeprecatedModuleWarning: #file foi renomeado para #fs. Use import #fs.
+No D:\JLScripter\tests\integration\run_bytes.ps1:19 caractere:5
++     &amp; $Jls --no-color run $Script 2&gt;&amp;1
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (DeprecatedModul...Use import #fs.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+PNG_SHA256=cf5c4bc7ed7669751bb429d50984834e67f738864de386ac068b7aa41e195486
+BYTES_E2E_OK
+BYTES_INTEGRATION_OK: PNG decodificado, SHA256 externo, BLOB persistido, NUL/FF, negativos.
+</system-out>
+	</testcase>
+	<testcase name="runtime_bytes_network" classname="runtime_bytes_network" time="2.81458" status="run">
+		<properties/>
+		<system-out>BYTES_NETWORK_OK: HTTP PNG, POST NUL/FF, upload, TCP, UDP, shutdown e porta liberada.
+</system-out>
+	</testcase>
+	<testcase name="runtime_scope_lifetime_unit" classname="runtime_scope_lifetime_unit" time="0.304717" status="run">
+		<properties/>
+		<system-out>SCOPE_LIFETIME_OK: 10000 nested closure cycles reclaimed at shutdown
+</system-out>
+	</testcase>
+	<testcase name="runtime_collections_transaction_unit" classname="runtime_collections_transaction_unit" time="0.0779117" status="run">
+		<properties/>
+		<system-out>COLLECTIONS_TRANSACTIONS_OK
+</system-out>
+	</testcase>
+	<testcase name="runtime_calc_metadata_unit" classname="runtime_calc_metadata_unit" time="0.124563" status="run">
+		<properties/>
+		<system-out>CALC_METADATA_OK 94
+</system-out>
+	</testcase>
+	<testcase name="runtime_libraries_part6_unit" classname="runtime_libraries_part6_unit" time="0.730642" status="run">
+		<properties/>
+		<system-out>619 native checks passed (legacy AES, independent Argon2id, limits, cycles, cancellation, timeout, repeated failures).
+</system-out>
+	</testcase>
+	<testcase name="runtime_libraries_part7_8_unit" classname="runtime_libraries_part7_8_unit" time="1.44946" status="run">
+		<properties/>
+		<system-out>{"nivel":"info","mensagem":"concurrent event","tempo":"2026-12-05T19:35:15Z"}
+{"nivel":"info","mensagem":"concurrent event","tempo":"2026-12-05T19:35:15Z"}
+{"nivel":"info","mensagem":"concurrent event","tempo":"2026-12-05T19:35:15Z"}
+{"nivel":"info","mensagem":"concurrent event","tempo":"2026-12-05T19:35:15Z"}
+{"nivel":"info","mensagem":"concurrent event","tempo":"2026-12-05T19:35:15Z"}
+{"nivel":"info","mensagem":"concurrent event","tempo":"2026-12-05T19:35:15Z"}
+{"nivel":"info","mensagem":"concurrent event","tempo":"2026-12-05T19:35:15Z"}
+{"nivel":"info","mensagem":"concurrent event","tempo":"2026-12-05T19:35:15Z"}
+{"nivel":"info","mensagem":"concurrent event","tempo":"2026-12-05T19:35:15Z"}
+{"nivel":"info","mensagem":"concurrent event","tempo":"2026-12-05T19:35:15Z"}
+{"nivel":"info","mensagem":"concurrent event","tempo":"2026-12-05T19:35:15Z"}
+{"nivel":"info","mensagem":"concurrent event","tempo":"2026-12-05T19:35:15Z"}
+{"nivel":"info","mensagem":"concurrent event","tempo":"2026-12-05T19:35:15Z"}
+{"nivel":"...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="runtime_libraries_3_4_unit" classname="runtime_libraries_3_4_unit" time="3.51475" status="run">
+		<properties/>
+		<system-out>Process handles after warmup: 90 -&gt; 90
+libraries 3/4 deterministic tests passed
+</system-out>
+	</testcase>
+	<testcase name="runtime_file_security_unit" classname="runtime_file_security_unit" time="0.192486" status="run">
+		<properties/>
+		<system-out>Directory symlink fixture unavailable on this host; lexical boundaries still tested.
+File permissions, canonical containment, no-overwrite, atomic persistence and Object lifetime OK
+</system-out>
+	</testcase>
+	<testcase name="tool_workspace_security_unit" classname="tool_workspace_security_unit" time="0.443829" status="run">
+		<properties/>
+		<system-out>Symlink fixture unavailable; lexical boundaries tested.
+Tool workspace canonical, Unicode, NUL and prefix boundaries PASS
+</system-out>
+	</testcase>
+	<testcase name="whatsapp_chat_mock" classname="whatsapp_chat_mock" time="0.140431" status="run">
+		<properties/>
+		<system-out>WHATSAPP_CHAT_MOCK_OK: URL encoding, PT/EN opening aliases, named arguments and invalid phone
+</system-out>
+	</testcase>
+	<testcase name="ui_bitmap_decoder_real" classname="ui_bitmap_decoder_real" time="1.7067" status="run">
+		<properties/>
+		<system-out>UI_BITMAP_PNG_JPEG_BMP_OK
+</system-out>
+	</testcase>
+	<testcase name="runtime_official_contracts" classname="runtime_official_contracts" time="6.97648" status="run">
+		<properties/>
+		<system-out>..............
+----------------------------------------------------------------------
+Ran 14 tests in 6.508s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="whatsapp_adapter_contracts" classname="whatsapp_adapter_contracts" time="0.612996" status="run">
+		<properties/>
+		<system-out>✔ number validation never silently drops letters (5.7036ms)
+✔ connection resolves only after open, events have monotonic cursor (22.4641ms)
+✔ messages, async reply, edit, reactions, download and forwarding use socket (11.2195ms)
+✔ contacts, groups, call and presence expose actual adapter results (8.6524ms)
+✔ media reads real temporary files, geographic validation and contacts (42.5371ms)
+✔ authentication failure is not reported as a successful connection (2.3411ms)
+✔ pairing restart uses a fresh socket and only then resolves connect (4.536ms)
+✔ stop cancels a pending connection and ignores late socket events (1.9103ms)
+✔ a new subscriber sees only live messages and a pending pairing QR (5.0297ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 409.8129
+</system-out>
+	</testcase>
+	<testcase name="runtime_foundation_variables" classname="runtime_foundation_variables" time="3.36492" status="run">
+		<properties/>
+		<system-out>test_all_aliases_together (__main__.Variables.test_all_aliases_together) ... ok
+test_ins_assignment (__main__.Variables.test_ins_assignment) ... ok
+test_ins_block_scope (__main__.Variables.test_ins_block_scope) ... ok
+test_ins_closure (__main__.Variables.test_ins_closure) ... ok
+test_ins_condition (__main__.Variables.test_ins_condition) ... ok
+test_ins_function_return (__main__.Variables.test_ins_function_return) ... ok
+test_ins_function_scope (__main__.Variables.test_ins_function_scope) ... ok
+test_ins_loop (__main__.Variables.test_ins_loop) ... ok
+test_ins_module_return (__main__.Variables.test_ins_module_return) ... ok
+test_ins_native_return (__main__.Variables.test_ins_native_return) ... ok
+test_ins_primitives (__main__.Variables.test_ins_primitives) ... ok
+test_let_assignment (__main__.Variables.test_let_assignment) ... ok
+test_let_block_scope (__main__.Variables.test_let_block_scope) ... ok
+test_let_closure (__main__.Variables.test_let_closure) ... ok
+test_let_condition (__main__.Variables.test_let_cond...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="runtime_foundation_run" classname="runtime_foundation_run" time="4.26959" status="run">
+		<properties/>
+		<system-out>test_edit_a_to_b_and_reload (__main__.RunIsolation.test_edit_a_to_b_and_reload) ... ok
+test_failure_then_corrected_file (__main__.RunIsolation.test_failure_then_corrected_file) ... ok
+test_load_imports_declarations_into_the_live_repl (__main__.RunIsolation.test_load_imports_declarations_into_the_live_repl) ... ok
+test_modules_are_isolated_and_reimportable (__main__.RunIsolation.test_modules_are_isolated_and_reimportable) ... ok
+test_prior_program_variables_do_not_leak (__main__.RunIsolation.test_prior_program_variables_do_not_leak) ... ok
+test_repl_is_preserved_but_not_visible_to_files (__main__.RunIsolation.test_repl_is_preserved_but_not_visible_to_files) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 2.766s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="runtime_foundation_colors" classname="runtime_foundation_colors" time="1.76707" status="run">
+		<properties/>
+		<system-out>test_hash_module_import_is_unchanged (__main__.StyleColors.test_hash_module_import_is_unchanged) ... ok
+test_portuguese_alias_and_invalid_hex_diagnostic (__main__.StyleColors.test_portuguese_alias_and_invalid_hex_diagnostic) ... ok
+test_unquoted_hex_color_forms (__main__.StyleColors.test_unquoted_hex_color_forms) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.805s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="ui_foundation_preview_real" classname="ui_foundation_preview_real" time="1.92113" status="run">
+		<properties/>
+		<system-out>test_drawer_visible_inside_host_and_compact (__main__.Preview.test_drawer_visible_inside_host_and_compact) ... ok
+test_saved_file_f5_updates_actual_native_text (__main__.Preview.test_saved_file_f5_updates_actual_native_text) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.938s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="official_examples_parse" classname="official_examples_parse" time="6.64231" status="run">
+		<properties/>
+		<system-out>test_all_official_examples_parse_without_retired_modules (__main__.Examples.test_all_official_examples_parse_without_retired_modules) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 6.200s
+
+OK
+Official examples parsed: 55
+</system-out>
+	</testcase>
+	<testcase name="runtime_stabilization" classname="runtime_stabilization" time="12.088" status="run">
+		<properties/>
+		<system-out>test_all_math_methods_direct_and_stored_with_existing_aliases (__main__.Stabilization.test_all_math_methods_direct_and_stored_with_existing_aliases) ... ok
+test_chat_and_ler_read_one_line_each (__main__.Stabilization.test_chat_and_ler_read_one_line_each) ... ok
+test_chat_eof_is_controlled (__main__.Stabilization.test_chat_eof_is_controlled) ... ok
+test_chat_is_immediate_string_and_preserves_spaces (__main__.Stabilization.test_chat_is_immediate_string_and_preserves_spaces) ... ok
+test_chat_password_correct_and_incorrect (__main__.Stabilization.test_chat_password_correct_and_incorrect) ... ok
+test_chat_reads_even_when_value_is_not_printed (__main__.Stabilization.test_chat_reads_even_when_value_is_not_printed) ... ok
+test_generic_and_native_returns_are_values (__main__.Stabilization.test_generic_and_native_returns_are_values) ... ok
+test_if_independent_from_input (__main__.Stabilization.test_if_independent_from_input) ... ok
+test_math_invalid_arguments_are_not_internal_errors (__main__.Stabilization.test_math_in...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="runtime_libraries_3_4" classname="runtime_libraries_3_4" time="12.3335" status="run">
+		<properties/>
+		<system-out>test_cli_async_exit_code (__main__.Libraries34.test_cli_async_exit_code) ... ok
+test_cli_callbacks_receive_real_values_and_errors_propagate (__main__.Libraries34.test_cli_callbacks_receive_real_values_and_errors_propagate) ... ok
+test_cli_duplicate_reserved_aliases_and_integer_precision (__main__.Libraries34.test_cli_duplicate_reserved_aliases_and_integer_precision) ... ok
+test_cli_flags_defaults_negative_positionals_and_exit_results (__main__.Libraries34.test_cli_flags_defaults_negative_positionals_and_exit_results) ... ok
+test_cli_large_integer_default_stays_exact (__main__.Libraries34.test_cli_large_integer_default_stays_exact) ... ok
+test_cli_progress_large_values_and_unicode_table (__main__.Libraries34.test_cli_progress_large_values_and_unicode_table) ... ok
+test_fs_empty_and_physical_image_bytes (__main__.Libraries34.test_fs_empty_and_physical_image_bytes) ... ok
+test_fs_failure_does_not_overwrite_destination (__main__.Libraries34.test_fs_failure_does_not_overwrite_destination) ... ok
+test_json_large_de...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="runtime_libraries_part6" classname="runtime_libraries_part6" time="26.2789" status="run">
+		<properties/>
+		<system-out>test_compress_duplicate_paths_and_write_failure (__main__.Part6.test_compress_duplicate_paths_and_write_failure) ... C:\Users\WIN 10 PRO\AppData\Local\Programs\Python\Python314\Lib\zipfile\__init__.py:1730: UserWarning: Duplicate name: 'same'
+  return self._open_to_write(zinfo, force_zip64=force_zip64)
+ok
+test_compress_existing_hardlink_cannot_modify_external_inode (__main__.Part6.test_compress_existing_hardlink_cannot_modify_external_inode) ... ok
+test_compress_gzip_crc_length_trailing_and_concatenated (__main__.Part6.test_compress_gzip_crc_length_trailing_and_concatenated) ... ok
+test_compress_gzip_file_corruption_preserves_destination (__main__.Part6.test_compress_gzip_file_corruption_preserves_destination) ... ok
+test_compress_gzip_files_empty_and_no_overwrite (__main__.Part6.test_compress_gzip_files_empty_and_no_overwrite) ... ok
+test_compress_invalid_archive_not_raw_passthrough (__main__.Part6.test_compress_invalid_archive_not_raw_passthrough) ... ok
+test_compress_legacy_zero_padded_zip_is_readable (__m...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="runtime_libraries_part7_8" classname="runtime_libraries_part7_8" time="37.8777" status="run">
+		<properties/>
+		<system-out>test_compiler_aliases_build_overwrite_and_truthful_capabilities (__main__.Part78.test_compiler_aliases_build_overwrite_and_truthful_capabilities) ... ok
+test_compiler_failed_build_preserves_previous_artifact (__main__.Part78.test_compiler_failed_build_preserves_previous_artifact) ... ok
+test_compiler_operator_validation_and_keyword_collision (__main__.Part78.test_compiler_operator_validation_and_keyword_collision) ... ok
+test_compiler_traversal_invalid_names_and_extensions (__main__.Part78.test_compiler_traversal_invalid_names_and_extensions) ... ok
+test_connector_callable_and_namespace_usb (__main__.Part78.test_connector_callable_and_namespace_usb) ... ok
+test_connector_closed_state_is_terminal (__main__.Part78.test_connector_closed_state_is_terminal) ... ok
+test_connector_missing_adb_consistent_state (__main__.Part78.test_connector_missing_adb_consistent_state) ... ok
+test_connector_namespace_adb_and_pair_aliases (__main__.Part78.test_connector_namespace_adb_and_pair_aliases) ... ok
+test_connector_offline_a...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="runtime_scope_lifetime_integration" classname="runtime_scope_lifetime_integration" time="1.36514" status="run">
+		<properties/>
+		<system-out>SCOPE_LIFETIME_INTEGRATION_OK: closures mutaveis/ciclicas, 2000 iteracoes, SQLite e worker real terminado no shutdown.
+</system-out>
+	</testcase>
+	<testcase name="ui_web_document_unit" classname="ui_web_document_unit" time="0.132788" status="run">
+		<properties/>
+		<system-out>36 UI web document checks passed: escaping, origin, revision, state and capabilities.
+</system-out>
+	</testcase>
+	<testcase name="ui_web_style_unit" classname="ui_web_style_unit" time="0.0785293" status="run">
+		<properties/>
+		<system-out>44 UI web style checks passed: aliases, cascade, snapshots, CSS, states, keyframes and injection guards.
+</system-out>
+	</testcase>
+	<testcase name="ui_web_window_model" classname="ui_web_window_model" time="0.196648" status="run">
+		<properties/>
+		<system-out>UI_V3_WINDOW_MODEL_OK
+</system-out>
+	</testcase>
+	<testcase name="ui_webview_real" classname="ui_webview_real" time="5.57767" status="run">
+		<properties/>
+		<system-out>[ JLScript UI ] Erro no callback: EXPECTED_CALLBACK_ERROR_KEEP_WINDOW_OPEN
+UIWebView: perfil temporario ainda ocupado; preservado para limpeza posterior.
+UIWebView: perfil temporario ainda ocupado; preservado para limpeza posterior.
+WEBVIEW_REAL_PASS: real CSS Grid geometry, local image, 390x844 responsiveness, ten events, owner thread, state, callback exception, sequential window isolation and clean close.
+</system-out>
+	</testcase>
+	<testcase name="ui_web_events_jls_real" classname="ui_web_events_jls_real" time="14.4154" status="run">
+		<properties/>
+		<system-out>UIA_POPUP_CLOSE: Exceção ao chamar "Collapse" com "0" argumento(s): ""
+UI_WEB_EVENTS_OK: HWND=4523304 class=JLScriptWebUIWindowV3; click/input/checked/model update, responsive GUI during callback, nonfatal exception, clean close. UIA select=True
+</system-out>
+	</testcase>
+	<testcase name="ui_web_cancel_callback_real" classname="ui_web_cancel_callback_real" time="8.68244" status="fail">
+		<failure message="Failed"/>
+		<properties/>
+		<system-out>UI Automation control unavailable: Loop cancelável
+No D:\JLScripter\tests\helpers\run_ui_web_events.ps1:66 caractere:5
++     throw "UI Automation control unavailable: $Name"
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (UI Automation c...Loop cancelável:String) [], RuntimeException
+    + FullyQualifiedErrorId : UI Automation control unavailable: Loop cancelável
+ 
+</system-out>
+	</testcase>
+	<testcase name="ui_web_examples_real" classname="ui_web_examples_real" time="26.7511" status="fail">
+		<failure message="Failed"/>
+		<properties/>
+		<system-out>UI Automation control unavailable: Fale com a equipe
+No D:\JLScripter\tests\helpers\run_ui_web_events.ps1:66 caractere:5
++     throw "UI Automation control unavailable: $Name"
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (UI Automation c...le com a equipe:String) [], RuntimeException
+    + FullyQualifiedErrorId : UI Automation control unavailable: Fale com a equipe
+ 
+</system-out>
+	</testcase>
+	<testcase name="native_core_flow_v1" classname="native_core_flow_v1" time="34.4774" status="run">
+		<properties/>
+		<system-out>test_arrow_functions_closures_collections_and_pipeline (__main__.Flow.test_arrow_functions_closures_collections_and_pipeline) ... ok
+test_async_steps_are_rejected_explicitly (__main__.Flow.test_async_steps_are_rejected_explicitly) ... ok
+test_backends_reject_flow_inside_functions_and_extract (__main__.Flow.test_backends_reject_flow_inside_functions_and_extract) ... ok
+test_bytecode_does_not_confuse_text_with_flow (__main__.Flow.test_bytecode_does_not_confuse_text_with_flow) ... ok
+test_chained_extract_paths_and_layout (__main__.Flow.test_chained_extract_paths_and_layout) ... ok
+test_errors_stop_chain_location (__main__.Flow.test_errors_stop_chain_location) ... ok
+test_extract_failure_atomicity (__main__.Flow.test_extract_failure_atomicity) ... ok
+test_extract_once_no_mutation_scope (__main__.Flow.test_extract_once_no_mutation_scope) ... ok
+test_file_local_manifest_scopes (__main__.Flow.test_file_local_manifest_scopes) ... ok
+test_five_acceptance_programs (__main__.Flow.test_five_acceptance_programs) ... ok
+te...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="runtime_calc_engine" classname="runtime_calc_engine" time="6.82217" status="run">
+		<properties/>
+		<system-out>test_ast_substitution_isolated_and_structural (__main__.CalcEngine.test_ast_substitution_isolated_and_structural) ... ok
+test_complex (__main__.CalcEngine.test_complex) ... ok
+test_equation_states (__main__.CalcEngine.test_equation_states) ... ok
+test_errors_and_resource_limits (__main__.CalcEngine.test_errors_and_resource_limits) ... ok
+test_exact_approximate_and_numeric_domains (__main__.CalcEngine.test_exact_approximate_and_numeric_domains) ... ok
+test_exact_decimal_rational_big_integer (__main__.CalcEngine.test_exact_decimal_rational_big_integer) ... ok
+test_legacy_sum_alias_is_distinct_from_add (__main__.CalcEngine.test_legacy_sum_alias_is_distinct_from_add) ... ok
+test_number_theory (__main__.CalcEngine.test_number_theory) ... ok
+test_polynomial_expansion_and_derivatives (__main__.CalcEngine.test_polynomial_expansion_and_derivatives) ... ok
+test_precedence_and_factorial (__main__.CalcEngine.test_precedence_and_factorial) ... ok
+test_required_acceptance (__main__.CalcEngine.test_required_acceptance) ... ...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="runtime_calc_engine_v2" classname="runtime_calc_engine_v2" time="17.6994" status="run">
+		<properties/>
+		<system-out>test_certified_quadratic_rational_and_large_roots (__main__.CalcV2.test_certified_quadratic_rational_and_large_roots) ... ok
+test_cubic_quartic_multiplicity_and_numeric_residuals (__main__.CalcV2.test_cubic_quartic_multiplicity_and_numeric_residuals) ... ok
+test_exact_linear_system_rank_lu_and_inverse (__main__.CalcV2.test_exact_linear_system_rank_lu_and_inverse) ... ok
+test_extreme_scales_and_config_transaction (__main__.CalcV2.test_extreme_scales_and_config_transaction) ... ok
+test_finance_exact_cashflows_and_amortization (__main__.CalcV2.test_finance_exact_cashflows_and_amortization) ... ok
+test_higher_partial_derivatives_and_preserved_domains (__main__.CalcV2.test_higher_partial_derivatives_and_preserved_domains) ... ok
+test_interval_roots_optimization_and_integration_options (__main__.CalcV2.test_interval_roots_optimization_and_integration_options) ... ok
+test_modular_complex_constants_units_and_cache (__main__.CalcV2.test_modular_complex_constants_units_and_cache) ... ok
+test_polynomial_algebra_factor_c...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="runtime_collections_v2" classname="runtime_collections_v2" time="2.02279" status="run">
+		<properties/>
+		<system-out>test_add_mixed_nested_and_shared_references (__main__.CollectionsV2.test_add_mixed_nested_and_shared_references) ... ok
+test_aliases_and_flat_map (__main__.CollectionsV2.test_aliases_and_flat_map) ... ok
+test_atomic_failures_and_cycles (__main__.CollectionsV2.test_atomic_failures_and_cycles) ... ok
+test_mixed_types_duplicates_empty_and_shared_references (__main__.CollectionsV2.test_mixed_types_duplicates_empty_and_shared_references) ... ok
+test_object_atomic_errors_and_freeze (__main__.CollectionsV2.test_object_atomic_errors_and_freeze) ... ok
+test_objects_multi_update_remove_and_copy_contracts (__main__.CollectionsV2.test_objects_multi_update_remove_and_copy_contracts) ... ok
+test_pipeline_reuses_same_receiver_and_does_not_change_normal_return (__main__.CollectionsV2.test_pipeline_reuses_same_receiver_and_does_not_change_normal_return) ... ok
+test_removal_value_order_and_duplicates (__main__.CollectionsV2.test_removal_value_order_and_duplicates) ... ok
+test_six_acceptance_programs (__main__.CollectionsV2.tes...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="runtime_creative_runtime" classname="runtime_creative_runtime" time="22.7482" status="run">
+		<properties/>
+		<system-out>test_gain_and_normalize (__main__.CreativeRuntime.test_gain_and_normalize) ... ok
+test_provider_protocols (__main__.CreativeRuntime.test_provider_protocols) ... ok
+test_real_gguf (__main__.CreativeRuntime.test_real_gguf) ... ok
+test_schedule_and_independent_notes (__main__.CreativeRuntime.test_schedule_and_independent_notes) ... ok
+test_validation (__main__.CreativeRuntime.test_validation) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 21.378s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="developer_engine_v1" classname="developer_engine_v1" time="9.85478" status="run">
+		<properties/>
+		<system-out>test_init_cli_template_contains_a_runnable_project_and_test (__main__.DeveloperEngineV1.test_init_cli_template_contains_a_runnable_project_and_test) ... ok
+test_static_inspector_safe_fix_cli_registry_and_packaged_runtime (__main__.DeveloperEngineV1.test_static_inspector_safe_fix_cli_registry_and_packaged_runtime) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 9.219s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="runtime_private_distribution" classname="runtime_private_distribution" time="106.283" status="run">
+		<properties/>
+		<system-out>test_archive_traversal_and_duplicate_paths (__main__.Distribution.test_archive_traversal_and_duplicate_paths) ... ok
+test_authorization_not_forwarded_to_asset_host (__main__.Distribution.test_authorization_not_forwarded_to_asset_host) ... ok
+test_checksum_failure_preserves_installation (__main__.Distribution.test_checksum_failure_preserves_installation) ... ok
+test_install_lock_does_not_steal_other_install (__main__.Distribution.test_install_lock_does_not_steal_other_install) ... ok
+test_invalid_token_never_appears_in_errors (__main__.Distribution.test_invalid_token_never_appears_in_errors) ... ok
+test_missing_login_is_actionable (__main__.Distribution.test_missing_login_is_actionable) ... ok
+test_package_sanitizer_and_native_platform (__main__.Distribution.test_package_sanitizer_and_native_platform) ... ok
+test_platform_detection (__main__.Distribution.test_platform_detection) ... ok
+test_shell_entrypoints_parse (__main__.Distribution.test_shell_entrypoints_parse) ... ok
+test_termux_abi_cannot_be_relabelled_...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+</testsuite>

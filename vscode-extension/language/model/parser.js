@@ -3,6 +3,7 @@ const { parseImports } = require("./imports");
 const { parseExpression, expressionEnd } = require("./expressions");
 const cache = new Map();
 let sourceIndex = null;
+let backendFor = () => "native";
 const controls = new Set([
   "if",
   "se",
@@ -20,6 +21,14 @@ const reserved = new Set([
   "func",
   "try",
   "tente",
+  "tenta",
+  "fluxo",
+  "async",
+  "aguarda",
+  "await",
+  "fim",
+  "lanca",
+  "throw",
   "else",
   "senao",
   "finally",
@@ -105,11 +114,31 @@ function parameters(model, start, end) {
   }
   return result;
 }
+function isCatch(model,index) {
+  const {code,pairs}=model;
+  if ([".","func"].includes(code[index-1]?.value)) return false;
+  if (["catch","capture"].includes(code[index]?.value)) return true;
+  const open=pairs.get(index-1);
+  return code[index]?.value==="pegar" && code[index-1]?.value==="}" &&
+    open!==undefined && ["tenta","try","tente"].includes(code[open-1]?.value);
+}
 function functionDescriptors(model) {
   const result = [],
     occupied = new Set(),
     { code, pairs } = model;
   for (let i = 0; i < code.length; i++) {
+    if (isCatch(model,i)) continue;
+    if (code[i].value === "(" && pairs.has(i)) {
+      const close = pairs.get(i);
+      if (code[close + 1]?.value === "->") {
+        const end = expressionEnd(model, close + 2, model.code.length, true);
+        occupied.add(i);
+        result.push({ nameToken: null, asynchronous: false, start: i, paren: i,
+          close, body: close + 2, end: Math.max(close + 2, end), arrow: true,
+          parameters: parameters(model, i + 1, close) });
+        continue;
+      }
+    }
     let nameToken = null,
       paren = -1,
       start = i;
@@ -141,6 +170,7 @@ function functionDescriptors(model) {
     occupied.add(paren);
     result.push({
       nameToken,
+      asynchronous: ["fluxo", "async"].includes(code[start - 1]?.value),
       start,
       paren,
       close,
@@ -159,12 +189,18 @@ function callbackContext(model, fn) {
       continue;
     let start = open - 1;
     if (code[start]?.kind !== "identifier") continue;
-    while (
-      start >= 2 &&
-      code[start - 1]?.value === "." &&
-      code[start - 2]?.kind === "identifier"
-    )
-      start -= 2;
+    // Receivers can contain calls/indexes: api(url).get().then(...).
+    while (start >= 0) {
+      if ([")", "]"].includes(code[start]?.value) && pairs.has(start)) {
+        start = pairs.get(start) - 1;
+        continue;
+      }
+      if (code[start]?.kind === "identifier" && code[start - 1]?.value === ".") {
+        start -= 2;
+        continue;
+      }
+      break;
+    }
     let argument = 0;
     for (let cursor = open + 1; cursor < fn.start; cursor++) {
       if (code[cursor].value === ",") argument++;
@@ -213,7 +249,7 @@ function analyzeText(text, options = {}) {
   }));
   for (let i = 0; i < code.length; i++) {
     if (
-      !["catch", "capture"].includes(code[i].value) ||
+      !isCatch(model,i) ||
       code[i + 1]?.value !== "("
     )
       continue;
@@ -225,6 +261,8 @@ function analyzeText(text, options = {}) {
         end: code[model.pairs.get(body)]?.offset ?? text.length + 1,
         kind: "catch",
         parameter: code[i + 2],
+        errorType: code.slice(model.pairs.get(i-1) ?? i,i).some(token=>
+          ["aguarda","await","erro","error"].includes(token.value)) ? "ErrorValue" : undefined,
         body,
       });
   }
@@ -268,6 +306,7 @@ function analyzeText(text, options = {}) {
         parameters: details.map((p) => p.name),
         parameterDetails: details,
         bodyScope: fn.scopeId,
+        asynchronous: fn.asynchronous,
         fullStart: code[fn.start].offset,
         fullEnd: code[fn.end]?.end ?? text.length,
         returnExpressions: [],
@@ -295,11 +334,30 @@ function analyzeText(text, options = {}) {
         scope: scope.id,
         parameter: true,
         catchParameter: true,
+        type: scope.errorType,
       });
   }
   for (let i = 0; i < code.length; i++) {
     const token = code[i],
       next = code[i + 1];
+    if (["va","let","ins"].includes(token.value) && ["{","["].includes(next?.value)) {
+      const close=model.pairs.get(i+1);
+      if (close!==undefined && code[close+1]?.value==="<<") {
+        const start=close+2, finish=expressionEnd(model,start);
+        const source=parseExpression(model,start,finish), seen=new Set();
+        let element=0;
+        for (let field=i+2;field<close;field++) {
+          const name=code[field];
+          if (name.value===",") continue;
+          if (name.kind!=="identifier") break;
+          if (seen.has(name.value)) model.diagnostics.push({...name,code:"extract-duplicate",message:`Nome duplicado na extração: ${name.value}.`});
+          seen.add(name.value);
+          add("variables",name,{scope:token.scope,constant:false,
+            initializer:{kind:"extract",source,key:next.value==="{"?name.value:null,index:element++},
+            availableFrom:code[finish-1]?.end ?? name.end,fullStart:token.offset,fullEnd:code[finish-1]?.end ?? name.end});
+        }
+      }
+    }
     if (
       ["va", "let", "ins"].includes(token.value) &&
       next?.kind === "identifier" &&
@@ -310,7 +368,9 @@ function analyzeText(text, options = {}) {
       const initializer =
         start >= 0 ? parseExpression(model, start, finish) : null;
       const value = add("variables", next, {
-        constant: token.value === "ins",
+        // `va`, `let` and `ins` are parser/runtime declaration aliases. The
+        // runtime permits later assignment for all three spellings.
+        constant: false,
         initializer,
         availableFrom: code[finish - 1]?.end ?? next.end,
         fullStart: token.offset,
@@ -328,6 +388,7 @@ function analyzeText(text, options = {}) {
           defaultValue: p.defaultValue,
         }));
         value.bodyScope = anonymous.scopeId;
+        value.asynchronous = anonymous.asynchronous;
         value.kind = "function";
         value.returnExpressions = [];
       }
@@ -468,16 +529,28 @@ function analyze(document) {
     previous = cache.get(key),
     text = document.getText();
   const epoch = sourceIndex?.epoch ?? 0;
+  const backend = backendFor(document);
   if (
     previous?.version === document.version &&
+    previous.backend === backend &&
     previous.epoch === epoch &&
     previous.text === text
   )
     return previous.symbols;
   const symbols = analyzeText(text, { uri: document.uri });
+  symbols.backend = backend;
+  if (sourceIndex && document.uri?.fsPath) {
+    try {
+      for (const binding of require("./jlb-index").linkedBindings(document.uri.fsPath))
+        symbols.bindings.push({ name: binding.alias, module: binding.module, kind: "module",
+          scope: 0, offset: 0, end: 0, availableFrom: 0,
+          id: symbols.uriKey + ":jlb:" + binding.alias, uri: symbols.uri, imported: true });
+    } catch { /* Inaccessible manifests never produce speculative suggestions. */ }
+  }
   augmentSources(symbols);
   cache.set(key, {
     version: document.version,
+    backend,
     epoch: sourceIndex?.epoch ?? 0,
     text,
     symbols,
@@ -492,6 +565,10 @@ function clearAll() {
 }
 function setSourceIndex(value) {
   sourceIndex = value;
+  clearAll();
+}
+function setBackendResolver(resolver) {
+  backendFor = resolver;
   clearAll();
 }
 function getSourceIndex() {
@@ -639,6 +716,7 @@ module.exports = {
   resolveBinding,
   isCodeAt,
   setSourceIndex,
+  setBackendResolver,
   getSourceIndex,
   scopeAt,
   lookup,

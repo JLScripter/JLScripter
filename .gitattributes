@@ -1,0 +1,5 @@
+# Scripts must keep Unix line endings in Windows and Unix checkouts.
+*.sh text eol=lf
+*.py text eol=lf
+*.yml text eol=lf
+*.ps1 text eol=lf

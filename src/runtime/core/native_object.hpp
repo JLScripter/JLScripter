@@ -14,6 +14,9 @@ public:
     virtual ~NativeObject() = default;
 
     const std::string& tipo() const;
+    // Native handles are confined unless their implementation explicitly owns
+    // everything needed after an isolated interpreter is destroyed.
+    virtual bool threadTransferable() const { return false; }
     virtual std::string representar() const;
     virtual std::string paraJson() const;
     virtual bool possuiPropriedade(const std::string& nome) const;

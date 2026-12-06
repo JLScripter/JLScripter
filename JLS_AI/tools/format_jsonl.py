@@ -29,7 +29,7 @@ def format_file(path: Path) -> int:
 def main(argv: list[str]) -> int:
     if not argv:
         base = Path(__file__).resolve().parents[1] / "data"
-        paths = [base / "knowledge.jsonl", base / "examples.jsonl", base / "rules.jsonl"]
+        paths = [base / "knowledge.jsonl", base / "examples.jsonl"]
     else:
         paths = [Path(value) for value in argv]
     for path in paths:

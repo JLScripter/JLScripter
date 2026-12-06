@@ -1,4 +1,4 @@
-import [#file, #crypto, #database, #test, #image, #audio, #compress]
+import [#file, #crypto, #database, #test, #compress]
 
 va root = "tests/build/bytes-real"
 file.folder.create(root)
@@ -24,6 +24,10 @@ va empty = crypto.base64.decodificarBytes("")
 file.writeBytes(root + "/empty.bin", empty)
 test.equal(file.readBytes(root + "/empty.bin").size, 0)
 
+va unicodePath = root + "/binário-ação.bin"
+file.writeBytes(unicodePath, binary)
+test.equal(file.readBytes(unicodePath).toHex(), "00ff8041")
+
 va text = crypto.base64.decodeBytes("T2zDoSE=")
 test.equal(text.paraTexto(codificacao: "utf-8"), "Olá!")
 test.equal(crypto.sha256(text), crypto.sha256("Olá!"))
@@ -46,24 +50,6 @@ va zero = reopened.queryOne("SELECT data, typeof(data) AS kind FROM payloads WHE
 test.equal(zero.kind, "blob")
 test.equal(zero.data.size, 0)
 reopened.close()
-
-va decoded = image.fromBytes(original)
-test.isTrue(decoded.width > 0)
-test.isTrue(decoded.height > 0)
-decoded.resize(32, 24)
-va encodedImage = decoded.paraBytes()
-test.equal(image.deBytes(encodedImage).width, 32)
-test.equal(image.fromBytes(encodedImage).height, 24)
-file.writeBytes(root + "/resized.png", encodedImage)
-
-va wav = file.readBytes("tests/assets/audio-pcm-real.wav")
-va sound = audio.deBytes(wav)
-test.isTrue(sound.loaded)
-test.isTrue(sound.sampleRate > 0)
-va encodedAudio = sound.toBytes()
-test.equal(audio.fromBytes(encodedAudio).duration, sound.duration)
-test.equal(audio.fromBytes(encodedAudio).channels, sound.channels)
-file.writeBytes(root + "/audio.wav", encodedAudio)
 
 va compressed = compress.compactarBytes(original)
 test.equal(compress.gunzipBytes(compressed), original)

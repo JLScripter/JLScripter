@@ -1,4 +1,4 @@
-import [#api, #whatsapp, #file, #json, #audio, #test]
+import [#api, #whatsapp, #file, #json, #test]
 
 va root = "tests/fixtures/whatsapp"
 va receivedRoot = "tests/build/whatsapp-media"
@@ -73,10 +73,9 @@ test.equal(file.readBytes(receivedRoot + "/document.txt"), file.readBytes(root +
 va carregado = client.midia.carregar(caminho: root + "/tone.mp3")
 test.equal(carregado.id, "media-7")
 
-va wav = audio.fromBytes(file.readBytes(root + "/tone.wav"))
-wav.cut(start: 0 ms, end: 100 ms)
+va wav = file.readBytes(root + "/tone.wav")
 test.throws(func() { client.mensagem.enviarAudio("5511999999999", root + "/tone.wav") })
-test.throws(func() { client.message.sendAudio("5511999999999", { data: wav.toBytes(), filename: "false.mp3", mimeType: "audio/mpeg" }) })
+test.throws(func() { client.message.sendAudio("5511999999999", { data: wav, filename: "false.mp3", mimeType: "audio/mpeg" }) })
 test.throws(func() { client.media.upload(audioBytes, "bad\r\nname.mp3", "audio/mpeg") })
 test.throws(func() { client.media.upload(audioBytes) })
 test.throws(func() { client.media.upload(audioBytes, "file.xyz", "application/octet-stream") })
@@ -85,7 +84,7 @@ test.throws(func() { client.message.sendVideo("5511999999999", { data: audioByte
 test.throws(func() { client.media.upload(source: audioBytes, origem: audioBytes, filename: "tone.mp3") })
 va denied = whatsapp.create({ token: "invalid", phoneNumberId: "phone-123", version: "vTeste", baseUrl: "http://127.0.0.1:39204" })
 test.throws(func() { denied.message.sendAudio("5511999999999", root + "/tone.mp3") })
-for (va phoneId = 1; phoneId <= 3; phoneId++) {
+for (va phoneId = 0; phoneId < 3; phoneId++) {
     va failingIds = ["badjson", "noid", "emptyid"]
     va failing = whatsapp.create({ token: "token-de-teste", phoneNumberId: failingIds[phoneId], version: "vTeste", baseUrl: "http://127.0.0.1:39204" })
     test.throws(func() { failing.message.sendAudio("5511999999999", root + "/tone.mp3") })

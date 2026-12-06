@@ -115,215 +115,223 @@ namespace
 }
 int PackageManager::run(const std::string &command, const std::vector<std::string> &args)
 {
-    try {
-    if (std::find(args.begin(), args.end(), "--help") != args.end())
+    try
     {
-        std::cout << "jls " << command << " [pacote[@versao]] [--registry index.json] [--yes|-y] [--dry-run] [--force] [--verbose]\n";
-        return 0;
-    }
-    const auto o = options(args);
-    const auto root = projectRoot();
-    if (fs::exists(root / ".jls" / "transaction") && (o.dry || command == "list" || command == "info" || command == "search"))
-        throw JLRuntimeError(JLErrorCode::PACKAGE_REGISTRATION, "Transacao interrompida. Execute jls install --yes para recuperar.", "packages");
-    if (fs::exists(root / ".jls" / "transaction"))
-    {
-        std::cout << "Uma transacao interrompida precisa ser recuperada.\n";
-        if (!confirm(o, true))
+        if (std::find(args.begin(), args.end(), "--help") != args.end())
         {
-            std::cout << "Recuperacao cancelada.\n";
+            std::cout << "jls " << command << " [pacote[@versao]] [--registry index.json] [--yes|-y] [--dry-run] [--force] [--verbose]\n";
             return 0;
         }
-        recoverInterrupted(root);
-        std::cout << "Estado anterior recuperado. Execute o comando novamente.\n";
-        return 0;
-    }
-    auto installed = readLock(root);
-    auto roots = dependencies(root);
-    if (command == "list" || command == "packages")
-    {
-        if (!o.package.empty())
-            throw JLRuntimeError(JLErrorCode::ARGUMENT, "Uso: jls list", "packages");
-        std::cout << "Dependencias do projeto\n";
-        for (const auto &p : installed)
+        const auto o = options(args);
+        const auto root = projectRoot();
+        if (fs::exists(root / ".jls" / "transaction") && (o.dry || command == "list" || command == "info" || command == "search"))
+            throw JLRuntimeError(JLErrorCode::PACKAGE_REGISTRATION, "Transacao interrompida. Execute jls install --yes para recuperar.", "packages");
+        if (fs::exists(root / ".jls" / "transaction"))
         {
-            verifyInstalled(root, p);
-            print(p);
-        }
-        if (installed.empty())
-            std::cout << "Nenhum pacote instalado.\n";
-        return 0;
-    }
-    if (command == "install" && !o.package.empty())
-    {
-        const auto name = specifier(o.package).first;
-        if (isOfficialModule(name))
-        {
-            std::cout << "#" << name << " e uma biblioteca oficial e ja faz parte do runtime.\nProcure providers com: jls search " << name << "\n";
+            std::cout << "Uma transacao interrompida precisa ser recuperada.\n";
+            if (!confirm(o, true))
+            {
+                std::cout << "Recuperacao cancelada.\n";
+                return 0;
+            }
+            recoverInterrupted(root);
+            std::cout << "Estado anterior recuperado. Execute o comando novamente.\n";
             return 0;
         }
-        if (name == "sqlite")
+        auto installed = readLock(root);
+        auto roots = dependencies(root);
+        if (command == "list" || command == "packages")
         {
-            std::cout << "database:sqlite ja esta embutido; use import #database e database.connect(\"sqlite://dados.db\").\n";
+            if (!o.package.empty())
+                throw JLRuntimeError(JLErrorCode::ARGUMENT, "Uso: jls list", "packages");
+            std::cout << "Dependencias do projeto\n";
+            for (const auto &p : installed)
+            {
+                verifyInstalled(root, p);
+                print(p);
+            }
+            if (installed.empty())
+                std::cout << "Nenhum pacote instalado.\n";
             return 0;
         }
-    }
-    if (command == "search" || command == "info")
-    {
-        if (o.package.empty())
-            throw JLRuntimeError(JLErrorCode::ARGUMENT, "Informe o nome: jls " + command + " <pacote>", "packages");
-        PackageRegistry registry(registrySource(root, o.registry));
-        std::size_t found = 0;
-        if (command == "search")
+        if (command == "install" && !o.package.empty())
         {
-            for (const auto &p : registry.catalog())
-                if (p.name.find(o.package) != std::string::npos || p.description.find(o.package) != std::string::npos || p.integratesWith.find(o.package) != std::string::npos)
+            const auto name = specifier(o.package).first;
+            if (isOfficialModule(name))
+            {
+                std::cout << "#" << name << " e uma biblioteca oficial e ja faz parte do runtime.\nProcure providers com: jls search " << name << "\n";
+                return 0;
+            }
+            if (name == "sqlite")
+            {
+                std::cout << "database:sqlite ja esta embutido; use import #database e database.connect(\"sqlite://dados.db\").\n";
+                return 0;
+            }
+        }
+        if (command == "search" || command == "info")
+        {
+            if (o.package.empty())
+                throw JLRuntimeError(JLErrorCode::ARGUMENT, "Informe o nome: jls " + command + " <pacote>", "packages");
+            PackageRegistry registry(registrySource(root, o.registry));
+            std::size_t found = 0;
+            if (command == "search")
+            {
+                for (const auto &p : registry.catalog())
+                    if (p.name.find(o.package) != std::string::npos || p.description.find(o.package) != std::string::npos || p.integratesWith.find(o.package) != std::string::npos)
+                    {
+                        print(p);
+                        ++found;
+                    }
+            }
+            else
+            {
+                const auto requested = specifier(o.package);
+                const Package *latest = nullptr;
+                for (const auto &p : registry.catalog())
+                    if (p.name == requested.first && versionMatches(p.version, requested.second) && (!latest || versionLess(latest->version, p.version)))
+                        latest = &p;
+                if (latest)
                 {
-                    print(p);
-                    ++found;
+                    found = 1;
+                    print(*latest);
+                    std::cout << "Descricao: " << latest->description << "\nAutor: " << latest->author << "\nLicenca: " << latest->license << "\nJLScript: " << latest->jlsVersion << "\nTamanho: " << latest->size << " bytes\nPlataformas:";
+                    for (const auto &p : latest->platforms)
+                        std::cout << " " << p;
+                    std::cout << "\nArquiteturas:";
+                    for (const auto &p : latest->architectures)
+                        std::cout << " " << p;
+                    std::cout << "\nDependencias: " << mapJson(latest->dependencies) << "\nInstalado: ";
+                    const auto it = std::find_if(installed.begin(), installed.end(), [&](const auto &p)
+                                                 { return p.name == latest->name; });
+                    std::cout << (it == installed.end() ? "nao" : it->version) << "\n";
                 }
+            }
+            if (!found && command == "info")
+                throw JLRuntimeError(JLErrorCode::PACKAGE_NOT_FOUND, "Pacote/versao nao encontrado: " + o.package, "packages");
+            if (!found)
+                std::cout << "Nenhum pacote encontrado.\n";
+            return 0;
+        }
+        if (command != "install" && command != "uninstall" && command != "update")
+            throw JLRuntimeError(JLErrorCode::ARGUMENT, "Comando de pacotes desconhecido.", "packages");
+        const auto snapshotManifest = fs::exists(root / "jls.json") ? readText(root / "jls.json") : std::string{};
+        const auto snapshotLock = fs::exists(root / "jls.lock") ? readText(root / "jls.lock") : std::string{};
+        std::vector<Package> plan;
+        std::string source;
+        if (command == "uninstall")
+        {
+            if (o.package.empty())
+                throw JLRuntimeError(JLErrorCode::ARGUMENT, "Uso: jls uninstall <pacote>", "packages");
+            const auto name = specifier(o.package).first;
+            if (!roots.erase(name))
+                throw JLRuntimeError(JLErrorCode::PACKAGE_DEPENDENCY, "Pacote nao e dependencia direta: " + name, "packages", {}, {}, {}, {}, "Remova primeiro o pacote que depende dele.");
+            std::set<std::string> reachable;
+            std::function<void(const std::string &)> visit = [&](const auto &n)
+            {if(!reachable.insert(n).second)return;const auto it=std::find_if(installed.begin(),installed.end(),[&](const auto& p){return p.name==n;});if(it==installed.end())throw JLRuntimeError(JLErrorCode::PACKAGE_CORRUPT,"Dependencia nao instalada: "+n,"packages");for(const auto& d:it->dependencies)visit(d.first); };
+            for (const auto &d : roots)
+                visit(d.first);
+            if (reachable.count(name))
+                throw JLRuntimeError(JLErrorCode::PACKAGE_DEPENDENCY, "Outro pacote ainda depende de " + name, "packages");
+            for (const auto &p : installed)
+                if (reachable.count(p.name))
+                    plan.push_back(p);
+                else
+                {
+                    std::cout << "Remover ";
+                    print(p);
+                }
+            std::cout << "Projetos que usam os providers removidos poderao deixar de funcionar.\n";
         }
         else
         {
-            const auto requested = specifier(o.package);
-            const Package *latest = nullptr;
-            for (const auto &p : registry.catalog())
-                if (p.name == requested.first && versionMatches(p.version, requested.second) && (!latest || versionLess(latest->version, p.version)))
-                    latest = &p;
-            if (latest)
+            if (!o.package.empty())
             {
-                found = 1;
-                print(*latest);
-                std::cout << "Descricao: " << latest->description << "\nAutor: " << latest->author << "\nLicenca: " << latest->license << "\nJLScript: " << latest->jlsVersion << "\nTamanho: " << latest->size << " bytes\nPlataformas:";
-                for (const auto &p : latest->platforms)
-                    std::cout << " " << p;
-                std::cout << "\nArquiteturas:";
-                for (const auto &p : latest->architectures)
-                    std::cout << " " << p;
-                std::cout << "\nDependencias: " << mapJson(latest->dependencies) << "\nInstalado: ";
-                const auto it = std::find_if(installed.begin(), installed.end(), [&](const auto &p)
-                                             { return p.name == latest->name; });
-                std::cout << (it == installed.end() ? "nao" : it->version) << "\n";
+                const auto requested = specifier(o.package);
+                if (command == "update" && !roots.count(requested.first))
+                    throw JLRuntimeError(JLErrorCode::PACKAGE_NOT_FOUND, "Pacote nao e dependencia direta: " + requested.first, "packages");
+                if (command == "install")
+                    roots[requested.first] = requested.second;
             }
-        }
-        if (!found && command == "info")
-            throw JLRuntimeError(JLErrorCode::PACKAGE_NOT_FOUND, "Pacote/versao nao encontrado: " + o.package, "packages");
-        if (!found)
-            std::cout << "Nenhum pacote encontrado.\n";
-        return 0;
-    }
-    if (command != "install" && command != "uninstall" && command != "update")
-        throw JLRuntimeError(JLErrorCode::ARGUMENT, "Comando de pacotes desconhecido.", "packages");
-    const auto snapshotManifest = fs::exists(root / "jls.json") ? readText(root / "jls.json") : std::string{};
-    const auto snapshotLock = fs::exists(root / "jls.lock") ? readText(root / "jls.lock") : std::string{};
-    std::vector<Package> plan;
-    std::string source;
-    if (command == "uninstall")
-    {
-        if (o.package.empty())
-            throw JLRuntimeError(JLErrorCode::ARGUMENT, "Uso: jls uninstall <pacote>", "packages");
-        const auto name = specifier(o.package).first;
-        if (!roots.erase(name))
-            throw JLRuntimeError(JLErrorCode::PACKAGE_DEPENDENCY, "Pacote nao e dependencia direta: " + name, "packages", {}, {}, {}, {}, "Remova primeiro o pacote que depende dele.");
-        std::set<std::string> reachable;
-        std::function<void(const std::string &)> visit = [&](const auto &n)
-        {if(!reachable.insert(n).second)return;const auto it=std::find_if(installed.begin(),installed.end(),[&](const auto& p){return p.name==n;});if(it==installed.end())throw JLRuntimeError(JLErrorCode::PACKAGE_CORRUPT,"Dependencia nao instalada: "+n,"packages");for(const auto& d:it->dependencies)visit(d.first); };
-        for (const auto &d : roots)
-            visit(d.first);
-        if (reachable.count(name))
-            throw JLRuntimeError(JLErrorCode::PACKAGE_DEPENDENCY, "Outro pacote ainda depende de " + name, "packages");
-        for (const auto &p : installed)
-            if (reachable.count(p.name))
-                plan.push_back(p);
-            else
+            if (roots.empty())
             {
-                std::cout << "Remover ";
+                std::cout << "Nenhuma dependencia para instalar/atualizar.\n";
+                return 0;
+            }
+            // Locked installs can restore verified artifacts completely offline.
+            const bool offline = command == "install" && o.package.empty() && !installed.empty() && o.registry.empty();
+            if (!offline)
+                source = registrySource(root, o.registry);
+            PackageRegistry registry(offline ? "" : source);
+            auto requestedRoots = roots;
+            if (command == "update" && !o.package.empty())
+            {
+                const auto target = specifier(o.package).first;
+                for (const auto &p : installed)
+                    if (p.name != target && requestedRoots.count(p.name))
+                        requestedRoots[p.name] = p.version;
+            }
+            plan = registry.resolve(requestedRoots, installed, command == "update");
+            if (command == "install" && !o.package.empty())
+            {
+                const auto requested = specifier(o.package);
+                const auto p = std::find_if(plan.begin(), plan.end(), [&](const auto &q)
+                                            { return q.name == requested.first; });
+                roots[requested.first] = requested.second == "latest" ? "^" + p->version : requested.second;
+            }
+            std::cout << "Plano de " << (command == "update" ? "atualizacao" : "instalacao") << "\n";
+            for (const auto &p : plan)
+            {
                 print(p);
+                std::cout << "  " << p.size << " bytes; destino .jls/packages/" << p.name << "\n";
+                if (p.type != "module")
+                    std::cout << "  Atencao: contem componentes nativos.\n";
+                if (o.verbose)
+                    std::cout << "  SHA256: " << p.sha256 << "\n  Origem: " << p.source << "\n";
             }
-        std::cout << "Projetos que usam os providers removidos poderao deixar de funcionar.\n";
-    }
-    else
-    {
-        if (!o.package.empty())
-        {
-            const auto requested = specifier(o.package);
-            if (command == "update" && !roots.count(requested.first))
-                throw JLRuntimeError(JLErrorCode::PACKAGE_NOT_FOUND, "Pacote nao e dependencia direta: " + requested.first, "packages");
-            if (command == "install")
-                roots[requested.first] = requested.second;
         }
-        if (roots.empty())
+        bool changed = o.force || plan.size() != installed.size() || roots != dependencies(root);
+        if (!snapshotLock.empty())
         {
-            std::cout << "Nenhuma dependencia para instalar/atualizar.\n";
+            JsonDocument previousLock(snapshotLock);
+            changed = changed || mapField(previousLock.value, "dependencies") != roots;
+        }
+        for (const auto &p : plan)
+        {
+            const auto it = std::find_if(installed.begin(), installed.end(), [&](const auto &q)
+                                         { return q.name == p.name && q.version == p.version && q.sha256 == p.sha256; });
+            if (it == installed.end() || !fs::exists(root / ".jls" / "packages" / p.name))
+                changed = true;
+            else if (!o.force)
+                verifyInstalled(root, *it);
+        }
+        if (o.dry)
+        {
+            std::cout << "+ manifesto jls.json\n+ lockfile jls.lock\nNenhuma alteracao foi realizada.\n";
             return 0;
         }
-        // Locked installs can restore verified artifacts completely offline.
-        const bool offline = command == "install" && o.package.empty() && !installed.empty() && o.registry.empty();
-        if (!offline)
-            source = registrySource(root, o.registry);
-        PackageRegistry registry(offline ? "" : source);
-        auto requestedRoots = roots;
-        if (command == "update" && !o.package.empty()) {
-            const auto target = specifier(o.package).first;
-            for (const auto& p : installed)
-                if (p.name != target && requestedRoots.count(p.name)) requestedRoots[p.name] = p.version;
-        }
-        plan = registry.resolve(requestedRoots, installed, command == "update");
-        if (command == "install" && !o.package.empty())
+        if (!changed)
         {
-            const auto requested = specifier(o.package);
-            const auto p = std::find_if(plan.begin(), plan.end(), [&](const auto &q)
-                                        { return q.name == requested.first; });
-            roots[requested.first] = requested.second == "latest" ? "^" + p->version : requested.second;
+            for (const auto &p : plan)
+                std::cout << p.name << "@" << p.version << " ja esta instalado.\n";
+            return 0;
         }
-        std::cout << "Plano de " << (command == "update" ? "atualizacao" : "instalacao") << "\n";
-        for (const auto &p : plan)
+        if (!confirm(o, command == "uninstall"))
         {
-            print(p);
-            std::cout << "  " << p.size << " bytes; destino .jls/packages/" << p.name << "\n";
-            if (p.type != "module")
-                std::cout << "  Atencao: contem componentes nativos.\n";
-            if (o.verbose)
-                std::cout << "  SHA256: " << p.sha256 << "\n  Origem: " << p.source << "\n";
+            std::cout << "Instalacao " << (command == "uninstall" ? "/ remocao " : "") << "cancelada.\n";
+            return 0;
         }
-    }
-    bool changed = o.force || plan.size() != installed.size() || roots != dependencies(root);
-    if (!snapshotLock.empty()) {
-        JsonDocument previousLock(snapshotLock);
-        changed = changed || mapField(previousLock.value, "dependencies") != roots;
-    }
-    for (const auto &p : plan)
-    {
-        const auto it = std::find_if(installed.begin(), installed.end(), [&](const auto &q)
-                                     { return q.name == p.name && q.version == p.version && q.sha256 == p.sha256; });
-        if (it == installed.end() || !fs::exists(root / ".jls" / "packages" / p.name))
-            changed = true;
-        else if (!o.force)
-            verifyInstalled(root, *it);
-    }
-    if (o.dry)
-    {
-        std::cout << "+ manifesto jls.json\n+ lockfile jls.lock\nNenhuma alteracao foi realizada.\n";
+        const auto manifest = manifestText(root, snapshotManifest, roots, source);
+        applyPlan(root, plan, manifest, snapshotManifest, snapshotLock, o.force);
+        std::cout << "Pacotes, providers, jls.json e jls.lock atualizados com sucesso.\n";
         return 0;
     }
-    if (!changed)
+    catch (const JLRuntimeError &)
     {
-        for (const auto &p : plan)
-            std::cout << p.name << "@" << p.version << " ja esta instalado.\n";
-        return 0;
-    }
-    if (!confirm(o, command == "uninstall"))
-    {
-        std::cout << "Instalacao " << (command == "uninstall" ? "/ remocao " : "") << "cancelada.\n";
-        return 0;
-    }
-    const auto manifest = manifestText(root, snapshotManifest, roots, source);
-    applyPlan(root, plan, manifest, snapshotManifest, snapshotLock, o.force);
-    std::cout << "Pacotes, providers, jls.json e jls.lock atualizados com sucesso.\n";
-    return 0;
-    } catch(const JLRuntimeError&) {
         throw;
-    } catch(const std::exception& error) {
-        throw JLRuntimeError(JLErrorCode::PACKAGE_REGISTRATION,error.what(),"packages",{}, {}, {}, {},"Confira permissoes e arquivos em uso; o backup de transacao foi preservado quando necessario.");
+    }
+    catch (const std::exception &error)
+    {
+        throw JLRuntimeError(JLErrorCode::PACKAGE_REGISTRATION, error.what(), "packages", {}, {}, {}, {}, "Confira permissoes e arquivos em uso; o backup de transacao foi preservado quando necessario.");
     }
 }
 std::vector<std::string> PackageManager::verifyProject(const fs::path &start)
@@ -336,7 +344,8 @@ std::vector<std::string> PackageManager::verifyProject(const fs::path &start)
             throw JLRuntimeError(JLErrorCode::PACKAGE_REGISTRATION, "Transacao de pacotes pendente.", "packages");
         const auto deps = dependencies(root);
         const auto packages = readLock(root);
-        if (fs::exists(root / "jls.lock")) {
+        if (fs::exists(root / "jls.lock"))
+        {
             JsonDocument lock(readText(root / "jls.lock"));
             if (mapField(lock.value, "dependencies") != deps)
                 throw JLRuntimeError(JLErrorCode::PACKAGE_CORRUPT, "Raizes do lockfile divergem do manifesto; execute jls install.", "packages");

@@ -59,4 +59,7 @@ function walk(dir) {
   }
 }
 walk(root);
+walk(path.resolve(root, "../tests/editor"));
+const toolsRoot = path.resolve(root, "../vscode-extension-tools");
+if (fs.existsSync(toolsRoot)) walk(toolsRoot);
 console.log("JavaScript/JSON validation PASS: " + count + " JS files");

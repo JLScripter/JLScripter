@@ -1,0 +1,68 @@
+import [#ui, #style]
+
+va app = ui.window()
+app.backend("web")
+app.title("JLScript UI V3 Events")
+va count = 0
+
+func increment(event) {
+    count = count + 1
+    app.text("counter", "Contagem: " + count)
+    mostrar("UI_V3_CLICK=" + count)
+}
+func typed(event) {
+    app.text("mirror", event.value)
+    mostrar("UI_V3_INPUT=" + app.value("entry"))
+}
+func changed(event) {
+    mostrar("UI_V3_CHECKED=" + app.value("choice"))
+}
+func selected(event) {
+    mostrar("UI_V3_SELECTED=" + app.value("select"))
+}
+func slow(event) {
+    mostrar("UI_V3_SLOW_START")
+    wait(600 ms)
+    app.text("slow", "Concluído")
+    mostrar("UI_V3_SLOW_END")
+}
+func fail(event) {
+    mostrar(variavelInexistenteParaTesteUI)
+}
+func exitWindow(event) {
+    app.close()
+}
+func loopUntilClosed(event) {
+    mostrar("UI_V3_LOOP_START")
+    while (true) { va iteration = 1 }
+}
+
+app.ui({
+    main(class="container") {
+        h1(id="counter") = "Contagem: 0"
+        input(id="entry", ariaLabel="Entry", placeholder="Digite aqui", input=typed)
+        p(id="mirror") = ""
+        checkbox(id="choice", change=changed) = "Aceito"
+        select(id="select", ariaLabel="Options", change=selected) {
+            option(value="first") = "Primeiro"
+            option(value="second") = "Segundo"
+        }
+        row {
+            button(id="increment", click=increment) = "Incrementar"
+            button(id="slow", click=slow) = "Operação lenta"
+            button(id="fail", click=fail) = "Erro controlado"
+            button(id="exit", click=exitWindow) = "Fechar"
+        }
+        button(click=loopUntilClosed) = "Loop cancelável"
+    }
+})
+app.style({
+    width: 800px,
+    height: 600px,
+    background: "#101018",
+    color: "#f5f5fa",
+    padding: 24px,
+    gap: 12px
+})
+app.open()
+mostrar("UI_V3_EVENTS_CLOSED")

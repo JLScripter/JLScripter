@@ -1,2 +1,0 @@
-import [#audio, #crypto]
-audio.fromBytes(crypto.base64.decodeBytes("AP+AQQ=="))

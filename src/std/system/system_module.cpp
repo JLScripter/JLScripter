@@ -1,122 +1,192 @@
 #include "std/system/system_module.hpp"
-
-#include "runtime/core/list.hpp"
-
+#include "std/common/module_utils.hpp"
+#include "std/fs/fs_operations.hpp"
+#include "runtime/files/file_service.hpp"
 #include <cstdlib>
-#include <filesystem>
-#include <fstream>
-#include <stdexcept>
+#ifdef _WIN32
+#include <windows.h>
+#else
+#include <pwd.h>
+#include <sys/utsname.h>
+#include <unistd.h>
+#endif
 
-namespace fs = std::filesystem;
-
-namespace
-{
-        std::string texto(const std::vector<Value> &argumentos, size_t indice, const std::string &nome)
-        {
-                if (argumentos.size() <= indice || argumentos[indice].tipo != ValueType::STRING)
-                        throw std::runtime_error(nome + " espera texto no argumento " + std::to_string(indice + 1) + ".");
-                return argumentos[indice].texto;
-        }
-
-        Value listaDiretorio(const fs::path &caminho)
-        {
-                auto *lista = new List();
-                for (const auto &item : fs::directory_iterator(caminho))
-                        lista->adicionar(Value::fromString(item.path().filename().string()));
-                return Value::fromLista(lista);
-        }
+namespace {
+    std::string architecture() {
+        #if defined(__aarch64__) || defined(_M_ARM64)
+        return "arm64";
+        #elif defined(__arm__) || defined(_M_ARM)
+        return "arm";
+        #elif defined(__x86_64__) || defined(_M_X64)
+        return "x64";
+        #else
+        return "x86";
+        #endif
+    }
+    std::string hostArchitecture() {
+        #ifdef _WIN32
+        SYSTEM_INFO info {
+    };
+    GetNativeSystemInfo(& info);
+    switch (info.wProcessorArchitecture) {
+        case PROCESSOR_ARCHITECTURE_AMD64: return "x64";
+        case PROCESSOR_ARCHITECTURE_INTEL: return "x86";
+        case PROCESSOR_ARCHITECTURE_ARM64: return "arm64";
+        case PROCESSOR_ARCHITECTURE_ARM: return "arm";
+        default: return "unknown";
+    }
+    #else
+    utsname info {
+};
+if (uname(& info) != 0) return "unknown";
+const std::string machine = info.machine;
+if (machine == "x86_64" || machine == "amd64") return "x64";
+if (machine == "aarch64" || machine == "arm64") return "arm64";
+if (machine.rfind("arm", 0) == 0) return "arm";
+if (machine == "i386" || machine == "i686") return "x86";
+return machine;
+#endif
 }
-
-Module *SystemModule::criar()
-{
-        auto *sistema = new Module("system");
-        auto *arquivo = new Module("system.file");
-        auto *pasta = new Module("system.folder");
-
-        sistema->definirNativo("os", [](const std::vector<Value> &)
-                               {
-#ifdef _WIN32
-                                       return Value::fromString("windows");
-#elif __APPLE__
-                                       return Value::fromString("macos");
-#elif __linux__
-                                       return Value::fromString("linux");
-#else
-                                       return Value::fromString("desconhecido");
+std::string username() {
+    #ifdef _WIN32
+    wchar_t name[32768];
+    DWORD count = 32768;
+    if (GetUserNameW(name, & count) && count > 1) {
+        const int length = WideCharToMultiByte(CP_UTF8, 0, name, static_cast < int >(count - 1),
+            nullptr, 0, nullptr, nullptr);
+        std::string result(static_cast < std::size_t >(length), '\0');
+        WideCharToMultiByte(CP_UTF8, 0, name, static_cast < int >(count - 1), result.data(), length,
+            nullptr, nullptr);
+        return result;
+    }
+    #else
+    passwd entry {
+},
+* result = nullptr;
+std::vector < char > buffer(65536);
+if (getpwuid_r(geteuid(), & entry, buffer.data(), buffer.size(),
+    & result) == 0 && result && entry.pw_name) return entry.pw_name;
 #endif
-                               });
-        sistema->definirNativo("so", [](const std::vector<Value> &)
-                               {
-#ifdef _WIN32
-                                       return Value::fromString("windows");
-#elif __APPLE__
-                                       return Value::fromString("macos");
-#elif __linux__
-                                       return Value::fromString("linux");
-#else
-                                       return Value::fromString("desconhecido");
-#endif
-                               });
-        sistema->definirNativo("architecture", [](const std::vector<Value> &)
-                               { return Value::fromString(sizeof(void *) == 8 ? "x64" : "x86"); });
-        sistema->definirNativo("arquitetura", [](const std::vector<Value> &)
-                               { return Value::fromString(sizeof(void *) == 8 ? "x64" : "x86"); });
-        sistema->definirNativo("username", [](const std::vector<Value> &)
-                               { const char* v = std::getenv("USERNAME"); if (!v) v = std::getenv("USER"); return Value::fromString(v ? v : ""); });
-        sistema->definirNativo("usuario", [](const std::vector<Value> &)
-                               { const char* v = std::getenv("USERNAME"); if (!v) v = std::getenv("USER"); return Value::fromString(v ? v : ""); });
-
-        arquivo->definirNativo("exists", [](const std::vector<Value> &a)
-                               { return Value::fromBoolean(fs::exists(texto(a, 0, "system.file.exists"))); });
-        arquivo->definirNativo("existe", [](const std::vector<Value> &a)
-                               { return Value::fromBoolean(fs::exists(texto(a, 0, "sistema.arquivo.existe"))); });
-        arquivo->definirNativo("read", [](const std::vector<Value> &a)
-                               { std::ifstream e(texto(a, 0, "system.file.read"), std::ios::binary); if (!e) throw std::runtime_error("Nao foi possivel abrir o arquivo."); return Value::fromString(std::string((std::istreambuf_iterator<char>(e)), {})); });
-        arquivo->definirNativo("ler", [](const std::vector<Value> &a)
-                               { std::ifstream e(texto(a, 0, "sistema.arquivo.ler"), std::ios::binary); if (!e) throw std::runtime_error("Nao foi possivel abrir o arquivo."); return Value::fromString(std::string((std::istreambuf_iterator<char>(e)), {})); });
-        auto escrever = [](const std::vector<Value> &a)
-        { const auto caminho = texto(a, 0, "file.write"); std::ofstream s(caminho, std::ios::binary); if (!s) throw std::runtime_error("Nao foi possivel escrever o arquivo."); s << texto(a, 1, "file.write"); return Value::null(); };
-        arquivo->definirNativo("write", escrever);
-        arquivo->definirNativo("escrever", escrever);
-        arquivo->definirNativo("create", escrever);
-        arquivo->definirNativo("criar", escrever);
-        auto apagar = [](const std::vector<Value> &a)
-        { return Value::fromBoolean(fs::remove(texto(a, 0, "file.delete"))); };
-        arquivo->definirNativo("delete", apagar);
-        arquivo->definirNativo("apagar", apagar);
-        auto tamanho = [](const std::vector<Value> &a)
-        { return Value::fromNumber(static_cast<double>(fs::file_size(texto(a, 0, "file.size")))); };
-        arquivo->definirNativo("size", tamanho);
-        arquivo->definirNativo("tamanho", tamanho);
-        auto extensao = [](const std::vector<Value> &a)
-        { return Value::fromString(fs::path(texto(a, 0, "file.extension")).extension().string()); };
-        arquivo->definirNativo("extension", extensao);
-        arquivo->definirNativo("extensao", extensao);
-
-        auto criarPasta = [](const std::vector<Value> &a)
-        { return Value::fromBoolean(fs::create_directories(texto(a, 0, "folder.create"))); };
-        pasta->definirNativo("create", criarPasta);
-        pasta->definirNativo("criar", criarPasta);
-        auto apagarPasta = [](const std::vector<Value> &a)
-        { return Value::fromNumber(static_cast<double>(fs::remove_all(texto(a, 0, "folder.delete")))); };
-        pasta->definirNativo("delete", apagarPasta);
-        pasta->definirNativo("apagar", apagarPasta);
-        auto listar = [](const std::vector<Value> &a)
-        { return listaDiretorio(texto(a, 0, "folder.list")); };
-        pasta->definirNativo("list", listar);
-        pasta->definirNativo("listar", listar);
-        pasta->definirNativo("current", [](const std::vector<Value> &)
-                             { return Value::fromString(fs::current_path().string()); });
-        pasta->definirNativo("atual", [](const std::vector<Value> &)
-                             { return Value::fromString(fs::current_path().string()); });
-        auto entrar = [](const std::vector<Value> &a)
-        { fs::current_path(texto(a, 0, "folder.cd")); return Value::fromString(fs::current_path().string()); };
-        pasta->definirNativo("cd", entrar);
-        pasta->definirNativo("entrar", entrar);
-
-        sistema->definir("file", Value::fromModule(arquivo));
-        sistema->definir("arquivo", Value::fromModule(arquivo));
-        sistema->definir("folder", Value::fromModule(pasta));
-        sistema->definir("pasta", Value::fromModule(pasta));
-        return sistema;
+for (const auto * key: {
+    "USERNAME",
+    "USER"
+    }) if (const auto * value = std::getenv(key); value && * value) return value;
+return "";
+}
+}
+Module * SystemModule::criar() {
+    auto * system = new Module("system");
+    auto * file = new Module("system.file");
+    auto * folder = new Module("system.folder");
+    system->definirNativo("os", [](const std::vector < Value > & args) {
+        ModuleUtils::quantidade(args, 0, 0, "system.os");
+            #ifdef _WIN32
+            return Value::fromString("windows");
+            #elif defined(__APPLE__)
+            return Value::fromString("macos");
+            #elif defined(__linux__)
+            return Value::fromString("linux");
+            #else
+            return Value::fromString("unknown");
+            #endif
+        });
+    system->definirNativo("architecture", [](const std::vector < Value > & args) {
+        ModuleUtils::quantidade(args, 0, 0,
+            "system.architecture"); return Value::fromString(architecture());
+        });
+    system->definirNativo("hostArchitecture", [](const std::vector < Value > & args) {
+        ModuleUtils::quantidade(args, 0, 0,
+            "system.hostArchitecture"); return Value::fromString(hostArchitecture());
+        });
+    system->definirNativo("username", [](const std::vector < Value > & args) {
+        ModuleUtils::quantidade(args, 0, 0,
+            "system.username"); return Value::fromString(username());
+        });
+    system->definirAliasNativo("so", "os");
+    system->definirAliasNativo("arquitetura", "architecture");
+    system->definirAliasNativo("arquiteturaMaquina", "hostArchitecture");
+    system->definirAliasNativo("usuario", "username");
+    file->definirNativo("exists", [](const std::vector < Value > & args) {
+        ModuleUtils::quantidade(args, 1, 1,
+            "system.file.exists"); return Value::fromBoolean(jls::files::FileService::local().info(ModuleUtils::texto(args,
+                
+            0, "system.file.exists")).exists);
+        });
+    file->definirNativo("read", [](const std::vector < Value > & args) {
+        ModuleUtils::quantidade(args, 1, 1,
+            "system.file.read"); return Value::fromString(jls::files::FileService::local().readRaw(ModuleUtils::texto(args,
+                
+            0, "system.file.read")));
+        });
+    file->definirNativo("write", [](const std::vector < Value > & args) {
+        ModuleUtils::quantidade(args, 2, 2, "system.file.write");
+            const auto path = ModuleUtils::texto(args, 0,
+                "system.file.write"); const auto text = ModuleUtils::texto(args, 1,
+                    "system.file.write");
+            jls::files::FileService::local().write(path, text); return Value::null();
+        });
+    file->definirNativo("delete", [](const std::vector < Value > & args) {
+        ModuleUtils::quantidade(args, 1, 1,
+            "system.file.delete"); return Value::fromBoolean(jls::files::FileService::local().remove(ModuleUtils::texto(args,
+                
+            0, "system.file.delete")));
+        });
+    file->definirNativo("size", [](const std::vector < Value > & args) {
+        ModuleUtils::quantidade(args, 1, 1,
+            "system.file.size"); const auto path = ModuleUtils::texto(args, 0, "system.file.size");
+            const auto service = jls::files::FileService::local(); service.regular(service.path(path),
+                
+                "system.file.size"); return Value::fromNumber(static_cast < double >(jls::files::FileService::local().info(path).size));
+        });
+    file->definirNativo("extension", [](const std::vector < Value > & args) {
+        ModuleUtils::quantidade(args, 1, 1,
+            "system.file.extension"); return Value::fromString(jls::files::FileService::local().path(ModuleUtils::texto(args,
+                
+            0, "system.file.extension")).extension().u8string());
+        });
+    file->definirAliasNativo("existe", "exists");
+    file->definirAliasNativo("ler", "read");
+    file->definirAliasNativo("escrever", "write");
+    file->definirAliasNativo("create", "write");
+    file->definirAliasNativo("criar", "write");
+    file->definirAliasNativo("apagar", "delete");
+    file->definirAliasNativo("tamanho", "size");
+    file->definirAliasNativo("extensao", "extension");
+    folder->definirNativo("create", [](const std::vector < Value > & args) {
+        ModuleUtils::quantidade(args, 1, 1,
+            "system.folder.create"); return Value::fromBoolean(FsOperations::createDirectory(ModuleUtils::texto(args,
+                
+            0, "system.folder.create")));
+        });
+    folder->definirNativo("delete", [](const std::vector < Value > & args) {
+        ModuleUtils::quantidade(args, 1, 2,
+            "system.folder.delete"); return Value::fromNumber(static_cast < double >(FsOperations::removeDirectory(ModuleUtils::texto(args,
+                
+            0, "system.folder.delete"), args.size() == 2 && FsOperations::recursiveRemoval(args[1]))));
+        });
+    folder->definirNativo("list", [](const std::vector < Value > & args) {
+        ModuleUtils::quantidade(args, 1, 1,
+            "system.folder.list"); return FsOperations::listNames(ModuleUtils::texto(args, 0,
+            "system.folder.list"));
+        });
+    folder->definirNativo("current", [](const std::vector < Value > & args) {
+        ModuleUtils::quantidade(args, 0, 0,
+            "system.folder.current"); return Value::fromString(FsOperations::currentDirectory());
+        });
+    folder->definirNativo("cd", [](const std::vector < Value > & args) {
+        ModuleUtils::quantidade(args, 1, 1,
+            "system.folder.cd"); return Value::fromString(FsOperations::changeDirectory(ModuleUtils::texto(args,
+                
+            0, "system.folder.cd")));
+        });
+    folder->definirAliasNativo("criar", "create");
+    folder->definirAliasNativo("apagar", "delete");
+    folder->definirAliasNativo("listar", "list");
+    folder->definirAliasNativo("atual", "current");
+    folder->definirAliasNativo("entrar", "cd");
+    system->definir("file", Value::fromModule(file));
+    system->definir("arquivo", Value::fromModule(file));
+    system->definir("folder", Value::fromModule(folder));
+    system->definir("pasta", Value::fromModule(folder));
+    return system;
 }

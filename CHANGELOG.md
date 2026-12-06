@@ -1,5 +1,17 @@
 # Changelog
 
+## Correcao do nucleo — 2026-11-12 (checkout 3.2.0)
+
+- **Migracao necessaria:** indices de listas/texto, buscas e callbacks padronizados
+  em base zero. Removida a ambiguidade entre 0 e 1; fim exclusivo e insercao ao
+  final usam tamanho. [Guia de migracao](docs/migration/zero-based-indices.md).
+- Controle de fluxo invalido rejeitado no parser, sem encerrar o processo nativo;
+  switch usa default como fallback e consome seu proprio break.
+- Imports repetidos do mesmo modulo sao idempotentes; colisao de nomes, ciclos e
+  arquivos ausentes preservam diagnosticos especificos. `#file` continua deprecated.
+- Variaveis `va/let/ins`, escopos, retorno, async e freeze mantem os contratos
+  existentes. [Semantica verificada](docs/language/core-semantics.md).
+
 ## v3.2.0 — 2026-10-07
 
 ### Versão oficial do projeto

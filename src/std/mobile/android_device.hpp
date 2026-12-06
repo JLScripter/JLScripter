@@ -5,6 +5,9 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include <map>
+#include <mutex>
+#include <chrono>
 
 class AndroidDevice final : public MobileDevice
 {
@@ -15,6 +18,9 @@ public:
     Value executarMetodo(const std::string &nome, const std::vector<Value> &argumentos) override;
 
 private:
+    struct Cached { std::string text; std::chrono::steady_clock::time_point expiry; };
+    mutable std::recursive_mutex cacheMutex;
+    mutable std::map<std::string,Cached> cache;
     std::string consultarTexto(const std::vector<std::string> &argumentos, const std::string &recurso) const;
     Value bateria(bool ingles) const;
     Value armazenamento(bool ingles) const;

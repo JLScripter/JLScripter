@@ -1,0 +1,4 @@
+import #file
+file.escrever("smart-stop-ready.txt", "ready")
+ler("SMART_STOP: ")
+file.escrever("smart-stop-result.txt", "NAO_DEVE_CONTINUAR")

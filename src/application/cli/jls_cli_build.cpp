@@ -1,3 +1,5 @@
+#include "application/dev/universal_manifest.hpp"
+#include "runtime/modules/library_manifest.hpp"
 #include "application/cli/jls_cli.hpp"
 #include "application/cli/terminal.hpp"
 #include "application/cli/console.hpp"
@@ -39,7 +41,8 @@ int JlsCli::executarProjeto(const std::vector<std::string> &argumentos)
         return cliExit(CliExitCode::Usage);
     }
 
-    const fs::path path = fs::u8path(parsed.positionals.front());
+    fs::path path = fs::u8path(parsed.positionals.front());
+    if (path.extension() == ".jlb") path = jls::libraries::entryFor(path);
     if (path.extension() != ".jls")
     {
         TerminalConsole::erro("jls run aceita somente .jls. Bytecode pode ser validado com 'jls verify-bytecode'.");
@@ -178,23 +181,29 @@ int JlsCli::compilarProjeto(const std::vector<std::string> &argumentos)
         return cliExit(CliExitCode::Usage);
     }
     const std::string explicitEntry = parsed.positionals.empty() ? std::string{} : parsed.positionals.front();
-    const auto manifest = ProjectManifest::find(explicitEntry.empty() ? fs::current_path() : fs::u8path(explicitEntry));
-    const std::string target = parsed.has("target") ? parsed.value("target") : (manifest ? manifest->target : std::string{});
+    auto manifest = ProjectManifest::find(explicitEntry.empty() ? fs::current_path() : fs::u8path(explicitEntry));
+    if (UniversalManifest::activeProject) manifest = *UniversalManifest::activeProject;
+    else if (auto package = UniversalManifest::load(fs::current_path())) {
+        if (explicitEntry.empty() || UniversalManifest::inside(fs::current_path(), fs::absolute(fs::u8path(explicitEntry)))) manifest = package->manifest;
+    }
+    const bool disc = argumentos.front()=="disc";
+    const std::string target = parsed.has("target") ? parsed.value("target") : (disc ? "windows" : (manifest ? manifest->target : std::string{}));
     if (!target.empty())
     {
-        if (parsed.has("output"))
+        if (target != "windows" && target != "windows-x64")
         {
-            TerminalConsole::erro("--output pertence ao compilador nativo legado; builds por target usam dist/<target>/.");
+            TerminalConsole::erro("Target não suportado: " + target + ". Use windows ou windows-x64.");
             return cliExit(CliExitCode::Usage);
         }
         const fs::path entry = ProjectManifest::resolveEntry(manifest, explicitEntry);
+        const fs::path output = parsed.has("output") ? fs::absolute(fs::u8path(parsed.value("output"))) : fs::path{};
         std::cout << "[ JLScript Build ]\n\nApp: "
                   << (manifest ? manifest->name : entry.stem().u8string())
                   << "\nTarget: " << target
                   << "\nMode: " << (parsed.has("debug") ? "Debug" : "Release") << "\n\n";
         const BuildResult result = BuildManager::build({entry, target,
                                                         parsed.has("debug") ? BuildMode::Debug : BuildMode::Release,
-                                                        manifest, parsed.has("verbose") || verbose});
+                                                        manifest, parsed.has("verbose") || verbose, output, disc});
         TerminalConsole::sucesso("Build concluído.");
         std::cout << "\nOutput:\n"
                   << result.artifact.u8string() << "\n";

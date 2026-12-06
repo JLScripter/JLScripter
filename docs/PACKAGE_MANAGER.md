@@ -15,12 +15,12 @@ jls install                 # restaura dependências do manifesto/lock
 jls install postgresql --force --yes
 jls uninstall postgresql
 jls update postgresql
-jls update                 # todas as dependências dentro dos intervalos
+jls update --packages      # todas as dependências dentro dos intervalos
 jls list                   # packages é alias
 jls search database
 jls info postgresql
 jls doctor
-jls self-update check      # atualiza a linguagem, não as dependências
+jls update check           # verifica a linguagem, não as dependências
 ```
 
 `--yes`/`-y` confirma explicitamente. Sem entrada disponível o comando falha
@@ -35,8 +35,10 @@ depois; `não` com acento também é aceito. Há regressão específica em ConPT
 real, além dos testes com entrada redirecionada.
 
 No JLShell, os mesmos comandos chegam à mesma CLI/PackageManager.
-`lib install/remove/search/list` é alias depreciado. `jls update check` e
-`jls update --check` mantêm a checagem legada de atualização da linguagem.
+`lib install/remove/search/list` é alias depreciado. `jls update` atualiza a
+linguagem; `jls update check` e `jls update --check` apenas consultam a versão.
+`jls self-update` permanece como alias. Use `--packages` explicitamente para
+atualizar todas as dependências, ou informe o nome de um pacote.
 
 ## Registry, manifesto e lockfile
 

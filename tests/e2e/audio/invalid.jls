@@ -1,2 +1,0 @@
-import #audio
-audio.abrir("tests/build/audio-playback/invalid.wav")

@@ -37,10 +37,13 @@ struct FunctionSpec
     std::string documentation;
     std::vector<std::string> languages{"pt-BR", "en"};
     std::string qualifiedName;
+    // Opt-in for overloads whose handler distinguishes omitted trailing values
+    // from explicit null. Existing specifications retain padded defaults.
+    bool omitMissingTrailingParameters = false;
 
     void validateDefinition() const;
-    std::vector<Value> bind(const CallArguments &arguments) const;
-    void validateReturn(const Value &value) const;
+    std::vector<Value> bind(const CallArguments &arguments, const std::string &calledName = {}) const;
+    void validateReturn(const Value &value, const std::string &calledName = {}) const;
 };
 
 namespace NativeValidation

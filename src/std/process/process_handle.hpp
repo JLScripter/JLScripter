@@ -20,7 +20,7 @@ public:
 #else
     explicit ProcessHandle(pid_t pid);
 #endif
-    ~ProcessHandle() override;
+    ~ProcessHandle() noexcept override;
 
     bool possuiPropriedade(const std::string &nome) const override;
     Value obterPropriedade(const std::string &nome) const override;
@@ -35,10 +35,11 @@ private:
 #else
     pid_t identificador = -1;
     mutable bool coletado = false;
+    mutable bool statusConhecido = false;
     mutable int status = 0;
 #endif
 
     bool ativoSemTrava() const;
-    int esperarSemTrava();
+    int esperarSemTrava(std::int64_t timeoutMs = -1);
     void encerrarSemTrava();
 };

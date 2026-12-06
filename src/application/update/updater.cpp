@@ -1,6 +1,7 @@
 #include "application/update/updater.hpp"
 
 #include "application/cli/console.hpp"
+#include "network/http/client/http_client.hpp"
 #include "jls_version.hpp"
 
 #include <algorithm>
@@ -148,14 +149,16 @@ struct HttpResultado
     std::string erro;
 };
 
+#ifdef _WIN32
 std::wstring paraWide(const std::string& texto)
 {
-    const int tamanho = MultiByteToWideChar(CP_UTF8, 0, texto.c_str(), -1, nullptr, 0);
-    std::wstring resultado(tamanho > 0 ? static_cast<size_t>(tamanho) - 1 : 0, L'\0');
+    const int tamanho = MultiByteToWideChar(CP_UTF8, 0, texto.c_str(), static_cast<int>(texto.size()), nullptr, 0);
+    std::wstring resultado(tamanho > 0 ? static_cast<size_t>(tamanho) : 0, L'\0');
     if (tamanho > 0)
-        MultiByteToWideChar(CP_UTF8, 0, texto.c_str(), -1, resultado.data(), tamanho);
+        MultiByteToWideChar(CP_UTF8, 0, texto.c_str(), static_cast<int>(texto.size()), resultado.data(), tamanho);
     return resultado;
 }
+#endif
 
 HttpResultado requisitarHttps(const std::string& endereco, size_t limiteBytes)
 {
@@ -251,9 +254,8 @@ HttpResultado requisitarHttps(const std::string& endereco, size_t limiteBytes)
     WinHttpCloseHandle(sessao);
     return resultado;
 #else
-    HttpResultado resultado;
-    resultado.erro = "Update via rede ainda nao implementado neste sistema operacional.";
-    return resultado;
+    const auto resposta = HttpClient::obter(endereco, limiteBytes);
+    return {resposta.status, resposta.corpo, resposta.erro};
 #endif
 }
 
@@ -266,7 +268,7 @@ bool lerManifesto(const std::string& fonte, std::string& corpo, std::string& err
     // Fonte local (testes offline): JLS_UPDATE_MANIFEST pode ser um caminho.
     {
         std::error_code ec;
-        const fs::path local(fonte);
+        const fs::path local = fs::u8path(fonte);
         if (!fonte.empty() && fs::is_regular_file(local, ec))
         {
             std::ifstream entrada(local, std::ios::binary);
@@ -628,8 +630,18 @@ bool interpretarManifesto(const std::string& manifesto, Updater::AtualizacaoInfo
     if (versaoDisponivel.empty()) return false;
 
     info.versaoDisponivel = versaoDisponivel;
-    if (Updater::compararVersoes(info.versaoAtual, versaoDisponivel) >= 0)
+    info.buildDisponivel = extrairJsonUnsigned(manifesto, "build");
+    const int versionComparison = Updater::compararVersoes(info.versaoAtual, versaoDisponivel);
+    if (versionComparison > 0 || (versionComparison == 0 && info.buildDisponivel <= std::stoull(JLS_BUILD)))
         return true; // ja esta na versao do manifesto
+
+#ifndef _WIN32
+    info.observacao = "Nova versao " + versaoDisponivel + " publicada. "
+        "A instalacao automatica com Authenticode e exclusiva do Windows; "
+        "use o instalador da sua plataforma em " JLS_WEBSITE "/releases/latest. "
+        "No Termux execute install-termux.sh com --source no checkout atualizado.";
+    return true;
+#endif
 
     // Versao mais nova publicada: procura o instalador windows-x64 no manifesto.
     const std::string plataforma = objetoDaPlataforma(manifesto, "windows-x64");
@@ -683,16 +695,15 @@ AtualizacaoInfo verificar()
     }
 
     // 2) Fallback: ultima release publicada no GitHub.
-#ifdef _WIN32
     const HttpResultado release = requisitarHttps(
-        "https://api.github.com/repos/eohlczinn/JLScript/releases/latest", 1024 * 1024);
+        "https://api.github.com/repos/" JLS_REPOSITORY "/releases/latest", 1024 * 1024);
     if (!release.erro.empty() || release.status != 200)
     {
         if (release.status == 404)
         {
-            info.ok = true;
-            info.observacao = "Nenhuma versao foi publicada ainda no repositorio oficial. "
-                "O canal de atualizacao sera ativado quando a primeira versao for publicada.";
+            info.erro = "Canal de atualizacao indisponivel (HTTP 404): repositorio privado, sem acesso ou sem release publicada. "
+                "Nao foi possivel confirmar se a sua versao e a mais recente. "
+                "O distribuidor deve disponibilizar um manifesto HTTPS acessivel aos testadores.";
             return info;
         }
         info.erro = "Nao foi possivel consultar o repositorio oficial (status " +
@@ -715,7 +726,7 @@ AtualizacaoInfo verificar()
 
     // Versao mais nova publicada: tenta baixar o manifesto da propria release.
     const std::string urlManifestoRelease =
-        "https://github.com/eohlczinn/JLScript/releases/download/" + tag + "/release-assets.json";
+        JLS_WEBSITE "/releases/download/" + tag + "/release-assets.json";
     std::string manifestoRelease;
     std::string erroRelease;
     if (lerManifesto(urlManifestoRelease, manifestoRelease, erroRelease) &&
@@ -726,13 +737,9 @@ AtualizacaoInfo verificar()
     }
 
     info.observacao = "Nova versao " + tag + " publicada. "
-        "Instale manualmente em: https://github.com/eohlczinn/JLScript/releases/download/" + tag;
+        "Instale manualmente em: " JLS_WEBSITE "/releases/tag/" + tag;
     info.ok = true;
     return info;
-#else
-    info.erro = erro.empty() ? "Nao foi possivel verificar atualizacoes neste sistema." : erro;
-    return info;
-#endif
 }
 
 //============================================================

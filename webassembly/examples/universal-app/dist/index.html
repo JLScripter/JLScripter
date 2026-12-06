@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="pt-BR">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self' https:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+        <link rel="stylesheet" href="assets/style.css">
+        <title>JLScript App</title>
+        <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#101010">
+    <script src="pwa-register.js" defer></script>
+</head>
+    <body>
+        <jls-app id="jls-root"></jls-app>
+        <pre id="jls-output" aria-live="polite" hidden></pre>
+        <script src="loader.js" defer></script>
+    </body>
+</html>

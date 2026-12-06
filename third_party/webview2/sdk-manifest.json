@@ -1,0 +1,12 @@
+{
+  "name": "Microsoft.Web.WebView2",
+  "version": "1.0.4314.35",
+  "url": "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.4314.35/microsoft.web.webview2.1.0.4314.35.nupkg",
+  "sha512": "70e6a256a3f7066407327c46a59cc034cdb6b545e0c9cae2b322478c818dcc868cb26f225e3ecac7e71e620f916d8c09b734f4d3da9f7054e872f54b63e7a433",
+  "files": {
+    "build/native/arm64/WebView2Loader.dll": "05429881d918fd64a3fe4955155c1af79e66d7b7d944034467874f420bc2265a",
+    "build/native/include/WebView2.h": "4e47763725f507235e8a12f35b9f41d7e348586153414c39fc1e9108875c181f",
+    "build/native/x64/WebView2Loader.dll": "d3fce90bdeecb08596e377dea6a316354dd8949e32ff09b89d51be00c14e21b6",
+    "build/native/x86/WebView2Loader.dll": "1d348d3c0a5cb0d985389b68a0fd9bf966c2aed65f5e44bbc0233739b7a57f9e"
+  }
+}

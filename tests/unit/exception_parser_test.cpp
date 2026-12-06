@@ -8,8 +8,8 @@ int main()
     try
     {
         for (const std::string source : {
-            "try {} catch (error) {} finally {}", "tente {} capture (erro) {} finalmente {}",
-            "try {} finally {}", "tente {} capture (erro) {}"})
+                 "try {} catch (error) {} finally {}", "tente {} capture (erro) {} finalmente {}",
+                 "try {} finally {}", "tente {} capture (erro) {}"})
         {
             Lexer lexer(source);
             Parser parser(lexer.analisar());
@@ -21,15 +21,28 @@ int main()
                 throw std::runtime_error("TryNode incompleto");
         }
         for (const std::string source : {"try {}", "try {} capture (e) {}",
-                                        "tente {} finally {}", "try {} catch (42) {}"})
+                                         "tente {} finally {}", "try {} catch (42) {}"})
         {
             bool rejected = false;
-            try { Lexer lexer(source); Parser parser(lexer.analisar()); parser.analisar(); }
-            catch (const std::exception &) { rejected = true; }
-            if (!rejected) throw std::runtime_error("Sintaxe de excecao invalida foi aceita");
+            try
+            {
+                Lexer lexer(source);
+                Parser parser(lexer.analisar());
+                parser.analisar();
+            }
+            catch (const std::exception &)
+            {
+                rejected = true;
+            }
+            if (!rejected)
+                throw std::runtime_error("Sintaxe de excecao invalida foi aceita");
         }
         std::cout << "EXCEPTION_PARSER_UNIT_OK\n";
         return 0;
     }
-    catch (const std::exception &error) { std::cerr << error.what() << '\n'; return 1; }
+    catch (const std::exception &error)
+    {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
 }

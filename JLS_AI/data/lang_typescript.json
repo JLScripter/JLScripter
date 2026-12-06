@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "id": "typescript",
+  "label": "TypeScript",
+  "extensions": [
+    ".ts",
+    ".mts",
+    ".cts"
+  ],
+  "aliases": [
+    "ts"
+  ],
+  "summary": "JavaScript com sistema de tipos estatico opcional. Compila para JS.",
+  "style_notes": "Defina tipos explicitos em APIs publicas; prefira type imports e inferencia para variaveis locais.",
+  "syntax": {
+    "variable": "let nome: string = 'Ana'; const idade: number = 30;",
+    "function": "function somar(a: number, b: number): number { return a + b; }",
+    "arrow": "const somar = (a: number, b: number): number => a + b;",
+    "class": "class Pessoa { constructor(public nome: string) {} falar(): string { return this.nome; } }",
+    "interface": "interface Usuario { id: number; nome: string; email?: string; }",
+    "type": "type Resultado = { ok: true; valor: string } | { ok: false; erro: string };",
+    "generic": "function primeiro<T>(lista: T[]): T | undefined { return lista[0]; }",
+    "module": "import type { Config } from './config.ts'; export type { Config };",
+    "control": "if (valor is string) { ... }; switch (opcao) { case 'a': ...; default: ... }",
+    "loop": "for (const item of lista) { ... }; for (const [k, v] of Object.entries(obj)) { ... }",
+    "literal": "const mapa: Record<string, number> = { a: 1, b: 2 };"
+  },
+  "builtins": [
+    {
+      "name": "Partial<T>",
+      "signature": "Partial<T>",
+      "description": "Torna todas as propriedades de T opcionais.",
+      "status": "standard"
+    },
+    {
+      "name": "Required<T>",
+      "signature": "Required<T>",
+      "description": "Torna todas as propriedades obrigatorias.",
+      "status": "standard"
+    },
+    {
+      "name": "Readonly<T>",
+      "signature": "Readonly<T>",
+      "description": "Bloqueia mutacao das propriedades.",
+      "status": "standard"
+    },
+    {
+      "name": "Pick<T, K>",
+      "signature": "Pick<T, K extends keyof T>",
+      "description": "Seleciona um subconjunto de chaves.",
+      "status": "standard"
+    },
+    {
+      "name": "Omit<T, K>",
+      "signature": "Omit<T, K extends keyof T>",
+      "description": "Remove um subconjunto de chaves.",
+      "status": "standard"
+    },
+    {
+      "name": "Record<K, V>",
+      "signature": "Record<K extends string, V>",
+      "description": "Objeto cujas chaves sao K e valores V.",
+      "status": "standard"
+    },
+    {
+      "name": "Exclude<T, U>",
+      "signature": "Exclude<T, U>",
+      "description": "Remove de T os tipos atribuiveis a U.",
+      "status": "standard"
+    },
+    {
+      "name": "ReturnType<T>",
+      "signature": "ReturnType<typeof fn>",
+      "description": "Tipo de retorno de uma funcao.",
+      "status": "standard"
+    }
+  ],
+  "idioms": [
+    "Use unknown antes de narrow para valores externos.",
+    "Prefira discriminated unions em vez de flags multiplos.",
+    "Habilite strictNullChecks e noImplicitAny.",
+    "Use satisfies para validar forma sem perder literal types.",
+    "Documente APIs publicas com JSDoc/TSDoc."
+  ]
+}

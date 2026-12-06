@@ -1,0 +1,1940 @@
+﻿
+========== src/runtime/core/builtin.cpp ==========
+
+#include "runtime/core/builtin.hpp"
+
+#include "diagnostics/runtime_error.hpp"
+#include "network/http/server/api_functions.hpp"
+#include "runtime/collections/collection_methods.hpp"
+#include "runtime/core/error_value.hpp"
+#include "runtime/core/function_spec.hpp"
+#include "runtime/core/native_object.hpp"
+#include "runtime/core/module.hpp"
+#include "runtime/math/native_math.hpp"
+#include "std/console/console.hpp"
+#include "std/style/style_renderer.hpp"
+
+#include <algorithm>
+#include <cctype>
+#include <cmath>
+#include <mutex>
+#include <stdexcept>
+#include <utility>
+
+std::unordered_map<std::string, Builtin::Funcao> Builtin::funcoes;
+
+//==================================================
+// Utilitário
+//==================================================
+
+void Builtin::verificarArgumentos(const std::vector<Value> &argumentos,
+                                  size_t minimo) {
+  if (argumentos.size() < minimo) {
+    throw std::runtime_error("Quantidade de argumentos invalida.");
+  }
+}
+
+//==================================================
+// Inicialização
+//==================================================
+
+void Builtin::iniciar() {
+  static std::once_flag initialized;
+  std::call_once(initialized, [] {
+    registrarConsole();
+    registrarConversoes();
+    registrarApi();
+    funcoes["erro"] = [](const std::vector<Value> &args) {
+      NativeValidation::count(args.size(), 1, 1, "erro");
+      if (args[0].tipo != ValueType::STRING)
+        throw JLRuntimeError(JLErrorCode::TYPE, "erro/error exige texto.");
+      return errorValue("Error", args[0].texto);
+    };
+    funcoes["error"] = funcoes["erro"];
+  });
+}
+
+std::vector<std::string> Builtin::nomes() {
+  iniciar();
+  std::vector<std::string> names;
+  for (const auto &item : funcoes)
+    names.push_back(item.first);
+  const auto math = NativeMath::nomes();
+  names.insert(names.end(), math.begin(), math.end());
+  std::sort(names.begin(), names.end());
+  return names;
+}
+
+//==================================================
+// Consulta
+//==================================================
+
+bool Builtin::existe(const std::string &nome) {
+  return funcoes.find(nome) != funcoes.end() || NativeMath::existe(nome);
+}
+
+//==================================================
+// Execução
+//==================================================
+
+Value Builtin::executar(const std::string &nome,
+                        const std::vector<Value> &argumentos) {
+  auto it = funcoes.find(nome);
+
+  if (it == funcoes.end()) {
+    if (NativeMath::existe(nome)) return NativeMath::modulo().executarNativo(nome, argumentos);
+    throw std::runtime_error("Funcao nativa '" + nome + "' nao encontrada.");
+  }
+
+  return it->second(argumentos);
+}
+
+Value Builtin::executar(const std::string &nome,
+                        const CallArguments &argumentos) {
+  if (NativeMath::existe(nome) && !funcoes.count(nome))
+    return NativeMath::modulo().executarNativo(nome, argumentos);
+  if (argumentos.hasNamed())
+    throw std::runtime_error("ArgumentError: a função nativa '" + nome +
+                             "' não declara argumentos nomeados.");
+  return executar(nome, argumentos.positional);
+}
+
+//==================================================
+// Console
+//==================================================
+
+void Builtin::registrarConsole() {
+  // mostrar(...)
+  auto mostrarFunc = [](const std::vector<Value> &argumentos) {
+    for (size_t i = 0; i < argumentos.size(); i++) {
+      // Funcao sem "retorne" explicito nao gera saida quando
+      // passada a mostrar(): ex.: mostrar(test()) onde test()
+      // apenas imprime algo internamente.
+      if (argumentos[i].tipo == ValueType::VOID)
+        continue;
+
+      Console::mostrar(renderStyledValue(argumentos[i]));
+
+      if (i + 1 < argumentos.size()) {
+        Console::mostrar(" ");
+      }
+    }
+
+    return Value::null();
+  };
+
+  funcoes["mostrar"] = mostrarFunc;
+  funcoes["show"] = mostrarFunc;
+
+  // Input is read once, at the call, and the binding receives a real String.
+  // Both public entry points share the console's terminal/editor transport.
+  auto inputFunc = [](const std::vector<Value> &argumentos) {
+    NativeValidation::count(argumentos.size(), 0, 1, "console.input");
+    const std::string prompt =
+        argumentos.empty() ? "" : argumentos[0].toString();
+    return Value::fromString(Console::entrada(prompt));
+  };
+  funcoes["chat"] = inputFunc;
+  funcoes["ler"] = inputFunc;
+
+  // limpar()
+  funcoes["limpar"] = [](const std::vector<Value> &) {
+    Console::limpar();
+
+    return Value::null();
+  };
+
+  // esperar()
+  auto esperarFunc = [](const std::vector<Value> &argumentos) {
+    if (argumentos.size() != 1)
+      throw std::runtime_error(
+          "esperar()/wait() espera exatamente uma duração.");
+    long long milissegundos = 0;
+    if (argumentos[0].tipo == ValueType::DURATION)
+      milissegundos = argumentos[0].duracaoMs;
+    else if (argumentos[0].tipo == ValueType::NUMBER)
+      milissegundos = static_cast<long long>(argumentos[0].numero);
+    else
+      throw std::runtime_error(
+          "esperar()/wait() espera uma duração, como 500 ms ou 2 segundos.");
+    if (milissegundos < 0 || milissegundos > 2147483647LL)
+      throw std::runtime_error(
+          "esperar()/wait() recebeu uma duração inválida.");
+    Console::esperarMs(static_cast<int>(milissegundos));
+
+    return Value::null();
+  };
+
+  funcoes["esperar"] = esperarFunc;
+  funcoes["wait"] = esperarFunc;
+
+  funcoes["pausar"] = [](const std::vector<Value> &argumentos) {
+    Console::mostrar(argumentos.empty() ? "Pressione Enter para continuar..."
+                                        : argumentos[0].toString());
+    Console::entrada();
+    return Value::null();
+  };
+
+  funcoes["titulo"] = [](const std::vector<Value> &argumentos) {
+    Builtin::verificarArgumentos(argumentos, 1);
+    Console::definirTitulo(argumentos[0].toString());
+    return Value::null();
+  };
+
+  funcoes["mostrarErro"] = [](const std::vector<Value> &argumentos) {
+    Builtin::verificarArgumentos(argumentos, 1);
+    Console::erro(argumentos[0].toString());
+    return Value::null();
+  };
+  funcoes["mostrarAviso"] = [](const std::vector<Value> &argumentos) {
+    Builtin::verificarArgumentos(argumentos, 1);
+    Console::aviso(argumentos[0].toString());
+    return Value::null();
+  };
+  funcoes["mostrarSucesso"] = [](const std::vector<Value> &argumentos) {
+    Builtin::verificarArgumentos(argumentos, 1);
+    Console::sucesso(argumentos[0].toString());
+    return Value::null();
+  };
+  funcoes["carregando"] = [](const std::vector<Value> &argumentos) {
+    Console::info(argumentos.empty() ? "Carregando..."
+                                     : argumentos[0].toString());
+    return Value::null();
+  };
+  funcoes["progresso"] = [](const std::vector<Value> &argumentos) {
+    Builtin::verificarArgumentos(argumentos, 2);
+    const double total = argumentos[1].numero;
+    if (total <= 0)
+      throw std::runtime_error("progresso() exige total maior que zero.");
+    const int percentual = static_cast<int>(
+        std::max(0.0, std::min(100.0, argumentos[0].numero * 100.0 / total)));
+    Console::info("Progresso: " + std::to_string(percentual) + "%");
+    return Value::null();
+  };
+
+  auto confirmar = [](const std::vector<Value> &argumentos) {
+    if (!argumentos.empty())
+      Console::mostrar(argumentos[0].toString() + " (s/n)");
+    std::string resposta = Console::entrada();
+    std::transform(
+        resposta.begin(), resposta.end(), resposta.begin(),
+        [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return Value::fromBoolean(resposta == "s" || resposta == "sim" ||
+                              resposta == "y" || resposta == "yes");
+  };
+  funcoes["confirmar"] = confirmar;
+  funcoes["confirm"] = confirmar;
+  funcoes["senha"] = [](const std::vector<Value> &argumentos) {
+    return Value::fromString(Console::entrada(
+        argumentos.empty() ? "" : argumentos[0].toString(), true));
+  };
+}
+
+//==================================================
+// Conversões
+//==================================================
+
+void Builtin::registrarConversoes() {
+  // str(valor)
+  funcoes["str"] = [](const std::vector<Value> &argumentos) {
+    if (argumentos.empty()) {
+      return Value::fromString("");
+    }
+
+    return Value::fromString(argumentos[0].toString());
+  };
+
+  // bool(valor)
+  funcoes["bool"] = [](const std::vector<Value> &argumentos) {
+    if (argumentos.empty()) {
+      return Value::fromBoolean(false);
+    }
+
+    return Value::fromBoolean(argumentos[0].verdadeiro());
+  };
+
+  // int(valor)
+  funcoes["int"] = [](const std::vector<Value> &argumentos) {
+    if (argumentos.empty()) {
+      return Value::fromNumber(0);
+    }
+
+    try {
+      switch (argumentos[0].tipo) {
+      case ValueType::NUMBER:
+        if (!std::isfinite(argumentos[0].numero) ||
+            std::fabs(argumentos[0].numero) > 9007199254740991.0)
+          throw JLRuntimeError(JLErrorCode::ARGUMENT,
+                               "int(): numero fora do intervalo inteiro exato "
+                               "(+/- 9007199254740991).",
+                               "int");
+        return Value::fromNumber(std::trunc(argumentos[0].numero));
+
+      case ValueType::BOOLEAN:
+        return Value::fromNumber(argumentos[0].booleano ? 1 : 0);
+
+      case ValueType::STRING:
+        return Collections::call(
+            Collections::call(argumentos[0], "trim", {}, {}), "toInt", {}, {});
+
+      default:
+        return Value::fromNumber(0);
+      }
+    } catch (const JLRuntimeError &) {
+      throw;
+    } catch (const std::exception &) {
+      throw JLRuntimeError(JLErrorCode::ARGUMENT,
+                           "Nao foi possivel converter para inteiro.", "int");
+    }
+  };
+
+  // float(valor)
+  funcoes["float"] = [](const std::vector<Value> &argumentos) {
+    if (argumentos.empty()) {
+      return Value::fromNumber(0);
+    }
+
+    try {
+      switch (argumentos[0].tipo) {
+      case ValueType::NUMBER:
+        return Value::fromNumber(argumentos[0].numero);
+
+      case ValueType::BOOLEAN:
+        return Value::fromNumber(argumentos[0].booleano ? 1.0 : 0.0);
+
+      case ValueType::STRING:
+        return Collections::call(
+            Collections::call(argumentos[0], "trim", {}, {}), "toFloat", {},
+            {});
+
+      default:
+        return Value::fromNumber(0);
+      }
+    } catch (const JLRuntimeError &) {
+      throw;
+    } catch (const std::exception &) {
+      throw JLRuntimeError(JLErrorCode::ARGUMENT,
+                           "Nao foi possivel converter para decimal.", "float");
+    }
+  };
+}
+void Builtin::registrarApi() {
+  // api(url) é a forma nativa oficial para GET.
+  // O cliente HTTP é capacidade nativa da linguagem (network/http).
+  funcoes["api"] = [](const std::vector<Value> &argumentos) {
+    if (argumentos.size() != 1)
+      throw std::runtime_error("api(url) espera uma URL HTTPS.");
+    return consultarUrlValor(argumentos[0].toString());
+  };
+
+  // api.requisitar / requisitar() também ficam disponíveis globalmente.
+  funcoes["requisitar"] = [](const std::vector<Value> &argumentos) {
+    if (argumentos.size() < 2)
+      throw std::runtime_error("requisitar(metodo, url[, corpo[, cabecalhos]]) "
+                               "espera ao menos 2 argumentos.");
+    const std::string metodo = argumentos[0].toString();
+    const std::string url = argumentos[1].toString();
+    const Value corpo = argumentos.size() > 2 ? argumentos[2] : Value();
+    const Value cabecalhos = argumentos.size() > 3 ? argumentos[3] : Value();
+    return requisicaoValor(metodo, url, corpo, cabecalhos);
+  };
+
+  funcoes["criarApi"] = [](const std::vector<Value> &argumentos) {
+    NativeValidation::count(argumentos.size(), 0, 1, "criarApi");
+    if (!argumentos.empty()) {
+      ParameterSpec port("port", {ValueType::NUMBER});
+      port.minimum = 1;
+      port.maximum = 65535;
+      NativeValidation::parameter(argumentos[0], port, "criarApi");
+      if (std::trunc(argumentos[0].numero) != argumentos[0].numero)
+        throw JLRuntimeError(JLErrorCode::ARGUMENT,
+                             "A porta deve ser um numero inteiro.", "criarApi",
+                             "port");
+    }
+    const int porta =
+        argumentos.empty() ? 3000 : static_cast<int>(argumentos[0].numero);
+    return criarApiValor(porta);
+  };
+}
+
+
+========== src/runtime/interpreter/functions.cpp ==========
+
+#include "runtime/interpreter/interpreter.hpp"
+#include "std/thread/thread_transfer.hpp"
+#include "diagnostics/runtime_error.hpp"
+#include "runtime/core/function.hpp"
+#include "runtime/core/module.hpp"
+#include "runtime/math/native_math.hpp"
+#include "runtime/core/error_value.hpp"
+#include <algorithm>
+#include <cmath>
+#include <iterator>
+#include <stdexcept>
+
+Value Interpreter::visitarFunction(FunctionNode *node)
+{
+    // As formas `nome() {}` e `func nome() {}` chegam ao mesmo FunctionNode.
+    // Mantemos o índice histórico de declarações para compatibilidade e também
+    // expomos a função como Value, permitindo armazenar, passar e retornar a
+    // mesma representação usada por funções anônimas.
+    escopoAtual->definirFuncao(
+        node->nome,
+        node);
+
+    if (escopoAtual == &global)
+    {
+        escopoAtual->definir(node->nome, Value::fromFunction(new Function(
+                                             node->nome, node->parametros, node->corpo, &global,
+                                             node->valoresPadrao)));
+    }
+    else
+    {
+        escopoAtual->definir(node->nome, Value::fromFunction(new Function(
+                                             node->nome, node->parametros, node->corpo,
+                                             Scope::capturar(escopoAtual, &global), node->valoresPadrao)));
+    }
+
+    escopoAtual->obter(node->nome).funcao->setAsync(node->asynchronous);
+    return Value::null();
+}
+
+CallArguments Interpreter::avaliarArgumentos(
+    const std::vector<ASTNode *> &posicionais,
+    const std::vector<NamedArgumentNode *> &nomeados, std::size_t maxTextArgumentBytes)
+{
+    CallArguments resultado;
+    std::size_t textBytes=0;
+    const auto evaluate = [&](ASTNode* node) {
+        auto value=visitar(node);
+        if(maxTextArgumentBytes && value.tipo==ValueType::STRING)
+        {
+            if(value.texto.size()>maxTextArgumentBytes-textBytes)
+                throw JLRuntimeError(JLErrorCode::ARGUMENT,"StringSizeError: argumentos de texto excedem o limite agregado de 16 MiB.","string");
+            textBytes+=value.texto.size();
+        }
+        return value;
+    };
+    for (ASTNode *argumento : posicionais)
+        resultado.positional.push_back(evaluate(argumento));
+    for (NamedArgumentNode *argumento : nomeados)
+        resultado.named.emplace(argumento->nome, evaluate(argumento->valor));
+    return resultado;
+}
+
+Value Interpreter::executarFunctionValue(Function *funcao, const std::vector<Value> &argumentos)
+{
+    return executarFunctionValue(funcao, CallArguments{argumentos, {}});
+}
+
+std::function<Value(const std::vector<Value> &)> Interpreter::criarCallbackIsolado(Function *funcao)
+{
+    if (!funcao)
+        throw std::runtime_error("Callback isolado inválido.");
+    const std::string nome = funcao->getNome();
+    const std::vector<std::string> parametros = funcao->getParametros();
+    const std::vector<ASTNode *> padroes = funcao->getValoresPadrao();
+    ASTNode *corpo = funcao->getCorpo();
+    const bool restricted = restrictedExecution;
+    const bool asynchronous = funcao->isAsync();
+    return [nome, parametros, padroes, corpo, restricted, asynchronous](const std::vector<Value> &argumentos)
+    {
+        Interpreter isolado(restricted);
+        Function callback(nome, parametros, corpo, &isolado.global, padroes);
+        callback.setAsync(asynchronous);
+        auto result = isolado.executarFunctionValue(&callback, argumentos);
+        isolado.aguardarAsync();
+        if (auto pending = result.tipo == ValueType::NATIVE_OBJECT ? std::dynamic_pointer_cast<AsyncValue>(result.nativo) : nullptr)
+            return jls::threads::transferResult(pending->context()->await(pending));
+        return jls::threads::transferResult(result);
+    };
+}
+
+Value Interpreter::executarFunctionValue(Function *funcao, const CallArguments &argumentos)
+{
+    if(!funcao->isAsync())return executarFunctionBody(funcao,argumentos,false);
+    auto future=asyncContext->create();auto retained=funcao->capturarClosure(&global);
+    asyncContext->post([this,future,retained,argumentos]{
+        if(!future->pending())return;
+        try {future->resolve(executarFunctionBody(retained.get(),argumentos,true));}
+        catch(const ValueError &e){future->reject(e.detail);}
+        catch(const JLRuntimeError &e){ErrorInfo info;info.type="RuntimeError";info.message=e.what();info.code=e.code;future->reject(errorValue(info));}
+        catch(const std::exception &e){future->reject(errorValue("RuntimeError",e.what()));}
+    });return Value::fromNative(future);
+}
+Value Interpreter::executarFunctionBody(Function *funcao, const CallArguments &argumentos, bool allowAwait)
+{
+    // Bound language recursion before it exhausts the native Windows stack.
+    // Count every synchronous entry, including callbacks and default expressions.
+    if (functionCallDepth >= 128)
+        throw JLRuntimeError(JLErrorCode::ARGUMENT,
+            "RecursionLimitError: chamadas de funcao excedem o limite seguro de 128 niveis.", funcao->getNome());
+    struct CallDepthGuard
+    {
+        std::size_t &depth;
+        explicit CallDepthGuard(std::size_t &value) : depth(value) { ++depth; }
+        ~CallDepthGuard() { --depth; }
+    } callDepthGuard(functionCallDepth);
+    struct Restore {bool &target;bool previous;~Restore(){target=previous;}} restore{awaitAllowed,awaitAllowed};
+    awaitAllowed=allowAwait;
+    Scope novoEscopo(funcao->getClosure());
+    Scope *anterior = escopoAtual;
+    escopoAtual = &novoEscopo;
+    const auto &parametros = funcao->getParametros();
+    const auto &padroes = funcao->getValoresPadrao();
+
+    Value resultado;
+    try
+    {
+        if (argumentos.positional.size() > parametros.size())
+            throw std::runtime_error("ArgumentError: a função '" + funcao->getNome() +
+                                     "' recebeu argumentos posicionais demais.");
+
+        std::vector<bool> informado(parametros.size(), false);
+        std::vector<Value> valores(parametros.size());
+        for (size_t i = 0; i < argumentos.positional.size(); ++i)
+        {
+            valores[i] = argumentos.positional[i];
+            informado[i] = true;
+        }
+        for (const auto &nomeado : argumentos.named)
+        {
+            const auto encontrado = std::find(parametros.begin(), parametros.end(), nomeado.first);
+            if (encontrado == parametros.end())
+                throw std::runtime_error("ArgumentError: o argumento '" + nomeado.first +
+                                         "' não existe em '" + funcao->getNome() + "'.");
+            const size_t indice = static_cast<size_t>(std::distance(parametros.begin(), encontrado));
+            if (informado[indice])
+                throw std::runtime_error("ArgumentError: o argumento '" + nomeado.first +
+                                         "' foi informado como posicional e também por nome.");
+            valores[indice] = nomeado.second;
+            informado[indice] = true;
+        }
+        for (size_t i = 0; i < parametros.size(); ++i)
+        {
+            if (!informado[i])
+            {
+                if (i >= padroes.size() || !padroes[i])
+                    throw std::runtime_error("ArgumentError: o argumento obrigatório '" + parametros[i] +
+                                             "' não foi informado em '" + funcao->getNome() + "'.");
+                valores[i] = visitar(padroes[i]);
+            }
+            escopoAtual->definir(parametros[i], valores[i]);
+        }
+        visitar(funcao->getCorpo());
+        resultado = Value::semRetorno();
+    }
+    catch (ReturnException &retorno)
+    {
+        resultado = retorno.valor;
+    }
+    catch (const JLRuntimeError &)
+    {
+        escopoAtual = anterior;
+        throw;
+    }
+    catch (const std::exception &error)
+    {
+        escopoAtual = anterior;
+        throw std::runtime_error(std::string(error.what()) + "\n  em " + funcao->getNome() + "()");
+    }
+    catch (...)
+    {
+        escopoAtual = anterior;
+        throw;
+    }
+
+    escopoAtual = anterior;
+    return resultado;
+}
+
+Value Interpreter::visitarFunctionExpression(FunctionExpressionNode *node)
+{
+    std::shared_ptr<Function> function;
+    if(escopoAtual==&global)function=std::make_shared<Function>("<anonima>",node->parametros,node->corpo,&global,node->valoresPadrao);
+    else function=std::make_shared<Function>("<anonima>",node->parametros,node->corpo,Scope::capturar(escopoAtual,&global),node->valoresPadrao);
+    function->setAsync(node->asynchronous);
+    return Value::fromOwnedFunction(std::move(function));
+}
+
+Value Interpreter::callbackColecao(const Value &function, const std::vector<Value> &provided)
+{
+    if (function.tipo != ValueType::FUNCTION || !function.funcao)
+        throw JLRuntimeError(JLErrorCode::TYPE,"CallbackError: era esperada uma função JLScript.","collections.callback");
+    auto args = provided;
+    args.resize(std::min(args.size(), function.funcao->getParametros().size()));
+    return executarFunctionValue(function.funcao,args);
+}
+
+Value Interpreter::visitarCall(CallNode *node)
+{
+    return chamarNome(node->nome, avaliarArgumentos(node->argumentos, node->argumentosNomeados));
+}
+
+Value Interpreter::chamarNome(const std::string &name, const CallArguments &argumentos)
+{
+
+    // A mesma resolução léxica usada para ler identificadores deve decidir a
+    // chamada: uma função do usuário não pode ser trocada por um builtin homônimo.
+    if (escopoAtual->existe(name))
+    {
+        Value chamada = escopoAtual->obter(name);
+        if (chamada.tipo == ValueType::MODULE && chamada.modulo && chamada.modulo->existeNativo("__call"))
+            return chamada.modulo->executarNativo("__call", argumentos);
+        if (chamada.tipo != ValueType::FUNCTION || !chamada.funcao)
+            throw std::runtime_error("O valor '" + name + "' não pode ser chamado porque não é uma função.");
+        return executarFunctionValue(chamada.funcao, argumentos);
+    }
+    if (escopoAtual->existeFuncao(name))
+    {
+        FunctionNode *func = escopoAtual->obterFuncao(name);
+        Function temporaria(func->nome, func->parametros, func->corpo, escopoAtual, func->valoresPadrao);
+        return executarFunctionValue(&temporaria, argumentos);
+    }
+
+    if (name == "rgb" || name == "rgba")
+    {
+        const size_t expected = name == "rgb" ? 3 : 4;
+        if (argumentos.hasNamed() || argumentos.positional.size() != expected)
+            throw std::runtime_error("StyleColorError: " + name + "() exige " + std::to_string(expected) + " números.");
+        int channels[4] = {0, 0, 0, 255};
+        for (size_t i = 0; i < 3; ++i)
+        {
+            const Value &part = argumentos.positional[i];
+            if (part.tipo != ValueType::NUMBER || part.numero < 0 || part.numero > 255 || part.numero != std::floor(part.numero))
+                throw std::runtime_error("StyleColorError: canais RGB devem ser inteiros entre 0 e 255.");
+            channels[i] = static_cast<int>(part.numero);
+        }
+        if (expected == 4)
+        {
+            const Value &alpha = argumentos.positional[3];
+            if (alpha.tipo != ValueType::NUMBER || alpha.numero < 0 || alpha.numero > 1)
+                throw std::runtime_error("StyleColorError: alpha deve estar entre 0 e 1.");
+            channels[3] = static_cast<int>(std::lround(alpha.numero * 255));
+        }
+        const char *digits = "0123456789abcdef";
+        std::string result = "#";
+        for (size_t i = 0; i < expected; ++i)
+        {
+            result += digits[(channels[i] >> 4) & 15];
+            result += digits[channels[i] & 15];
+        }
+        return Value::fromString(result);
+    }
+
+    if (name == "esperar" || name == "wait")
+    {
+        if (argumentos.hasNamed() || argumentos.positional.size() != 1)
+            throw std::runtime_error(name + "() espera exatamente uma duração.");
+        tempoRuntime.esperar(TimeRuntime::extrairDuracao(argumentos.positional[0], name + "()"));
+        return Value::null();
+    }
+
+    // Função nativa
+    if (Builtin::existe(name))
+    {
+        if (restrictedExecution && !NativeMath::existe(name) && name != "mostrar" && name != "show" &&
+            name != "str" && name != "int" && name != "float" &&
+            name != "chat" && name != "ler" && name != "senha")
+            throw std::runtime_error("Execucao restrita da IA: funcao nativa bloqueada: " + name);
+        return Builtin::executar(
+            name,
+            argumentos);
+    }
+
+    throw std::runtime_error(
+        "Funcao nao encontrada: " +
+        name);
+}
+
+
+========== src/runtime/interpreter/interpreter.cpp ==========
+
+#include "runtime/modules/library_manifest.hpp"
+#include "runtime/interpreter/interpreter.hpp"
+#include "runtime/concurrency/cancellation.hpp"
+#include "std/test/test_module.hpp"
+#include "runtime/modules/official_modules.hpp"
+#include "runtime/core/function.hpp"
+#include "runtime/core/module.hpp"
+#include "runtime/math/native_math.hpp"
+#include "runtime/http/native_api.hpp"
+#include "runtime/core/error_value.hpp"
+#include "network/http/server/http_server.hpp"
+#include "runtime/time/time_selector.hpp"
+#include <chrono>
+#include <algorithm>
+#include <iostream>
+#include <stdexcept>
+#include <thread>
+
+Interpreter::Interpreter(bool restricted) : restrictedExecution(restricted), moduleResolver(moduleRegistry)
+{
+    escopoAtual = &global;
+
+    Builtin::iniciar();
+    global.definir("PI", NativeMath::modulo().obter("PI"));
+    global.definir("E", NativeMath::modulo().obter("E"));
+    asyncContext=std::make_shared<AsyncContext>();
+    asyncContext->callbackFactory=[this](Function *callback){auto retained=callback->capturarClosure(&global);return [this,retained](const std::vector<Value>&args){return executarFunctionValue(retained.get(),args);};};
+    asyncContext->tick=[this]{tempoRuntime.esperar(0);};
+
+    // `system` permanece disponível globalmente por compatibilidade com o
+    // runtime; o alias duplicado `sistema` foi removido.
+    registrarModulosOficiais(moduleRegistry, tempoRuntime, [this](Function *callback)
+                             {
+            const auto retained = callback->capturarClosure(&global);
+            return [this, retained](const std::vector<Value>& args) { return executarFunctionValue(retained.get(), args); }; }, [this](Function *callback)
+                             { return criarCallbackIsolado(callback); }, [this](Function *callback)
+                             {
+            const auto retained = callback->capturarClosure(&global);
+            return [this, retained] { executarFunctionValue(retained.get(), std::vector<Value>{}); }; }, asyncContext,
+            [this, alive=std::weak_ptr<bool>(lifetime)] {
+                return !alive.expired() && escopoAtual->containsModule(moduleRegistry.resolver("audio"));
+            });
+    if (!restrictedExecution)
+    {
+        auto *apiModule=moduleRegistry.resolver("api");
+        NativeApi::registrar(*apiModule,asyncContext);
+        global.definir("api",Value::fromModule(apiModule));
+        global.definir("system", Value::fromModule(moduleRegistry.resolver("system")));
+        Module* arquivos=moduleRegistry.resolver("arquivo");
+        global.definir("arquivo",Value::fromModule(arquivos));
+        global.definir("file",Value::fromModule(arquivos));
+    }
+    Module *tempo = moduleRegistry.resolver("time");
+    global.definir("tempo", Value::fromModule(tempo));
+    global.definir("time", Value::fromModule(tempo));
+    for (const auto &selector : jls::time::selectors)
+        global.definir(selector.name, Value::fromNative(std::make_shared<jls::time::TimeSelector>(selector.field)));
+}
+
+Interpreter::~Interpreter()
+{
+    lifetime.reset();
+    // Stop callbacks before clearing their lexical environments. The AST is
+    // declared first and remains alive until after all scope/native teardown.
+    for (const auto &server : servidoresAtivos)
+        if (server)
+            server->parar();
+    servidoresAtivos.clear();
+    asyncContext->shutdown();
+    tempoRuntime.cancelarTodos();
+    global.encerrar();
+}
+
+void Interpreter::adotarNos(std::vector<std::unique_ptr<ASTNode>> nodes)
+{
+    if (sessionNodeLimit && nodes.size() > sessionNodeLimit - std::min(sessionNodeLimit, astNodes.size()))
+        throw std::runtime_error("Limite de AST da sessao atingido (incluindo imports). Use .reset.");
+    astNodes.reserve(astNodes.size() + nodes.size());
+    for (auto &node : nodes)
+        astNodes.push_back(std::move(node));
+}
+Value Interpreter::executar(std::vector<ASTNode *> arvore, const std::string &sourceName)
+{
+    const auto previousTestSource=TestModule::origem(sourceName.empty()?"<terminal>":sourceName);
+    struct TestSourceGuard {std::string previous;~TestSourceGuard(){TestModule::origem(std::move(previous));}} testSourceGuard{previousTestSource};
+    TimeRuntime::limparParadaSolicitada();
+    bool pushedSource = false;
+    if (!sourceName.empty() && sourceName.front() != '<')
+    {
+        std::error_code error;
+        std::filesystem::path sourcePath = std::filesystem::absolute(std::filesystem::u8path(sourceName), error);
+        if (!error)
+            sourcePath = std::filesystem::weakly_canonical(sourcePath, error);
+        if (!error)
+        {
+            sourceStack.push_back(sourcePath);
+            pushedSource = true;
+        }
+    }
+    Scope *caller = escopoAtual;
+    std::unique_ptr<Scope> fileScope;
+    Value ultimo = Value::null();
+    try
+    {
+        if (pushedSource && !restrictedExecution && sourceStack.back().extension() == ".jls"
+            && std::filesystem::is_regular_file(sourceStack.back())) {
+            const auto bindings = jls::libraries::bindingsFor(sourceStack.back(), arvore);
+            if (!bindings.empty() || caller->hasFileOverlay()) {
+                std::vector<std::pair<std::string, Value>> aliases;
+                for (const auto &binding : bindings)
+                    aliases.emplace_back(binding.alias, Value::fromModule(moduleResolver.carregar("#" + binding.module)));
+                fileScope = std::make_unique<Scope>(caller, aliases);
+                escopoAtual = fileScope.get();
+            }
+        }
+        for (ASTNode *node : arvore)
+        {
+            if (TimeRuntime::paradaFoiSolicitada())
+                break;
+            ultimo = visitar(node);
+        }
+    }
+    catch (...)
+    {
+        escopoAtual = caller;
+        if (pushedSource)
+            sourceStack.pop_back();
+        throw;
+    }
+    escopoAtual = caller;
+    if (pushedSource)
+        sourceStack.pop_back();
+    return ultimo;
+}
+Value Interpreter::visitar(ASTNode *node)
+{
+    jls::cancellation::check();
+
+    switch (node->tipo)
+    {
+    case NodeType::PIPELINE: return visitarPipeline(static_cast<PipelineNode *>(node));
+    case NodeType::EXTRACT: return visitarExtract(static_cast<ExtractNode *>(node));
+    case NodeType::AWAIT:
+    {
+        if(!awaitAllowed)throw ValueError(errorValue("AsyncContextError","aguarda/await exige uma funcao fluxo/async."));
+        auto value=visitar(static_cast<AwaitNode*>(node)->value);
+        auto future=value.tipo==ValueType::NATIVE_OBJECT?std::dynamic_pointer_cast<AsyncValue>(value.nativo):nullptr;
+        if(!future)throw ValueError(errorValue("AsyncTypeError","aguarda/await exige ApiRequest ou valor assincrono."));
+        return asyncContext->await(future);
+    }
+    case NodeType::THROW:
+        throw ValueError(visitar(static_cast<ThrowNode*>(node)->value));
+
+    case NodeType::NUMBER:
+        return visitarNumber(
+            static_cast<NumberNode *>(node));
+
+    case NodeType::DURATION:
+        return visitarDuration(static_cast<DurationNode *>(node));
+    case NodeType::STYLE_LENGTH:
+        return visitarStyleLength(static_cast<StyleLengthNode *>(node));
+
+    case NodeType::COLOR:
+        return visitarColor(static_cast<ColorNode *>(node));
+
+    case NodeType::STRING:
+        return visitarString(
+            static_cast<StringNode *>(node));
+
+    case NodeType::BOOLEAN:
+        return visitarBoolean(
+            static_cast<BooleanNode *>(node));
+
+    case NodeType::LIST:
+        return visitarList(
+            static_cast<ListNode *>(node));
+
+    case NodeType::OBJECT:
+        return visitarObject(
+            static_cast<ObjectNode *>(node));
+
+    case NodeType::UI_ELEMENT:
+        return visitarUIElement(static_cast<UIElementNode *>(node));
+    case NodeType::STYLE_SHEET:
+        return visitarStyleSheet(static_cast<StyleSheetNode *>(node));
+    case NodeType::STYLE_BLOCK:
+        return visitarStyleBlock(static_cast<StyleBlockNode *>(node));
+    case NodeType::STYLE_PROPERTY:
+        return visitarStyleProperty(static_cast<StylePropertyNode *>(node));
+
+    case NodeType::INDEX:
+        return visitarIndex(
+            static_cast<IndexNode *>(node));
+
+    case NodeType::METHOD_CALL:
+        return visitarMethodCall(
+            static_cast<MethodCallNode *>(node));
+
+    case NodeType::MEMBER:
+        return visitarMember(
+            static_cast<MemberNode *>(node));
+
+    case NodeType::NULL_NODE:
+        return visitarNull(
+            static_cast<NullNode *>(node));
+
+    case NodeType::IDENTIFIER:
+        return visitarIdentifier(
+            static_cast<IdentifierNode *>(node));
+
+    case NodeType::VARIABLE:
+        return visitarVariable(
+            static_cast<VariableNode *>(node));
+
+    case NodeType::BINARY:
+        return visitarBinary(
+            static_cast<BinaryNode *>(node));
+
+    case NodeType::UNARY:
+        return visitarUnary(
+            static_cast<UnaryNode *>(node));
+
+    case NodeType::BLOCK:
+        return visitarBlock(
+            static_cast<BlockNode *>(node));
+    case NodeType::TRY:
+        return visitarTry(static_cast<TryNode *>(node));
+
+    case NodeType::IF:
+        return visitarIf(
+            static_cast<IfNode *>(node));
+
+    case NodeType::WHILE:
+        return visitarWhile(
+            static_cast<WhileNode *>(node));
+
+    case NodeType::FOR:
+        return visitarFor(
+            static_cast<ForNode *>(node));
+
+    case NodeType::RETURN:
+        return visitarReturn(
+            static_cast<ReturnNode *>(node));
+
+    case NodeType::BREAK:
+        return visitarBreak(
+            static_cast<BreakNode *>(node));
+
+    case NodeType::CONTINUE:
+        return visitarContinue(
+            static_cast<ContinueNode *>(node));
+
+    case NodeType::FUNCTION:
+        return visitarFunction(
+            static_cast<FunctionNode *>(node));
+
+    case NodeType::FUNCTION_EXPRESSION:
+        return visitarFunctionExpression(
+            static_cast<FunctionExpressionNode *>(node));
+
+    case NodeType::CALL:
+        return visitarCall(
+            static_cast<CallNode *>(node));
+
+    case NodeType::IMPORT:
+        return visitarImport(
+            static_cast<ImportNode *>(node));
+
+    case NodeType::IMPORT_LIST:
+        return visitarImportList(static_cast<ImportListNode *>(node));
+
+    case NodeType::SWITCH:
+        return visitarSwitch(
+            static_cast<SwitchNode *>(node));
+
+    default:
+        throw std::runtime_error(
+            "Tipo de nó desconhecido.");
+    }
+}
+
+void Interpreter::registrarServidor(const std::shared_ptr<HttpServer> &servidor)
+{
+    if (!servidor)
+        return;
+    for (const auto &existente : servidoresAtivos)
+        if (existente == servidor)
+            return;
+    servidoresAtivos.push_back(servidor);
+}
+
+bool Interpreter::temServidoresAtivos() const
+{
+    for (const auto &servidor : servidoresAtivos)
+        if (servidor && servidor->executando())
+            return true;
+    return false;
+}
+
+void Interpreter::aguardarServidores()
+{
+    if (!temServidoresAtivos())
+        return;
+
+    while (temServidoresAtivos())
+    {
+        if (HttpServer::paradaSolicitada())
+        {
+            std::cout << "\n[JLS API] Encerrando servidor HTTP...\n";
+            for (const auto &servidor : servidoresAtivos)
+                if (servidor)
+                    servidor->parar();
+            break;
+        }
+        asyncContext->pump();
+        tempoRuntime.esperar(0);
+        std::this_thread::sleep_for(std::chrono::milliseconds(25));
+    }
+
+    for (const auto &servidor : servidoresAtivos)
+        if (servidor)
+            servidor->parar();
+    servidoresAtivos.clear();
+    HttpServer::limparParadaSolicitada();
+}
+
+bool Interpreter::temTimersAtivos() const
+{
+    return tempoRuntime.temTimersAtivos();
+}
+
+void Interpreter::aguardarTimers()
+{
+    while (tempoRuntime.temTimersAtivos() && !TimeRuntime::paradaFoiSolicitada())
+    {
+        tempoRuntime.esperar(1);
+        asyncContext->pump();
+    }
+    if (TimeRuntime::paradaFoiSolicitada()) tempoRuntime.cancelarTodos();
+    asyncContext->drain();
+}
+
+void Interpreter::aguardarAsync() { asyncContext->drain(); }
+
+
+========== src/runtime/time/time_runtime.cpp ==========
+
+#include "runtime/time/time_runtime.hpp"
+#include "runtime/concurrency/cancellation.hpp"
+#include "runtime/core/function_spec.hpp"
+
+#include <algorithm>
+#include <limits>
+#include <stdexcept>
+#include <thread>
+#include <cmath>
+#include "diagnostics/runtime_error.hpp"
+
+namespace
+{
+    auto deadline(std::int64_t milliseconds)
+    {
+        using Clock = std::chrono::steady_clock;
+        const auto now = Clock::now();
+        const auto available = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::time_point::max() - now).count();
+        if (milliseconds < 0 || milliseconds > available)
+            throw JLRuntimeError(JLErrorCode::ARGUMENT, "Duracao fora do intervalo suportado pelo relogio.", "time");
+        return now + std::chrono::milliseconds(milliseconds);
+    }
+
+    void sleepInterruptibly(std::chrono::steady_clock::duration duration)
+    {
+        // Poll the cooperative cancellation flag even when no timer is due soon.
+        const auto slice = std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::milliseconds(25));
+        jls::cancellation::check();
+            std::this_thread::sleep_for(std::min(duration, slice));
+    }
+}
+
+std::atomic<bool> TimeRuntime::paradaSolicitada{false};
+
+TimerHandle::TimerHandle(std::uint64_t id)
+    : NativeObject("timer"), identificador(id)
+{
+}
+
+std::uint64_t TimerHandle::id() const { return identificador; }
+void TimerHandle::cancelar() { cancelado.store(true); }
+void TimerHandle::concluir() { concluido.store(true); }
+bool TimerHandle::foiCancelado() const { return cancelado.load(); }
+bool TimerHandle::ativo() const { return !cancelado.load() && !concluido.load(); }
+bool TimerHandle::possuiMetodo(const std::string &name) const
+{
+    return name=="cancelar" || name=="cancel" || name=="ativo" || name=="active";
+}
+Value TimerHandle::executarMetodo(const std::string &name,const std::vector<Value> &arguments)
+{
+    NativeValidation::count(arguments.size(),0,0,"timer."+name);
+    if(name=="ativo" || name=="active") return Value::fromBoolean(ativo());
+    if(name=="cancelar" || name=="cancel") { cancelar(); return Value::null(); }
+    return NativeObject::executarMetodo(name,arguments);
+}
+
+std::int64_t TimeRuntime::extrairDuracao(const Value &valor, const std::string &operacao)
+{
+    if (valor.tipo == ValueType::DURATION)
+    {
+        if (valor.duracaoMs<0)
+            throw JLRuntimeError(JLErrorCode::ARGUMENT,operacao+" exige duracao nao negativa.",operacao);
+        return valor.duracaoMs;
+    }
+    // Compatibilidade: esperar(500) continua significando 500 ms.
+    if (valor.tipo == ValueType::NUMBER)
+    {
+        if (!std::isfinite(valor.numero) || valor.numero < 0 ||
+            static_cast<long double>(valor.numero) >= 9223372036854775808.0L)
+            throw JLRuntimeError(JLErrorCode::ARGUMENT, operacao + " exige duracao finita, nao negativa e dentro do intervalo suportado.", operacao);
+        return static_cast<std::int64_t>(valor.numero);
+    }
+    throw std::runtime_error(operacao + " espera uma duração, como 500 ms ou 2 segundos.");
+}
+
+std::shared_ptr<TimerHandle> TimeRuntime::agendar(
+    std::int64_t milissegundos, bool repetitivo, Callback callback)
+{
+    if (milissegundos < 0)
+        throw std::runtime_error("A duração do timer não pode ser negativa.");
+    if (repetitivo && milissegundos == 0)
+        throw std::runtime_error("tempo.cada()/time.every() exige intervalo maior que zero.");
+    if (!callback)
+        throw std::runtime_error("O timer exige uma função de callback.");
+
+    const auto next = deadline(milissegundos);
+    auto timer = std::make_shared<TimerHandle>(proximoId++);
+    agendamentos.push_back({timer,
+                            milissegundos,
+                            repetitivo,
+                            next,
+                            std::move(callback)});
+    return timer;
+}
+
+std::shared_ptr<TimerHandle> TimeRuntime::depois(std::int64_t milissegundos, Callback callback)
+{
+    return agendar(milissegundos, false, std::move(callback));
+}
+
+std::shared_ptr<TimerHandle> TimeRuntime::cada(std::int64_t milissegundos, Callback callback)
+{
+    return agendar(milissegundos, true, std::move(callback));
+}
+
+void TimeRuntime::removerCancelados()
+{
+    agendamentos.erase(
+        std::remove_if(agendamentos.begin(), agendamentos.end(),
+                       [](const Agendamento &item)
+                       { return !item.timer || !item.timer->ativo(); }),
+        agendamentos.end());
+}
+
+void TimeRuntime::executarVencidos()
+{
+    if (paradaSolicitada.load()) { cancelarTodos(); return; }
+    const auto agora = std::chrono::steady_clock::now();
+    struct Ready { std::shared_ptr<TimerHandle> timer; Callback callback; };
+    std::vector<Ready> vencidos;
+    struct DispatchGuard
+    {
+        std::unordered_set<std::uint64_t> &active;
+        std::vector<Ready> &ready;
+        ~DispatchGuard(){for(const auto &item:ready)active.erase(item.timer->id());}
+    } guard{despachando,vencidos};
+    for (auto &item : agendamentos)
+    {
+        if (!item.timer->ativo() || item.proximaExecucao > agora || despachando.count(item.timer->id()))
+            continue;
+        vencidos.push_back({item.timer,item.callback});
+        despachando.insert(item.timer->id());
+        if (item.repetitivo)
+            item.proximaExecucao = deadline(item.intervaloMs);
+        else
+            item.timer->concluir();
+    }
+
+    for (const auto &ready : vencidos)
+    {
+        const auto &timer=ready.timer;
+        if (timer->foiCancelado() || paradaSolicitada.load()) continue;
+        // Timers únicos são marcados como concluídos antes da callback, mas a
+        // callback ainda precisa executar uma vez.
+        // O snapshot possui a callback: uma espera aninhada pode limpar ou
+        // realocar agendamentos sem invalidar as entregas deste despacho.
+        try
+        {
+            ready.callback();
+        }
+        catch (...)
+        {
+            cancelarTodos();
+            throw;
+        }
+    }
+    removerCancelados();
+}
+
+std::chrono::steady_clock::time_point TimeRuntime::proximoPrazo() const
+{
+    auto prazo = std::chrono::steady_clock::time_point::max();
+    for (const auto &item : agendamentos)
+        if (item.timer && item.timer->ativo() && !despachando.count(item.timer->id()))
+            prazo = std::min(prazo, item.proximaExecucao);
+    return prazo;
+}
+
+void TimeRuntime::esperar(std::int64_t milissegundos)
+{
+    jls::cancellation::check();
+    if (milissegundos < 0)
+        throw std::runtime_error("esperar()/wait() não aceita duração negativa.");
+    const auto fim = deadline(milissegundos);
+    while (!paradaSolicitada.load())
+    {
+        jls::cancellation::check();
+        executarVencidos();
+        const auto agora = std::chrono::steady_clock::now();
+        if (agora >= fim)
+            break;
+        const auto despertar = std::min(fim, proximoPrazo());
+        const auto restante = despertar - agora;
+        if (restante > std::chrono::milliseconds(0))
+            sleepInterruptibly(restante);
+    }
+    executarVencidos();
+}
+
+bool TimeRuntime::temTimersAtivos() const
+{
+    return std::any_of(agendamentos.begin(), agendamentos.end(),
+                       [](const Agendamento &item)
+                       { return item.timer && item.timer->ativo(); });
+}
+
+void TimeRuntime::aguardarTimers()
+{
+    while (temTimersAtivos() && !paradaSolicitada.load())
+    {
+        executarVencidos();
+        if (!temTimersAtivos())
+            break;
+        const auto agora = std::chrono::steady_clock::now();
+        const auto prazo = proximoPrazo();
+        if (prazo > agora)
+            sleepInterruptibly(prazo - agora);
+    }
+    if (paradaSolicitada.load())
+        cancelarTodos();
+}
+
+void TimeRuntime::cancelarTodos()
+{
+    for (auto &item : agendamentos)
+        if (item.timer)
+            item.timer->cancelar();
+    agendamentos.clear();
+}
+
+void TimeRuntime::solicitarParada() { paradaSolicitada.store(true); }
+void TimeRuntime::limparParadaSolicitada() { paradaSolicitada.store(false); }
+bool TimeRuntime::paradaFoiSolicitada() { return paradaSolicitada.load(); }
+
+
+========== src/runtime/time/time_runtime.hpp ==========
+
+#pragma once
+
+#include "runtime/core/native_object.hpp"
+#include "runtime/core/value.hpp"
+
+#include <atomic>
+#include <chrono>
+#include <cstdint>
+#include <functional>
+#include <memory>
+#include <vector>
+#include <unordered_set>
+
+class TimerHandle final : public NativeObject
+{
+public:
+    explicit TimerHandle(std::uint64_t id);
+
+    std::uint64_t id() const;
+    void cancelar();
+    void concluir();
+    bool foiCancelado() const;
+    bool ativo() const;
+    bool possuiMetodo(const std::string &name) const override;
+    Value executarMetodo(const std::string &name,const std::vector<Value> &arguments) override;
+
+private:
+    std::uint64_t identificador;
+    std::atomic<bool> cancelado{false};
+    std::atomic<bool> concluido{false};
+};
+
+class TimeRuntime
+{
+public:
+    using Callback = std::function<void()>;
+
+    std::shared_ptr<TimerHandle> depois(std::int64_t milissegundos, Callback callback);
+    std::shared_ptr<TimerHandle> cada(std::int64_t milissegundos, Callback callback);
+    void esperar(std::int64_t milissegundos);
+    void aguardarTimers();
+    bool temTimersAtivos() const;
+    void cancelarTodos();
+
+    static std::int64_t extrairDuracao(const Value &valor, const std::string &operacao);
+    static void solicitarParada();
+    static void limparParadaSolicitada();
+    static bool paradaFoiSolicitada();
+
+private:
+    struct Agendamento
+    {
+        std::shared_ptr<TimerHandle> timer;
+        std::int64_t intervaloMs;
+        bool repetitivo;
+        std::chrono::steady_clock::time_point proximaExecucao;
+        Callback callback;
+    };
+
+    std::vector<Agendamento> agendamentos;
+    std::unordered_set<std::uint64_t> despachando;
+    std::uint64_t proximoId = 1;
+
+    std::shared_ptr<TimerHandle> agendar(std::int64_t milissegundos, bool repetitivo, Callback callback);
+    void executarVencidos();
+    void removerCancelados();
+    std::chrono::steady_clock::time_point proximoPrazo() const;
+
+    static std::atomic<bool> paradaSolicitada;
+};
+
+
+========== src/runtime/execution/execution_engine.cpp ==========
+
+#include "runtime/execution/execution_engine.hpp"
+#include "runtime/execution/exit_status.hpp"
+#include "runtime/execution/preview_session.hpp"
+#include "diagnostics/runtime_error.hpp"
+
+#include "network/http/server/http_server.hpp"
+#include "frontend/lexer/lexer.hpp"
+#include "frontend/parser/parser.hpp"
+#include "runtime/time/time_runtime.hpp"
+#include "runtime/modules/integration_registry.hpp"
+
+#include <fstream>
+#include <iterator>
+#include <stdexcept>
+#include <algorithm>
+#ifndef _WIN32
+#include <csignal>
+#endif
+
+#ifdef _WIN32
+#include <windows.h>
+#ifdef VOID
+#undef VOID
+#endif
+#endif
+
+namespace
+{
+    bool isDisplayExpression(NodeType type)
+    {
+        switch (type)
+        {
+        case NodeType::NUMBER:
+        case NodeType::DURATION:
+        case NodeType::COLOR:
+        case NodeType::STRING:
+        case NodeType::BOOLEAN:
+        case NodeType::NULL_NODE:
+        case NodeType::LIST:
+        case NodeType::OBJECT:
+        case NodeType::MEMBER:
+        case NodeType::INDEX:
+        case NodeType::IDENTIFIER:
+        case NodeType::BINARY:
+        case NodeType::UNARY:
+        case NodeType::CALL:
+        case NodeType::METHOD_CALL:
+            return true;
+        default:
+            return false;
+        }
+    }
+
+#ifdef _WIN32
+    BOOL WINAPI executionControlHandler(DWORD event)
+    {
+        if (event != CTRL_C_EVENT && event != CTRL_BREAK_EVENT)
+            return FALSE;
+        TimeRuntime::solicitarParada();
+        HttpServer::solicitarParada();
+        return TRUE;
+    }
+
+    class ScopedControlHandler
+    {
+    public:
+        ScopedControlHandler() { SetConsoleCtrlHandler(executionControlHandler, TRUE); }
+        ~ScopedControlHandler() { SetConsoleCtrlHandler(executionControlHandler, FALSE); }
+    };
+#else
+    void executionSignal(int)
+    {
+        TimeRuntime::solicitarParada();
+        HttpServer::solicitarParada();
+    }
+    class ScopedControlHandler
+    {
+        struct sigaction previous{};
+        bool active = false;
+
+    public:
+        ScopedControlHandler()
+        {
+            struct sigaction action{};
+            action.sa_handler = executionSignal;
+            sigemptyset(&action.sa_mask);
+            active = sigaction(SIGINT, &action, &previous) == 0;
+        }
+        ~ScopedControlHandler()
+        {
+            if (active)
+                sigaction(SIGINT, &previous, nullptr);
+        }
+    };
+#endif
+}
+
+void ExecutionEngine::resetSession()
+{
+    interpreter.reset();
+    interpreter = std::make_unique<Interpreter>(restrictedExecution);
+    interpreter->setSessionNodeLimit(nodeLimit);
+    adoptedSourceBytes = adoptedNodes = 0;
+}
+void ExecutionEngine::setSessionLimits(std::size_t sourceBytes, std::size_t astNodes)
+{
+    sourceLimit = sourceBytes;
+    nodeLimit = astNodes;
+    interpreter->setSessionNodeLimit(astNodes);
+}
+
+ExecutionResult ExecutionEngine::executeFile(const std::filesystem::path &inputPath,
+                                             const ExecutionOptions &options)
+{
+    // A file is a program, not another REPL statement. Its interpreter owns all
+    // imports, AST, closures and native resources and is released after the run.
+    // Keep the host's interactive bindings untouched, including on parse errors.
+    ExecutionEngine program(restrictedExecution);
+    program.setSessionLimits(sourceLimit, nodeLimit);
+    return program.executeFileInContext(inputPath, options);
+}
+
+ExecutionResult ExecutionEngine::executeFileInSession(const std::filesystem::path &inputPath,
+                                                       const ExecutionOptions &options)
+{
+    // JLShell's `.load` is an interactive import: declarations and module
+    // state intentionally remain available to later REPL commands.
+    return executeFileInContext(inputPath, options);
+}
+
+ExecutionResult ExecutionEngine::executeFileInContext(const std::filesystem::path &inputPath,
+                                                      const ExecutionOptions &options)
+{
+    ExecutionResult result;
+    std::error_code error;
+    std::filesystem::path path = std::filesystem::absolute(inputPath, error);
+    if (!error)
+        path = std::filesystem::weakly_canonical(path, error);
+    if (error || !std::filesystem::is_regular_file(path))
+    {
+        result.sourceName = inputPath.u8string();
+        result.error = "Arquivo nao encontrado: " + inputPath.u8string();
+        result.diagnostic = JLError::analisar(result.error, result.sourceName);
+        return result;
+    }
+    if (path.extension() != ".jls")
+    {
+        result.sourceName = path.u8string();
+        result.error = "Extensao nao executavel como codigo-fonte: " + path.extension().u8string();
+        result.diagnostic = JLError::analisar(result.error, result.sourceName);
+        return result;
+    }
+
+    RuntimePreview::FileSession previewSession(path.u8string());
+    for (;;)
+    {
+        std::ifstream file(path, std::ios::binary);
+        if (!file)
+        {
+            result.sourceName = path.u8string();
+            result.error = "Nao foi possivel ler o arquivo: " + path.u8string();
+            result.diagnostic = JLError::analisar(result.error, result.sourceName);
+            return result;
+        }
+        if (sourceLimit && std::filesystem::file_size(path) > sourceLimit - std::min(sourceLimit, adoptedSourceBytes))
+        {
+            result.sourceName = path.u8string();
+            result.error = "Limite de codigo da sessao atingido. Use .reset antes de carregar mais codigo.";
+            result.diagnostic = JLError::analisar(result.error, result.sourceName);
+            return result;
+        }
+        const std::string source((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+        file.close();
+        try
+        {
+            return executeSource(source, path.u8string(), options);
+        }
+        catch (const RuntimePreview::ReloadRequested &)
+        {
+            // Release callbacks, timers, servers, scopes and AST before restart.
+            // Repeated refreshes loop here; they do not grow the C++ call stack.
+            resetSession();
+        }
+    }
+}
+
+ExecutionResult ExecutionEngine::executeSource(const std::string &source, const std::string &sourceName,
+                                               const ExecutionOptions &options)
+{
+    jls::execution::ExitStatusScope exitStatus;
+    ExecutionResult result;
+    result.source = source;
+    result.sourceName = sourceName;
+    try
+    {
+        if (sourceLimit && source.size() > sourceLimit - std::min(sourceLimit, adoptedSourceBytes))
+            throw std::runtime_error("Limite de codigo da sessao atingido. Use .reset.");
+        const auto oldContext = jls::packages::IntegrationRegistry::context();
+        struct RestoreContext
+        {
+            std::filesystem::path previous;
+            ~RestoreContext() { jls::packages::IntegrationRegistry::setContext(previous); }
+        } restore{oldContext};
+        if (!sourceName.empty() && sourceName.front() != '<')
+            jls::packages::IntegrationRegistry::setContext(std::filesystem::absolute(std::filesystem::u8path(sourceName)).parent_path());
+        TimeRuntime::limparParadaSolicitada();
+        HttpServer::limparParadaSolicitada();
+        Lexer lexer(source);
+        Parser parser(lexer.analisar());
+        std::vector<ASTNode *> tree = parser.analisar();
+        auto nodes = parser.liberarNos();
+        if (nodeLimit && nodes.size() > nodeLimit - std::min(nodeLimit, adoptedNodes))
+            throw std::runtime_error("Limite de AST da sessao atingido. Use .reset.");
+        adoptedSourceBytes += source.size();
+        adoptedNodes += nodes.size();
+        interpreter->adotarNos(std::move(nodes));
+        const bool display = options.captureLastExpression && !tree.empty() && isDisplayExpression(tree.back()->tipo);
+        ScopedControlHandler controlHandler;
+        result.value = interpreter->executar(tree, sourceName);
+        if (options.waitForAsync)
+        {
+            interpreter->aguardarAsync();
+            if (interpreter->temTimersAtivos())
+                interpreter->aguardarTimers();
+            if (interpreter->temServidoresAtivos())
+                interpreter->aguardarServidores();
+        }
+        result.interrupted = TimeRuntime::paradaFoiSolicitada() || HttpServer::paradaSolicitada();
+        result.exitCode = result.interrupted ? 130 : jls::execution::applicationExitCode;
+        result.success = !result.interrupted;
+        result.hasDisplayValue = display && result.value.tipo != ValueType::NULL_VALUE &&
+                                 result.value.tipo != ValueType::VOID;
+    }
+    catch (const JLRuntimeError &error)
+    {
+        result.error = error.what();
+        result.diagnostic = JLError::analisar(error, sourceName);
+    }
+    catch (const std::exception &error)
+    {
+        result.error = error.what();
+        result.diagnostic = JLError::analisar(result.error, sourceName);
+    }
+    if (TimeRuntime::paradaFoiSolicitada() || HttpServer::paradaSolicitada())
+    {
+        result.interrupted = true;
+        result.success = false;
+        result.exitCode = 130;
+        result.hasDisplayValue = false;
+    }
+    return result;
+}
+
+
+========== src/std/console/console.cpp ==========
+
+#include "std/console/console.hpp"
+
+#include <iostream>
+#include <cstdlib>
+#include <thread>
+#include <chrono>
+#include <mutex>
+#include <stdexcept>
+#include "application/cli/console_win32.hpp"
+#include "diagnostics/runtime_error.hpp"
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
+namespace
+{
+std::mutex inputMutex;
+
+std::string editorInputRequest(const std::string &prompt, bool password)
+{
+    std::string escaped;
+    const char hex[] = "0123456789abcdef";
+    for (unsigned char c : prompt)
+    {
+        if (c == '\\' || c == '"') { escaped += '\\'; escaped += static_cast<char>(c); }
+        else if (c < 0x20)
+        {
+            escaped += "\\u00";
+            escaped += hex[c >> 4];
+            escaped += hex[c & 15];
+        }
+        else escaped += static_cast<char>(c);
+    }
+    return "{\"prompt\":\"" + escaped + "\",\"password\":" + (password ? "true" : "false") + "}";
+}
+}
+
+void Console::mostrar(
+    std::string texto
+)
+{
+
+    std::cout
+        << texto
+        << std::endl;
+
+}
+
+
+
+
+
+void Console::erro(
+    std::string texto
+)
+{
+
+    std::cerr
+        << "[ERRO] "
+        << texto
+        << std::endl;
+
+}
+
+
+
+
+
+void Console::aviso(
+    std::string texto
+)
+{
+
+    std::cout
+        << "[AVISO] "
+        << texto
+        << std::endl;
+
+}
+
+
+
+
+
+void Console::info(
+    std::string texto
+)
+{
+
+    std::cout
+        << "[INFO] "
+        << texto
+        << std::endl;
+
+}
+
+
+
+
+
+std::string Console::entrada()
+{
+    return entrada("");
+}
+
+
+
+
+
+void Console::limpar()
+{
+
+#ifdef _WIN32
+
+    system("cls");
+
+#else
+
+    system("clear");
+
+#endif
+
+}
+
+
+
+
+
+void Console::esperar()
+{
+
+    std::this_thread::sleep_for(
+        std::chrono::seconds(1)
+    );
+
+}
+
+std::string Console::entrada(const std::string& prompt, bool password)
+{
+    std::lock_guard<std::mutex> guard(inputMutex);
+    std::cout << prompt << std::flush;
+    // Opt-in editor transport only. Ordinary terminals/pipes retain stdin/stdout.
+    if (const char *token = std::getenv("JLS_EDITOR_INPUT_TOKEN"))
+        if (*token != '\0')
+            std::cerr << "\x1eJLS_INPUT " << token << " " << editorInputRequest(prompt, password) << "\n" << std::flush;
+    std::string value;
+    if (!ConsoleWin32::lerLinha(value, password))
+        throw JLRuntimeError(JLErrorCode::ARGUMENT,
+            "InputError: a entrada foi encerrada sem uma resposta.", "console.input");
+    return value;
+}
+
+void Console::sucesso(std::string texto)
+{
+    std::cout << "[OK] " << texto << std::endl;
+}
+
+void Console::definirTitulo(const std::string& texto)
+{
+#ifdef _WIN32
+    SetConsoleTitleA(texto.c_str());
+#else
+    std::cout << "\033]0;" << texto << "\007";
+#endif
+}
+
+void Console::esperarMs(int milissegundos)
+{
+    std::this_thread::sleep_for(std::chrono::milliseconds(milissegundos));
+}
+
+
+========== src/application/cli/bridge/local_bridge.cpp ==========
+
+#include "application/cli/bridge/local_bridge.hpp"
+#include "application/cli/bridge/bridge_transport.hpp"
+#include "application/cli/system/permission_broker.hpp"
+#include "application/cli/console_win32.hpp"
+#include "runtime/time/time_runtime.hpp"
+#include "network/http/server/http_server.hpp"
+#include "jls_version.hpp"
+#include <atomic>
+#include <algorithm>
+#include <chrono>
+#include <condition_variable>
+#include <cstdlib>
+#include <deque>
+#include <mutex>
+#include <thread>
+#include <cctype>
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
+namespace jls::bridge
+{
+    struct LocalBridge::State
+    {
+        mutable std::mutex mutex;
+        std::condition_variable wake;
+        std::thread worker;
+        std::atomic<bool> stopping{false}, idle{false}, executing{false}, cancelInput{false};
+        BridgeStatus status;
+        std::deque<Message> requests;
+        std::deque<std::string> output;
+        void send(std::string frame)
+        {
+            std::lock_guard<std::mutex> lock(mutex);
+            if (output.size() < 64 && frame.size() < BridgeProtocol::maximumFrame)
+                output.push_back(std::move(frame));
+            wake.notify_all();
+        }
+    };
+    LocalBridge::LocalBridge() : state(std::make_unique<State>()) {}
+    LocalBridge::~LocalBridge()
+    {
+        state->stopping = true;
+        state->wake.notify_all();
+        if (state->worker.joinable())
+            state->worker.join();
+    }
+    void LocalBridge::start(bool enabled)
+    {
+        if (!enabled || state->worker.joinable())
+            return;
+        const char *pipeEnv = std::getenv("JLS_BRIDGE_PIPE");
+        const char *secretEnv = std::getenv("JLS_BRIDGE_TOKEN");
+        const char *ownerEnv = std::getenv("JLS_BRIDGE_OWNER_PID");
+        if (!pipeEnv || !secretEnv || !ownerEnv)
+            return;
+        const std::string pipe = pipeEnv, secret = secretEnv, owner = ownerEnv;
+#ifdef _WIN32
+        // Do not leak the capability token to subprocesses launched by JLScript.
+        SetEnvironmentVariableW(L"JLS_BRIDGE_TOKEN", nullptr);
+        _putenv_s("JLS_BRIDGE_TOKEN", "");
+#else
+        unsetenv("JLS_BRIDGE_TOKEN");
+#endif
+        if (secret.size() != 64 || owner.empty() || owner.size() > 10 ||
+            !std::all_of(owner.begin(), owner.end(), [](unsigned char c)
+                         { return std::isdigit(c) != 0; }))
+            return;
+        const auto serverPid = std::strtoul(owner.c_str(), nullptr, 10);
+        state->worker = std::thread([this, pipe, secret, serverPid]
+                                    {
+        try {
+        auto transport=BridgeTransport::connectLocalPipe(pipe,serverPid);
+        if(!transport)return;
+        const auto quote=BridgeProtocol::quote;
+        const std::string session=std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
+        if(!transport->write("{\"protocolVersion\":1,\"type\":\"hello\",\"runtimeVersion\":\"" JLS_VERSION "\",\"sessionId\":"+quote(session)+",\"token\":"+quote(secret)+",\"capabilities\":[\"runFile\",\"stop\",\"status\"]}\n"))return;
+        const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);
+        std::string pending;bool authenticated=false;
+        while(!state->stopping) {
+            std::string data;
+            if(!transport->read(data))break;
+            pending+=data;if(pending.size()>BridgeProtocol::maximumFrame)break;
+            std::size_t end=0;
+            while((end=pending.find('\n'))!=std::string::npos) {
+                const auto frame=pending.substr(0,end);pending.erase(0,end+1);
+                Message message;
+                try {message=BridgeProtocol::decode(frame);}catch(const std::exception&){state->stopping=true;break;}
+                if(!authenticated) {
+                    if(message.type!="hello" || !message.trusted || !BridgeProtocol::sameSecret(message.token,secret) || message.workspace.empty()) {state->stopping=true;break;}
+                    const auto workspace=std::filesystem::u8path(message.workspace);
+                    std::error_code error;
+                    if(!workspace.is_absolute() || !std::filesystem::is_directory(workspace,error)) {state->stopping=true;break;}
+                    {std::lock_guard<std::mutex> lock(state->mutex);state->status={true,workspace,session};}
+                    authenticated=true;
+                    state->send("{\"protocolVersion\":1,\"type\":\"event\",\"event\":\"connected\"}");
+                    state->send(std::string("{\"protocolVersion\":1,\"type\":\"event\",\"event\":\"ready\",\"ready\":")+(state->idle?"true":"false")+"}");
+                }else if(message.type!="request") {state->stopping=true;break;}
+                else if(message.operation=="status") {
+                    state->send("{\"protocolVersion\":1,\"type\":\"response\",\"id\":"+quote(message.id)+",\"ok\":true,\"executing\":"+(state->executing?"true":"false")+"}");
+                }else if(message.operation=="stop") {
+                    if(!message.explicitAction)reply(message,1,"Acao explicita obrigatoria.");
+                    else {state->cancelInput=true;TimeRuntime::solicitarParada();HttpServer::solicitarParada();reply(message,0);}
+                }else {
+                    std::string error;
+                    if(!validateRun(message,error))reply(message,1,error);
+                    else if(!state->idle || state->executing)reply(message,1,"JLShell ocupado. Conclua ou cancele a entrada atual.");
+                    else {
+                        bool queued=false;
+                        {std::lock_guard<std::mutex> lock(state->mutex);if(state->requests.empty()){state->requests.push_back(message);queued=true;}}
+                        if(!queued)reply(message,1,"Ja existe uma execucao pendente.");
+                    }
+                }
+            }
+            if(!authenticated && std::chrono::steady_clock::now()>deadline)break;
+                    // Cancel only the pending console read of this process, never a
+                    // process or another terminal. Retry until execution observes stop:
+                    // an input read may begin just after the stop request arrives.
+#ifdef _WIN32
+            {
+                std::lock_guard<std::mutex> executionLock(state->mutex);
+                if(state->cancelInput && state->executing) {
+                ConsoleWin32::interromperEntrada();
+                }
+            }
+#endif
+            std::deque<std::string> output;
+            {std::lock_guard<std::mutex> lock(state->mutex);output.swap(state->output);}
+            bool sent=true;for(const auto& frame:output)if(!transport->write(frame+"\n")){sent=false;break;}
+            if(!sent)break;
+            std::unique_lock<std::mutex> lock(state->mutex);
+            state->wake.wait_for(lock,std::chrono::milliseconds(20),[this]{return state->stopping || !state->output.empty();});
+        }
+        transport->close();
+        std::lock_guard<std::mutex> lock(state->mutex);state->status.connected=false;state->requests.clear();
+        } catch(const std::exception&) {
+            std::lock_guard<std::mutex> lock(state->mutex);
+            state->status.connected=false;state->requests.clear();state->stopping=true;
+        } });
+    }
+    BridgeStatus LocalBridge::status() const
+    {
+        std::lock_guard<std::mutex> lock(state->mutex);
+        return state->status;
+    }
+    void LocalBridge::setIdle(bool idle)
+    {
+        const bool previous = state->idle.exchange(idle);
+        if (previous != idle && status().connected)
+            state->send(std::string("{\"protocolVersion\":1,\"type\":\"event\",\"event\":\"ready\",\"ready\":") + (idle ? "true" : "false") + "}");
+    }
+    void LocalBridge::setExecuting(bool running)
+    {
+        {
+            std::lock_guard<std::mutex> lock(state->mutex);
+            if (running)
+                state->cancelInput = false;
+            state->executing = running;
+        }
+        setIdle(false);
+        if (status().connected)
+            state->send(std::string("{\"protocolVersion\":1,\"type\":\"event\",\"event\":\"state\",\"executing\":") + (running ? "true" : "false") + "}");
+    }
+    void LocalBridge::clearScreen()
+    {
+        if (status().connected)
+            state->send("{\"protocolVersion\":1,\"type\":\"event\",\"event\":\"clearScreen\"}");
+    }
+    bool LocalBridge::take(Message &request, bool idle)
+    {
+        setIdle(idle);
+        std::lock_guard<std::mutex> lock(state->mutex);
+        if (state->requests.empty())
+            return false;
+        request = state->requests.front();
+        state->requests.pop_front();
+        return true;
+    }
+    void LocalBridge::reply(const Message &request, int exitCode, const std::string &error)
+    {
+        state->send("{\"protocolVersion\":1,\"type\":\"response\",\"id\":" + BridgeProtocol::quote(request.id) + ",\"ok\":" + (exitCode == 0 ? "true" : "false") + ",\"exitCode\":" + std::to_string(exitCode) + ",\"error\":" + BridgeProtocol::quote(error) + "}");
+    }
+    bool LocalBridge::validateRun(const Message &request, std::string &error) const
+    {
+        const auto current = status();
+        if (!current.connected || request.operation != "runFile" || !request.explicitAction)
+        {
+            error = "Acao local nao autorizada.";
+            return false;
+        }
+        if (request.path.empty() || request.path.find_first_of("\r\n\033") != std::string::npos)
+        {
+            error = "Caminho invalido.";
+            return false;
+        }
+        const auto path = std::filesystem::u8path(request.path);
+        std::error_code code;
+        const bool within = system::PermissionBroker::within(path, current.workspace);
+        const system::RequestContext context{system::Origin::ExtensionRequest, true, true, within};
+        if (!path.is_absolute() || path.extension() != ".jls" ||
+            system::PermissionBroker::authorize(context, system::Capability::ExecuteProcess) != system::Decision::Allow ||
+            !std::filesystem::is_regular_file(path, code))
+        {
+            error = "O arquivo .jls deve existir dentro do workspace confiavel.";
+            return false;
+        }
+        return true;
+    }
+}
+

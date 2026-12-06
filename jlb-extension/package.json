@@ -1,0 +1,62 @@
+{
+  "name": "jlscript-jlb",
+  "displayName": "JLScript JLB",
+  "publisher": "JLScripter",
+  "version": "0.2.0",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "main": "./extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "jlb",
+        "aliases": [
+          "JLScript Libraries"
+        ],
+        "extensions": [
+          ".jlb"
+        ],
+        "icon": {
+          "light": "./images/jlb-file.svg",
+          "dark": "./images/jlb-file.svg"
+        },
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "jlb",
+        "scopeName": "source.jlb",
+        "path": "./syntaxes/jlb.tmLanguage.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "jlb.run",
+        "title": "JLB: Executar manifesto"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "jlb.run",
+          "when": "editorLangId == jlb",
+          "group": "navigation"
+        }
+      ]
+    }
+  },
+  "extensionDependencies": [
+    "eohlczin.jlscripter"
+  ],
+  "description": "Suporte a manifestos .jlb do JLScript, com validação, navegação e execução no terminal integrado.",
+  "categories": [
+    "Programming Languages"
+  ],
+  "scripts": {
+    "compile": "node --check extension.js",
+    "prepackage": "node -e \"require('fs').mkdirSync('dist',{recursive:true})\"",
+    "package": "vsce package --no-dependencies --no-rewrite-relative-links --allow-missing-repository --skip-license --out dist/jlscript-jlb-0.2.0.vsix"
+  }
+}

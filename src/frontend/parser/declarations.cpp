@@ -36,6 +36,12 @@ void Parser::parametrosDaFuncao(
 
 ASTNode *Parser::declaracao()
 {
+    if(contextual(TokenType::ASYNC) && proximo(TokenType::FUNC))
+    {
+        avancar();avancar();auto *node=static_cast<FunctionNode *>(funcao());node->asynchronous=true;return node;
+    }
+    if(contextual(TokenType::TRY) && proximo(TokenType::CHAVE_ABRE))return tryStatement();
+    if(contextual(TokenType::THROW))return statement();
     if (verificar(TokenType::IDENTIFICADOR))
     {
         const std::string &legado = tokens[indice].lexema;
@@ -71,21 +77,7 @@ ASTNode *Parser::declaracao()
             return funcao();
     }
 
-    if (aceitar(TokenType::VA))
-    {
-        ASTNode *node = variavel();
-        aceitar(TokenType::PONTO_VIRGULA);
-        return node;
-    }
-
-    if (aceitar(TokenType::LET))
-    {
-        ASTNode *node = variavel();
-        aceitar(TokenType::PONTO_VIRGULA);
-        return node;
-    }
-
-    if (aceitar(TokenType::INS))
+    if (aceitar(TokenType::VA) || aceitar(TokenType::LET) || aceitar(TokenType::INS))
     {
         ASTNode *node = variavel();
         aceitar(TokenType::PONTO_VIRGULA);
@@ -114,6 +106,8 @@ ASTNode *Parser::declaracao()
 
 ASTNode *Parser::variavel()
 {
+    if (verificar(TokenType::CHAVE_ABRE) || verificar(TokenType::COLCHETE_ABRE))
+        return extracao();
     std::string palavra;
 
     switch (anterior().tipo)
@@ -139,7 +133,8 @@ ASTNode *Parser::variavel()
         TokenType::IDENTIFICADOR);
 
     consumir(
-        TokenType::ATRIBUICAO);
+        TokenType::ATRIBUICAO,
+        "Declaração de variável exige '=' entre o nome e o valor. Exemplo: va nome = chat(\"Nome: \").");
 
     ASTNode *valor = expressao();
 
@@ -149,12 +144,77 @@ ASTNode *Parser::variavel()
         valor);
 }
 
+ASTNode *Parser::extracao()
+{
+    const auto start = avancar();
+    const bool object = start.tipo == TokenType::CHAVE_ABRE;
+    const auto close = object ? TokenType::CHAVE_FECHA : TokenType::COLCHETE_FECHA;
+    std::vector<std::string> names;
+    std::unordered_set<std::string> unique;
+    if (verificar(close))
+        throw JLRuntimeError(JLErrorCode::SYNTAX, "ExtractSyntaxError: extração exige pelo menos um nome.", "extract");
+    do {
+        const auto name = consumir(TokenType::IDENTIFICADOR, "Extração V1 aceita somente nomes simples, sem aliases ou padrões aninhados.");
+        if (!unique.insert(name.lexema).second)
+            throw JLRuntimeError(JLErrorCode::FLOW_EXTRACT, "ExtractDuplicateError: nome duplicado na extração: " + name.lexema, "extract");
+        names.push_back(name.lexema);
+        if (names.size() > 4096)
+            throw JLRuntimeError(JLErrorCode::FLOW_EXTRACT, "ExtractLimitError: limite de 4096 nomes excedido.", "extract");
+    } while (aceitar(TokenType::VIRGULA));
+    consumir(close, "Esperado fechamento do padrão de extração.");
+    const int patternEndLine = anterior().linha;
+    const auto first = consumir(TokenType::EXTRACT, "Extração exige '<<' antes da fonte. Exemplo: va { nome } << usuario.");
+    struct Restore { bool &state; bool previous; ~Restore() { state = previous; } } restore{contextoFonteExtracao, contextoFonteExtracao};
+    contextoFonteExtracao = true;
+    ASTNode *source = expressao();
+    int previousLine = first.linhaInicio;
+    int extractColumn = first.linhaInicio > patternEndLine ? first.colunaInicio : 0;
+    std::size_t depth = 0;
+    while (aceitar(TokenType::EXTRACT)) {
+        const auto op = anterior();
+        if (first.linhaInicio <= patternEndLine) {
+            JLRuntimeError error(JLErrorCode::FLOW_EXTRACT,
+                "ExtractLayoutError: em cadeias, coloque cada '<<' em linha própria, inclusive o primeiro.", "extract");
+            error.sourceLine = first.linhaInicio;
+            error.sourceColumn = first.colunaInicio;
+            error.sourceIsData = false;
+            throw error;
+        }
+        if (op.linhaInicio <= previousLine) {
+            JLRuntimeError error(JLErrorCode::FLOW_EXTRACT,
+                "ExtractLayoutError: use uma etapa '<<' por linha.", "extract");
+            error.sourceLine = op.linhaInicio;
+            error.sourceColumn = op.colunaInicio;
+            error.sourceIsData = false;
+            throw error;
+        }
+        if (extractColumn && op.colunaInicio != extractColumn) {
+            JLRuntimeError error(JLErrorCode::FLOW_EXTRACT,
+                "ExtractAlignmentError: alinhe as etapas '<<' na mesma coluna.", "extract");
+            error.sourceLine = op.linhaInicio;
+            error.sourceColumn = op.colunaInicio;
+            error.sourceIsData = false;
+            error.hint = "Alinhe este operador à coluna " + std::to_string(extractColumn) + ".";
+            throw error;
+        }
+        extractColumn = op.colunaInicio;
+        if (++depth > 256)
+            throw JLRuntimeError(JLErrorCode::FLOW_EXTRACT, "ExtractLimitError: caminho excede 256 propriedades.", "extract");
+        const auto field = consumir(TokenType::IDENTIFICADOR,
+            "ExtractSyntaxError: após o segundo << use um nome simples de propriedade.");
+        source = criarNo<MemberNode>(source, field.lexema);
+        previousLine = op.linhaInicio;
+    }
+    return criarNo<ExtractNode>(object, std::move(names), source, start.linhaInicio, start.colunaInicio);
+}
+
 // ==========================================
 // FUNÇÃO
 // ==========================================
 
 ASTNode *Parser::funcao()
 {
+    RecursionGuard guard(profundidadeEstrutural);
     Token nome = consumir(
         TokenType::IDENTIFICADOR,
         "Esperado nome da função após 'func'. Para função anônima, use func(...){...} como expressão.");
@@ -175,6 +235,7 @@ ASTNode *Parser::funcao()
         TokenType::CHAVE_ABRE,
         "Esperado '{' para iniciar o corpo da função.");
 
+    ControlContext context(*this, ControlContext::Function);
     std::vector<ASTNode *> corpo;
 
     while (
@@ -213,7 +274,8 @@ ASTNode *Parser::importar()
         std::string apelido;
         if (aceitar(TokenType::AS))
             apelido = consumir(TokenType::IDENTIFICADOR,
-                               "Esperado nome do alias após 'como'.").lexema;
+                               "Esperado nome do alias após 'como'.")
+                          .lexema;
         return criarNo<ImportNode>((oficial ? "#" : "") + nome.lexema, apelido);
     };
 
@@ -231,7 +293,9 @@ ASTNode *Parser::importar()
         return criarNo<ImportListNode>(imports);
     }
 
+    const bool parenthesized = aceitar(TokenType::PARENTESE_ABRE);
     ImportNode *item = lerItem();
+    if (parenthesized) consumir(TokenType::PARENTESE_FECHA, "Esperado ) apos import.");
     aceitar(TokenType::PONTO_VIRGULA);
     return item;
 }
@@ -258,6 +322,7 @@ ASTNode *Parser::objetoNomeado()
 
 ASTNode *Parser::funcaoAnonima()
 {
+    RecursionGuard guard(profundidadeEstrutural);
     consumir(TokenType::PARENTESE_ABRE,
              "Função anônima deve usar func(parametros) { ... }.");
     std::vector<std::string> parametros;
@@ -267,6 +332,7 @@ ASTNode *Parser::funcaoAnonima()
              "Esperado ')' após os parâmetros da função anônima.");
     consumir(TokenType::CHAVE_ABRE,
              "Esperado '{' para iniciar a função anônima.");
+    ControlContext context(*this, ControlContext::Function);
     std::vector<ASTNode *> comandos;
     while (!verificar(TokenType::CHAVE_FECHA) && !terminou())
         comandos.push_back(declaracao());

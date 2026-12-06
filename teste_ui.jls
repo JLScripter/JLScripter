@@ -1,0 +1,37 @@
+import [#ui, #style];
+
+va app = ui.janela();
+
+func alterar() {
+    app.texto("resultado", "WASM funcionando!");
+}
+
+app.ui({
+    main(classe="pagina") {
+        h1 = "JLScript WebAssembly"
+
+        p(id="resultado") = "Aguardando..."
+
+        button(classe="botao", click=alterar) = "Testar"
+    }
+});
+
+app.style({
+    .pagina {
+        fundo = "#101010";
+        cor = "#FFFFFF";
+        padding = 30px;
+    }
+
+    .botao {
+        fundo = "#7C3AED";
+        cor = "#FFFFFF";
+        padding = 15px;
+
+        hover {
+            fundo = "#9333EA";
+        }
+    }
+});
+
+app.abrir();

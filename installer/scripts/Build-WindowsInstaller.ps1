@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
     [string]$ProjectRoot,
+    [string]$BuildDirectory,
     [string]$IsccPath,
     [string]$CertificateThumbprint,
     [switch]$RequireSignature
@@ -12,34 +13,37 @@ if ([string]::IsNullOrWhiteSpace($ProjectRoot)) {
 }
 $projectRoot = (Resolve-Path -LiteralPath $ProjectRoot).Path
 $installerRoot = Join-Path $projectRoot 'installer'
-$buildExecutable = Join-Path $projectRoot 'build\jls.exe'
+if ([string]::IsNullOrWhiteSpace($BuildDirectory)) {
+    $BuildDirectory = Join-Path $projectRoot 'build'
+} elseif (-not [IO.Path]::IsPathRooted($BuildDirectory)) {
+    $BuildDirectory = Join-Path $projectRoot $BuildDirectory
+}
+if (-not (Test-Path -LiteralPath $BuildDirectory -PathType Container)) {
+    throw "Diretorio de compilacao nao encontrado: $BuildDirectory"
+}
+$BuildDirectory = (Resolve-Path -LiteralPath $BuildDirectory).Path
+$buildExecutable = Join-Path $BuildDirectory 'jls.exe'
 
 if (-not (Test-Path -LiteralPath $buildExecutable)) {
-    throw "Executavel da CLI nao encontrado: $buildExecutable. Execute o build CMake antes do instalador."
+    throw "Executavel da CLI nao encontrado: $buildExecutable. Compile o runtime antes do instalador."
 }
 $versionMetadata = Get-Content -LiteralPath (Join-Path $installerRoot 'version.json') -Raw | ConvertFrom-Json
 $runtimeVersion = & $buildExecutable --version
 if ($LASTEXITCODE -ne 0 -or ($runtimeVersion -join "`n").Trim() -ne "JLScript $($versionMetadata.version)") {
     throw 'O runtime compilado diverge de installer/version.json. Recompile antes de empacotar.'
 }
-$runtimeDlls = @(
-    'libgcc_s_seh-1.dll','libwinpthread-1.dll','libstdc++-6.dll','libarchive-13.dll',
-    'libcrypto-3-x64.dll','libcurl-4.dll','libb2-1.dll','libbz2-1.dll','libexpat-1.dll',
-    'libiconv-2.dll','liblz4.dll','liblzma-5.dll','zlib1.dll','libzstd.dll',
-    'libbrotlidec.dll','libbrotlicommon.dll','libidn2-0.dll','libintl-8.dll',
-    'libnghttp2-14.dll','libnghttp3-9.dll','libngtcp2-16.dll',
-    'libngtcp2_crypto_ossl-0.dll','libpsl-5.dll','libssh2-1.dll','libssl-3-x64.dll','libunistring-5.dll'
-)
+$runtimeDlls = Get-Content -LiteralPath (Join-Path $installerRoot 'windows/runtime-dlls.txt')
 foreach ($runtimeDll in $runtimeDlls) {
-    $runtimePath = Join-Path $projectRoot ("build\{0}" -f $runtimeDll)
+    $runtimePath = Join-Path $BuildDirectory $runtimeDll
     if (-not (Test-Path -LiteralPath $runtimePath)) {
-        throw "Dependencia nativa nao foi empacotada pelo CMake: $runtimeDll"
+        throw "Dependencia nativa ausente em ${BuildDirectory}: $runtimeDll"
     }
 }
 
 # Packaging nunca altera a versao/build depois que o binario foi compilado.
-& (Join-Path $PSScriptRoot 'Sync-ReleaseMetadata.ps1') -InstallerRoot $installerRoot
+& (Join-Path $PSScriptRoot 'Sync-ReleaseMetadata.ps1') -InstallerRoot $installerRoot -PrepareOnly
 
+if ($RequireSignature -and -not $CertificateThumbprint) { throw 'Certificado obrigatorio para release oficial.' }
 if ($CertificateThumbprint) {
     & (Join-Path $projectRoot 'scripts\Sign-WindowsRelease.ps1') -Path $buildExecutable -CertificateThumbprint $CertificateThumbprint
 } elseif ($RequireSignature) {
@@ -60,7 +64,7 @@ if ([string]::IsNullOrWhiteSpace($IsccPath) -or -not (Test-Path -LiteralPath $Is
 
 Push-Location $projectRoot
 try {
-    & $IsccPath (Join-Path $installerRoot 'installer.iss')
+    & $IsccPath "/DJlsBuildDir=$BuildDirectory" (Join-Path $installerRoot 'installer.iss')
     if ($LASTEXITCODE -ne 0) { throw "Inno Setup terminou com codigo $LASTEXITCODE." }
 }
 finally {
@@ -71,6 +75,15 @@ if ($CertificateThumbprint) {
     $version = Get-Content (Join-Path $installerRoot 'version.json') -Raw | ConvertFrom-Json
     $setup = Join-Path $installerRoot "output\JLScript-$($version.version)-windows-x64-setup.exe"
     & (Join-Path $projectRoot 'scripts\Sign-WindowsRelease.ps1') -Path $setup -CertificateThumbprint $CertificateThumbprint
+}
+$setup = Join-Path $installerRoot "output\JLScript-$($versionMetadata.version)-windows-x64-setup.exe"
+if ($CertificateThumbprint -or $RequireSignature) {
+    foreach ($signedFile in @($buildExecutable, $setup)) {
+        $signature = Get-AuthenticodeSignature -LiteralPath $signedFile
+        if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Thumbprint -ne ($CertificateThumbprint -replace '\s','')) {
+            throw "Assinatura invalida ou certificado divergente: $signedFile"
+        }
+    }
 }
 & (Join-Path $PSScriptRoot 'Sync-ReleaseMetadata.ps1') -InstallerRoot $installerRoot -RequireWindowsInstaller
 Write-Host '[ok] Instalador Windows, manifesto e checksums gerados com sucesso.'

@@ -11,9 +11,9 @@ Esta pasta concentra a cadeia de distribuicao da JLScript. A unica fonte manual 
 4. Execute `installer/scripts/Sync-ReleaseMetadata.ps1 -RequireWindowsInstaller`
    e `scripts/Verify-Release.ps1` para validar nomes, versões e hashes.
 
-Versão ativa: **3.2.0**, build **146**. Instalador:
-`JLScript-3.2.0-windows-x64-setup.exe`; portátil:
-`JLScript-3.2.0-windows-x64.zip`. Artefatos de versões antigas não são renomeados.
+Versão ativa: **4.2.0**, build **146**. Instalador:
+`JLScript-4.2.0-windows-x64-setup.exe`; portátil:
+`JLScript-4.2.0-windows-x64.zip`. Artefatos de versões antigas não são renomeados.
 Metadados e SHA256/SHA512 são gerados a partir dos arquivos reais. MD5 não é gerado.
 
 Gerar arquivos localmente não publica uma release. Publicação, assinatura e
@@ -23,16 +23,46 @@ credenciais, sessões ou dados do usuário. Nenhuma publicação é feita por es
 
 O instalador por usuario usa `%LOCALAPPDATA%\Programs\JLScript`, organiza CLI/DLLs em `bin/`, bibliotecas em `lib/` e JLS_AI em `tools/`. Ele adiciona somente `bin` ao PATH quando solicitado e registra `JLScript.Source`; abrir edita no Notepad e executar permanece uma acao explicita. Depois de instalar, valide com `scripts/Test-Installation.ps1` e `installer/scripts/Test-Installation.ps1`.
 
+O cliente do Registry fica em `tools/jls-registrer/cli` e
+`tools/jls-registrer/shared`. Abra `jls` e digite `jlsr` no prompt do JLShell;
+Q/Ctrl+C retornam ao mesmo terminal. O cliente exige Node.js 24+ no PATH,
+não incluído no pacote. Backend, bancos, `.env`, credenciais e `node_modules`
+não são copiados. A inclusão do cliente não inicia nem hospeda APIs.
+
 Builds locais podem ser nao assinados. Release oficial exige `-CertificateThumbprint ... -RequireSignature`; nenhuma chave privada pertence ao repositorio. O script assina `jls.exe`, empacota, assina o instalador e somente depois regenera hashes. O template MSIX em `installer/msix/` requer identidade real da Store antes de uso.
 
-## Linux e macOS
+## Downloads privados: Windows, Linux e Termux
 
-`installer/scripts/install.sh` detecta sistema e arquitetura, baixa o asset correspondente da Release, verifica o SHA-256 publicado e instala em `~/.local/share/jlscript`, com o link `~/.local/bin/jls`.
+A distribuição preparada é **privada no GitHub**, em `JLScripter/JLScripter`.
+Consulte [o guia de instalação multiplataforma](../docs/PRIVATE_DISTRIBUTION.md)
+para comandos de login, download, instalação, atualização e publicação.
 
-## Termux
+O cliente comum `scripts/install_runtime.py` usa a API de Releases autenticada,
+verifica SHA-256 e o inventário interno, valida o formato/arquitetura do binário
+e executa um programa `.jls` antes da ativação. Os wrappers de PowerShell e Bash
+reutilizam esse cliente. Tokens vêm de `gh auth login` ou de `GH_TOKEN`/`GITHUB_TOKEN`
+no ambiente, sem serem escritos em scripts, URLs, pacotes ou logs.
 
-`installer/scripts/install-termux.sh` instala dependencias via `pkg`, verifica o asset `jls-termux-arm64.tar.gz` e usa compilacao local apenas como fallback controlado quando o binario ainda nao existe. Esse fallback obtém fonte e deve ser revisto antes de distribuir um projeto privado.
+`install-termux.sh` baixa **somente o pacote Android/Bionic ARM64**. A opção
+`--source /checkout-privado` permite build local explícito no aparelho; não há
+fallback que baixe o código privado automaticamente.
 
-## Plataformas em preparacao
+Linux x64/ARM64 e Termux ARM64 têm jobs de build e teste preparados. Um asset só
+entra no manifesto da Release quando foi gerado. Não renomear executáveis Linux
+como Termux. UI Win32/WebView2 continua exclusiva do Windows; não há backend GUI
+Android/Linux implementado por esta mudança.
 
-O workflow gera Windows x64, Linux x64, macOS Intel e macOS Apple Silicon. Windows ARM, Linux ARM e Termux ja tem nomes de asset, deteccao no site e instaladores preparados, mas so devem ser marcados como disponiveis depois que builds nativos/cross-compiled forem adicionados ao workflow e publicados em uma Release.
+## Validação e publicação
+
+O workflow `.github/workflows/release.yml` mantém `publish=false` por padrão.
+Ele só publica mediante execução manual em repositório privado, com testes
+aprovados, e não sobrescreve uma Release existente. O canal oficial Windows
+continua exigindo o certificado de assinatura para publicação.
+
+Preparar o workflow e gerar um ZIP local não significa que os pacotes Linux ou
+Termux já estejam disponíveis para download. Execute os jobs, confira os testes
+e publique uma nova Release privada antes de distribuir os comandos aos usuários.
+
+## Central de downloads
+
+Veja [downloads/README.md](downloads/README.md). A data de release deve ser atualizada pelo mantenedor na publicacao.

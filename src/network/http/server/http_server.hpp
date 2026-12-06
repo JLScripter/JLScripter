@@ -53,6 +53,8 @@ public:
 
     // Faz bind+listen e inicia o loop de aceite (nao bloqueia).
     void iniciar();
+    void configurarPorta(int porta);
+    std::string url() const;
     // Para o servidor e encerra a thread de aceite.
     void parar();
 
@@ -67,6 +69,7 @@ public:
     bool executando() const;
 
 private:
+    void solicitarParadaLocal();
     void aceitarConexoes();
     void workerLoop();
     void atenderConexao(long long socketCliente);
@@ -98,5 +101,5 @@ private:
     std::atomic<bool> parando{false};
     // Identificador do socket de escuta (SOCKET no Windows, int no POSIX).
     std::atomic<long long> socketOuvinte{-1};
-    std::atomic<bool> winsockLiberado{false};
+    std::atomic<bool> winsockLiberado{true};
 };

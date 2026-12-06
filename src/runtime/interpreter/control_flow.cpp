@@ -1,6 +1,7 @@
 #include "runtime/interpreter/interpreter.hpp"
 #include "diagnostics/runtime_error.hpp"
 #include "runtime/core/object.hpp"
+#include "runtime/core/error_value.hpp"
 #include <exception>
 
 static bool compararValores(const Value &a, const Value &b)
@@ -15,6 +16,9 @@ static bool compararValores(const Value &a, const Value &b)
 
     case ValueType::DURATION:
         return a.duracaoMs == b.duracaoMs;
+
+    case ValueType::COLOR:
+        return a.cor == b.cor;
 
     case ValueType::STRING:
         return a.texto == b.texto;
@@ -44,7 +48,7 @@ Value Interpreter::visitarTry(TryNode *node)
             if (!node->handler) throw;
             const auto *structured = dynamic_cast<const JLRuntimeError *>(&error);
             const auto diagnostic = structured ? JLError::analisar(*structured, "") : JLError::analisar(error.what(), "");
-            auto *object = new Object();
+            auto object = std::make_shared<Object>();
             auto field = [object](const char *english, const char *portuguese, const std::string &text)
             {
                 const Value value = Value::fromString(text);
@@ -61,12 +65,18 @@ Value Interpreter::visitarTry(TryNode *node)
             field("value", "valor", diagnostic.valor);
             field("hint", "dica", diagnostic.sugestao);
             field("cause", "causa", diagnostic.causa);
+            field("file", "arquivo", diagnostic.arquivo);
+            object->definir("line", Value::fromNumber(diagnostic.linha));
+            object->definir("linha", Value::fromNumber(diagnostic.linha));
+            object->definir("column", Value::fromNumber(diagnostic.coluna));
+            object->definir("coluna", Value::fromNumber(diagnostic.coluna));
             Scope captured(escopoAtual);
             Scope *previous = escopoAtual;
             escopoAtual = &captured;
             try
             {
-                captured.definir(node->errorName, Value::fromObject(object));
+                const auto *thrown=dynamic_cast<const ValueError*>(&error);
+                captured.definir(node->errorName, thrown?thrown->detail:Value::fromOwnedObject(object));
                 visitar(node->handler);
             }
             catch (...) { escopoAtual = previous; throw; }
@@ -188,13 +198,14 @@ Value Interpreter::visitarFor(
 Value Interpreter::visitarSwitch(SwitchNode *node)
 {
     Value valorSwitch = visitar(node->expressao);
-
+    CaseNode *fallback = nullptr, *selected = nullptr;
     for (CaseNode *caso : node->casos)
     {
         // default
         if (caso->padrao)
         {
-            return visitar(caso->corpo);
+            fallback = caso;
+            continue;
         }
 
         // compara todos os valores do case
@@ -204,11 +215,18 @@ Value Interpreter::visitarSwitch(SwitchNode *node)
 
             if (compararValores(valorSwitch, valorCase))
             {
-                return visitar(caso->corpo);
+                selected = caso;
+                break;
             }
         }
+        if (selected) break;
     }
-
+    if (!selected) selected = fallback;
+    if (selected)
+    {
+        try { return visitar(selected->corpo); }
+        catch (const BreakException &) { /* break belongs to this selection. */ }
+    }
     return Value::null();
 }
 

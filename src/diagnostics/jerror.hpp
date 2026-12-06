@@ -25,9 +25,8 @@ enum class JLErrorCode
     UI_WINDOW,
     UI_RENDERER,
     UI_ATTRIBUTE,
-    AUDIO,
-    AUDIO_UNSUPPORTED,
-    DATABASE,
+    AUDIO, AUDIO_UNSUPPORTED,
+    DATABASE = 22,
     PACKAGE_NOT_FOUND,
     PACKAGE_VERSION,
     PACKAGE_MANIFEST,
@@ -41,7 +40,12 @@ enum class JLErrorCode
     PACKAGE_CORRUPT,
     PROVIDER_MISSING,
     DRIVER_INCOMPATIBLE,
-    INTERNAL
+    INTERNAL,
+    FILE_OPERATION,
+    FLOW_TYPE,
+    FLOW_STAGE,
+    FLOW_EXTRACT,
+    CALC_SYNTAX, CALC_DOMAIN, CALC_TYPE, CALC_UNSUPPORTED, CALC_RESOURCE, CALC_CONVERGENCE
 };
 
 struct JLErrorDiagnostic
@@ -53,6 +57,7 @@ struct JLErrorDiagnostic
     std::string arquivo;
     int linha = 0;
     int coluna = 0;
+    bool dataDocument = false;
     std::string funcao;
     std::string parametro;
     std::string esperado;

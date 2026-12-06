@@ -1,159 +1,18 @@
-"""Configuração central compartilhada com o ConfigManager do JLShell."""
+"""Shared settings and workspace grants. No conversation engine settings."""
 
 from __future__ import annotations
-
-import hashlib
-import json
-import os
-import tempfile
-import time
+import hashlib, json, os, tempfile, time
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Dict, Optional
-
-from .features import FeatureRegistry
 from .settings_schema import BY_KEY, SETTINGS, SettingDefinition
 
-BOOL_TRUE = {"1", "true", "on", "ligar", "ligado", "ativa", "ativo", "yes", "sim"}
-BOOL_FALSE = {
-    "0",
-    "false",
-    "off",
-    "desligar",
-    "desligado",
-    "inativa",
-    "inativo",
-    "no",
-    "nao",
-    "não",
-}
-PROFILE_NAMES = {
-    "basic": "basic",
-    "basico": "basic",
-    "básico": "basic",
-    "assisted": "assisted",
-    "assistido": "assisted",
-    "advanced": "advanced",
-    "avancado": "advanced",
-    "avançado": "advanced",
-    "developer": "developer",
-    "desenvolvedor": "developer",
-    "custom": "custom",
-    "personalizado": "custom",
-}
 LANGUAGE_NAMES = {
-    "auto": "auto",
-    "automatico": "auto",
-    "automático": "auto",
     "pt": "pt-BR",
-    "pt-br": "pt-BR",
-    "portugues": "pt-BR",
-    "português": "pt-BR",
     "en": "en-US",
+    "auto": "auto",
+    "pt-br": "pt-BR",
     "en-us": "en-US",
-    "english": "en-US",
-    "ingles": "en-US",
-    "inglês": "en-US",
-}
-DIAGNOSTIC_NAMES = {
-    "off": "off",
-    "desligado": "off",
-    "native": "native",
-    "nativo": "native",
-    "ai": "ai",
-    "ia": "ai",
-    "both": "both",
-    "ambos": "both",
-}
-
-
-PROFILE_DEFAULTS: Dict[str, Dict[str, Any]] = {
-    "basic": {
-        "agent_enabled": True,
-        "native_diagnostics": True,
-        "ai_diagnostics": False,
-        "debug": False,
-        "watch": False,
-        "notifications": False,
-        "suggestions": False,
-        "auto_explain": False,
-        "auto_fix": False,
-        "context_memory": True,
-        "entity_memory": False,
-        "rule_inspector": False,
-    },
-    "assisted": {
-        "agent_enabled": True,
-        "native_diagnostics": True,
-        "ai_diagnostics": True,
-        "debug": False,
-        "watch": False,
-        "notifications": False,
-        "suggestions": True,
-        "auto_explain": True,
-        "auto_fix": False,
-        "context_memory": True,
-        "entity_memory": True,
-        "rule_inspector": False,
-    },
-    "advanced": {
-        "agent_enabled": True,
-        "native_diagnostics": True,
-        "ai_diagnostics": True,
-        "debug": False,
-        "watch": False,
-        "notifications": False,
-        "suggestions": True,
-        "auto_explain": True,
-        "auto_fix": False,
-        "context_memory": True,
-        "entity_memory": True,
-        "rule_inspector": True,
-    },
-    "developer": {
-        "agent_enabled": True,
-        "native_diagnostics": True,
-        "ai_diagnostics": True,
-        "debug": True,
-        "watch": False,
-        "notifications": False,
-        "suggestions": True,
-        "auto_explain": True,
-        "auto_fix": False,
-        "context_memory": True,
-        "entity_memory": True,
-        "rule_inspector": True,
-    },
-}
-
-
-CONFIG_KEYS = {
-    "agent_enabled": "aiAgentEnabled",
-    "native_diagnostics": "aiNativeDiagnostics",
-    "ai_diagnostics": "aiDiagnosticsEnabled",
-    "typing_effect": "aiTypingEffect",
-    "spinner": "aiSpinner",
-    "emoji": "aiEmoji",
-    "colors": "noColor",
-    "debug": "aiDebug",
-    "watch": "aiWatch",
-    "watch_code": "aiWatchCode",
-    "watch_terminal": "aiWatchTerminal",
-    "watch_errors": "aiWatchErrors",
-    "watch_tests": "aiWatchTests",
-    "watch_files": "aiWatchFiles",
-    "notifications": "aiNotifications",
-    "notify_errors": "aiNotifyErrors",
-    "suggestions": "aiSuggestions",
-    "auto_explain": "aiAutoExplain",
-    "auto_fix": "aiAutoFix",
-    "context_memory": "aiContextMemory",
-    "entity_memory": "aiEntityMemory",
-    "avoid_repetition": "aiAvoidRepetition",
-    "acknowledgement_detection": "aiAcknowledge",
-    "follow_up_detection": "aiFollowUp",
-    "rule_inspector": "aiRuleInspector",
-    "verbose": "aiVerbose",
 }
 
 
@@ -214,7 +73,6 @@ class SettingsManager:
     def __init__(
         self,
         path: Optional[Path] = None,
-        registry: Optional[FeatureRegistry] = None,
         workspace_root: Optional[Path] = None,
     ):
         configured = os.environ.get("JLS_CONFIG_PATH") or os.environ.get(
@@ -231,7 +89,6 @@ class SettingsManager:
             os.path.normcase(str(self.workspace_root)).encode("utf-8")
         ).hexdigest()[:24]
         self.project_path = self.workspace_root / ".jls" / "ai" / "settings.json"
-        self.registry = registry or FeatureRegistry()
         self.values: Dict[str, str] = {}
         self.session_overrides: Dict[str, Any] = {}
         self.temporary_overrides: Dict[str, Any] = {}
@@ -318,17 +175,13 @@ class SettingsManager:
                 return item.validate(values[key]), source
         raw = self.values.get(self.storage_key(item))
         if raw is not None:
-            if key == "profile":
-                raw = PROFILE_NAMES.get(raw.casefold(), raw)
-            elif key == "language":
+            if key == "language":
                 raw = LANGUAGE_NAMES.get(raw.casefold(), raw)
             try:
                 value = item.validate(raw)
                 return (not value if key == "colors" else value), "global"
             except ValueError:
                 pass
-        if item.kind == "Toggle" and key in PROFILE_DEFAULTS.get(self.profile, {}):
-            return PROFILE_DEFAULTS[self.profile][key], "default"
         return item.default, "default"
 
     def get(self, key: str) -> Any:
@@ -361,6 +214,8 @@ class SettingsManager:
             self.values[self.storage_key(item)] = (
                 str(int(not parsed if key == "colors" else parsed))
                 if isinstance(parsed, bool)
+                else str(parsed)
+                if isinstance(parsed, int) and item.kind == "Integer"
                 else parsed
             )
             try:
@@ -443,6 +298,8 @@ class SettingsManager:
                 self.values[item.storage] = (
                     str(int(not value if key == "colors" else value))
                     if isinstance(value, bool)
+                    else str(value)
+                    if item.kind == "Integer"
                     else value
                 )
             self.save()
@@ -474,109 +331,8 @@ class SettingsManager:
             raise
 
     @property
-    def profile(self) -> str:
-        return self.get("profile")
-
-    @property
     def language(self) -> str:
         return self.get("language")
-
-    @property
-    def diagnostics(self) -> str:
-        explicit = self.values.get("aiDiagnostics")
-        if explicit:
-            return DIAGNOSTIC_NAMES.get(explicit.casefold(), "both")
-        native = self.feature("native_diagnostics")
-        ai = self.feature("ai_diagnostics")
-        return (
-            "both" if native and ai else "native" if native else "ai" if ai else "off"
-        )
-
-    def feature(self, key: str, flag_override: Any = None) -> bool:
-        # No native watcher/apply system exists yet. Legacy flags cannot simulate one.
-        if key in {"watch", "auto_fix"}:
-            return False
-        if flag_override is not None:
-            parsed = self.parse_bool(flag_override)
-            if parsed is not None:
-                return parsed
-        if key in BY_KEY:
-            return bool(self.get(key))
-        if key in self.session_overrides:
-            return bool(self.session_overrides[key])
-        config_key = CONFIG_KEYS.get(key)
-        if config_key in self.values:
-            parsed = self.parse_bool(self.values[config_key])
-            if parsed is not None:
-                return not parsed if key == "colors" else parsed
-        defaults = PROFILE_DEFAULTS.get(self.profile, PROFILE_DEFAULTS["assisted"])
-        if key in defaults:
-            return bool(defaults[key])
-        item = self.registry.get(key)
-        return item.default_enabled if item else False
-
-    def set_feature(self, key: str, value: Any, persistent: bool = True) -> bool:
-        parsed = self.parse_bool(value)
-        if parsed is None or not self.registry.get(key):
-            return False
-        if key in {"watch", "auto_fix"} and parsed:
-            raise ValueError(
-                "Watcher/correção automática ainda não implementados; nenhuma observação ou alteração foi ativada."
-            )
-        if key in BY_KEY:
-            self.set(key, parsed, "global" if persistent else "session")
-            return True
-        if persistent:
-            previous = self.values.copy()
-            config_key = CONFIG_KEYS[key]
-            self.values[config_key] = (
-                "0"
-                if key == "colors" and parsed
-                else ("1" if key == "colors" else ("1" if parsed else "0"))
-            )
-            if key == "colors":
-                self.values[config_key] = "0" if parsed else "1"
-            try:
-                self.save()
-            except (OSError, ValueError):
-                self.values = previous
-                raise
-        else:
-            self.session_overrides[key] = parsed
-        return True
-
-    def set_profile(self, value: str) -> Optional[str]:
-        profile = PROFILE_NAMES.get(value.casefold())
-        if not profile:
-            return None
-        self.set("profile", profile)
-        return profile
-
-    def set_language(self, value: str) -> Optional[str]:
-        language = LANGUAGE_NAMES.get(value.casefold())
-        if not language:
-            return None
-        self.set("language", language)
-        return language
-
-    def set_diagnostics(self, value: str) -> Optional[str]:
-        mode = DIAGNOSTIC_NAMES.get(value.casefold())
-        if not mode:
-            return None
-        previous = self.values.copy()
-        self.values["aiDiagnostics"] = mode
-        self.values[CONFIG_KEYS["native_diagnostics"]] = (
-            "1" if mode in {"native", "both"} else "0"
-        )
-        self.values[CONFIG_KEYS["ai_diagnostics"]] = (
-            "1" if mode in {"ai", "both"} else "0"
-        )
-        try:
-            self.save()
-        except (OSError, ValueError):
-            self.values = previous
-            raise
-        return mode
 
     def save(self) -> None:
         with settings_lock(self.path):
@@ -592,12 +348,3 @@ class SettingsManager:
             atomic_write(self.path, text)
             self.values = current
             self._baseline = current.copy()
-
-    @staticmethod
-    def parse_bool(value: Any) -> Optional[bool]:
-        normalized = str(value).strip().casefold()
-        if normalized in BOOL_TRUE:
-            return True
-        if normalized in BOOL_FALSE:
-            return False
-        return None

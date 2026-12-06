@@ -31,7 +31,7 @@ if ($result.Exit -ne 0 -or $result.Out.Trim() -ne $expectedVersion -or $result.E
 }
 
 $result = Invoke-Jls @("--help")
-if ($result.Exit -ne 0 -or $result.Out -notmatch "(?m)^  run" -or $result.Out -notmatch "(?m)^  fmt") {
+if ($result.Exit -ne 0 -or $result.Out -notmatch "(?m)^  jls run" -or $result.Out -notmatch "(?m)^  jls fmt") {
     throw "--help incompleto: $($result | Out-String)"
 }
 

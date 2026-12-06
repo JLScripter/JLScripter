@@ -1,36 +1,72 @@
 # WhatsApp oficial no JLScript
 
-`#whatsapp` oferece dois caminhos separados: **click-to-chat**, sem token nem API, e um cliente opcional da **Cloud API** para contas autorizadas. A biblioteca não gera QR Code nem automatiza uma sessão de WhatsApp Web.
+`#whatsapp` oferece abertura de conversas por `wa.me`, uma sessão local para eventos e envio autenticado, e a Cloud API para contas Meta autorizadas.
 
 ## Conversa sem API: equivalente a `window.open(wa.me)`
 
 ```jls
 import #whatsapp
 
-va url = whatsapp.link(telefone: "+55 (11) 99999-9999", texto: "Olá! 🚀")
+va url = whatsapp.link("+55 (11) 99999-9999", "Olá! 🚀")
 mostrar(url)
-whatsapp.abrir(telefone: "+55 (11) 99999-9999", texto: "Olá! 🚀")
+whatsapp.abrirConversa("+55 (11) 99999-9999", "Olá! 🚀")
 
 // Inglês: mesmo comportamento, sem implementação duplicada.
 // whatsapp.link(phone: "+55 (11) 99999-9999", message: "Hello!")
-// whatsapp.open(phone: "+55 (11) 99999-9999", message: "Hello!")
+// whatsapp.openChat(phone: "+55 (11) 99999-9999", message: "Hello!")
 ```
 
 - `link/ligacao(phone, message: "")` gera uma URL `https://wa.me/<numero>?text=<texto>`. Não abre aplicativo nem faz requisição HTTP.
-- `open/abrir(phone, message: "")` entrega essa URL ao aplicativo/navegador padrão e retorna a URL, ou lança um erro se o sistema não conseguir abri-la.
+- `abrirConversa/openChat(phone, message: "")` entrega essa URL ao aplicativo ou navegador padrão e retorna a URL. `chat`, `open` e `abrir` têm o mesmo comportamento.
 - Os parâmetros aceitam `phone/telefone/numero` e `message/texto/mensagem`.
 - O telefone deve ter DDI, 8 a 15 dígitos e nenhum zero inicial. `+`, espaços, parênteses, ponto e hífen são removidos; o DDI não é adivinhado.
 - Texto UTF-8, acentos, quebras de linha e emoji são codificados como `encodeURIComponent`, sem transformar espaço em `+`.
 
-Isso **abre/preenche** uma conversa: não envia a mensagem automaticamente, não anexa arquivos e não confirma entrega. O usuário confirma o envio no WhatsApp. A autenticação do aplicativo continua sendo responsabilidade do próprio WhatsApp; se não houver sessão, o site pode exigir login. A JLScript não cria ou intercepta QR Code.
+O WhatsApp abre com o texto preenchido e o usuário confirma o envio no aplicativo. Assim como com `window.open()`, a conta é a que já está aberta no aplicativo ou navegador. Esse fluxo independe do conector local e da Cloud API.
 
-O teste `tests/modules/whatsapp/whatsapp_link_real.jls` verifica URLs e argumentos reais em PT/EN sem abrir o navegador do usuário. A abertura visual pelo aplicativo padrão é uma verificação manual separada.
+O teste `tests/modules/whatsapp/whatsapp_link_real.jls` verifica URLs e argumentos reais em PT/EN sem abrir o navegador do usuário. `whatsapp_chat_mock` verifica o encaminhamento ao abridor de URL injetado e o retorno String, sem abrir navegador. A integração visual com o aplicativo padrão permanece manual.
 
-`jls run examples/whatsapp_sessoes.jls` é um exemplo executável sem credenciais:
+`jls run examples/libraries/whatsapp_link.jls` é um exemplo executável sem credenciais:
 imprime o link. A chamada de abertura está comentada para você decidir quando
 abrir o aplicativo e confirmar o envio; não usa métodos de sessão inexistentes.
 
 Referência: [Click-to-chat no Help Center oficial do WhatsApp](https://faq.whatsapp.com/5913398998672934/).
+
+## Sessão local com eventos
+
+Use `whatsapp.cliente({autenticacao: "local", sessao: "meu-bot"})` para registrar callbacks e enviar pela sessão que o usuário conectou. O conector Node fica em `whatsapp-connector/` e usa Baileys. O runtime usa a mesma fila assíncrona das operações HTTP e executa os callbacks na thread do interpretador. [Conexão e persistência de credenciais no Baileys](https://github.com/WhiskeySockets/baileys.wiki-site/blob/main/docs/socket/connecting.md).
+
+```jls
+import #whatsapp
+
+va zap = whatsapp.cliente({autenticacao: "local", sessao: "meu-bot"})
+zap.qr(fluxo func(codigo) { aguarda whatsapp.mostrarQr(codigo) })
+zap.pronto(func() { mostrar("WhatsApp conectado") })
+zap.mensagem(fluxo func(msg) {
+    se (!msg.minha && msg.texto == "!ping") {
+        aguarda msg.responder("Pong")
+    }
+})
+
+fluxo func iniciar() { aguarda zap.conectar() }
+iniciar()
+```
+
+Configure `JLS_WHATSAPP_TOKEN` no ambiente do conector e do `jls`. Use o mesmo valor em ambos. O endereço padrão é `http://127.0.0.1:3211`. Ajuste `JLS_WHATSAPP_PORT` no conector e `JLS_WHATSAPP_URL` no `jls` para trocar a porta. Execute `npm ci` e `npm start` na pasta do conector, depois `jls run examples/libraries/whatsapp_bot.jls` no terminal. Na primeira conexão, escaneie o QR em **Dispositivos conectados**. O conector salva as credenciais por sessão. Encerre com `aguarda zap.parar()` dentro de uma função `fluxo` ou interrompa o programa com `Ctrl+C`.
+
+| Objeto | Operações PT / EN |
+| --- | --- |
+| Cliente | `conectar/connect`, `iniciar/start`, `parar/stop`, `reiniciar/restart`, `conectado/isConnected`, `estado/state`, `perfil/profile` |
+| Eventos | `qr`, `pronto/ready`, `autenticado/authenticated`, `falhaAutenticacao/authFailure`, `mensagem/message`, `desconectado/disconnected`, `erro/error`, `chamada/call` |
+| Envio | `enviarMensagem/sendMessage`, `enviarImagem/sendImage`, `enviarVideo/sendVideo`, `enviarAudio/sendAudio`, `enviarArquivo/sendFile`, `enviarLocalizacao/sendLocation`, `enviarContato/sendContact` |
+| Mensagem | `responder/reply`, `editar/edit`, `apagar/delete`, `reagir/react`, `removerReacao/removeReaction`, `contato/contact`, `baixar/download`, `encaminhar/forward` |
+| Contatos | `contato/contact`, `contatos/contacts`, `existe/exists`. Cada contato oferece `foto/photo`, `bloquear/block` e `desbloquear/unblock`. |
+| Grupos | `grupo/group`, `grupos/groups`, `criarGrupo/createGroup`. Cada grupo oferece `enviarMensagem/sendMessage`, `adicionar/add`, `remover/remove`, `promover/promote`, `rebaixar/demote` e `sair/leave`. |
+| Presença | `digitando/typing`, `pararDigitando/stopTyping`, `gravando/recording`, `pararGravando/stopRecording` |
+
+Eventos aceitam `func` e `fluxo func`, com zero ou um parâmetro. `conectado()` e `estado()` são síncronos. Para operações com a ponte, use `aguarda` dentro de uma função `fluxo`. `msg.baixar()` devolve `Bytes`. A mídia local tem limite de 8 MiB por arquivo. Contatos são os sincronizados pela sessão. Quando o WhatsApp disponibiliza apenas um identificador interno de remetente, `msg.numero` fica vazio. `msg.data` e `msg.hora` usam UTC.
+
+Os testes exercitam o socket por meio de um adaptador controlado, a ponte HTTP em loopback e a integração com o `jls.exe`. A autenticação com uma conta real e a confirmação de entrega ficam para o teste com a conta autorizada do usuário.
 
 ## Cloud API opcional: envio por transporte HTTP
 
@@ -69,10 +105,10 @@ Nunca grave o token diretamente no fonte. Carregue-o por variável de ambiente o
 ### Composição de arquivos e mídia
 
 ```jls
-import [#file, #whatsapp]
+import [#fs, #whatsapp]
 
 // cliente é uma configuração Cloud API autenticada, não um click-to-chat.
-va dados = file.lerBytes("gravacao.mp3")
+va dados = fs.lerBytes("gravacao.mp3")
 va midia = cliente.midia.carregar(origem: dados, nomeArquivo: "gravacao.mp3", tipoMime: "audio/mpeg")
 va resposta = cliente.mensagem.enviarAudio(destinatario: "5511999999999", origem: { id: midia.id })
 mostrar(resposta.ok)
@@ -89,7 +125,7 @@ Os atalhos de mídia aceitam URL HTTP/HTTPS, `{id}`, caminho local ou `{data/dad
 
 Limites implementados conforme a tabela da Cloud API: imagem JPEG/PNG até 5 MiB; áudio AAC/MP4/MP3/AMR/OGG Opus e vídeo MP4/3GPP até 16 MiB; documentos TXT/PDF/Office até 100 MiB. A aceitação final de codecs e arquivos é feita pelo provedor. OGG sem cabeçalho Opus é recusado localmente.
 
-`#audio` manipula WAV PCM e retorna bytes reais por `toBytes/paraBytes`. **WAV não é um formato de áudio aceito pela Cloud API**: renomear `.wav` para `.mp3` ou alterar o MIME não converte o conteúdo. Use um encoder real para exportar um formato aceito antes de enviar. Não existe conversão implícita, simulação de entrega ou carregamento de credenciais automático.
+**WAV não é um formato de áudio aceito pela Cloud API**: renomear `.wav` para `.mp3` ou alterar o MIME não converte o conteúdo. Use um encoder real para exportar um formato aceito antes de enviar. Não existe conversão implícita, simulação de entrega ou carregamento de credenciais automático.
 
 O teste `tests/modules/whatsapp/whatsapp_media_real.jls` envia MP3, PNG, MP4 H.264/AAC e texto a um servidor HTTP local real; verifica multipart, autorização, IDs, preservação exata dos bytes e mensagens PT/EN. Os arquivos de `tests/fixtures/whatsapp` foram produzidos com FFmpeg (sem gravações pessoais). Esse teste **não comprova entrega na Meta**: isso requer conta, token, destinatário autorizado e verificação externa.
 

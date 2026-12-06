@@ -1,0 +1,110 @@
+import [#test, #json]
+func same(a,b) { test.equal(json.stringify(a),json.stringify(b)) }
+// Zero-based positions: 0 and 1 are distinct; exclusive end equals size.
+va l=[10,20,30]
+test.equal(l[0],10)
+test.equal(l[1],20)
+l[0]=100
+test.equal(l[0],100)
+l[1]=200
+same(l,[100,200,30])
+va o={nome:"Lucas",idade:19}
+o.nome="Pedro"
+test.equal(o.nome,"Pedro")
+o["nome"]="Lucas"
+test.equal(o["nome"],"Lucas")
+o.novo={lista:[1,2]}
+o.novo.lista[1]=3
+test.equal(o.novo.lista[1],3)
+// Assignment targets are evaluated once, from left to right.
+va evaluations=0
+func receiver() { evaluations=evaluations+1; retorne o }
+receiver().nome="Maria"
+test.equal(evaluations,1)
+// Anonymous/named callbacks, closures, optional parameters and indices.
+func double(n) { retorne n*2 }
+same([1,2].map(double),[2,4])
+same([1,2].map(func(v,i){retorne v+i}),[1,3])
+same([1,2].map(func(v,i,x){retorne x.tamanho()}),[2,2])
+same([1,2].map(func(v,i,x,extra=9){retorne v+extra}),[10,11])
+va mutation=[1,2,3]
+va visits=0
+mutation.forEach(func(v){visits=visits+1; mutation.append(v)})
+test.equal(visits,3)
+test.equal(mutation.length(),6)
+va objectMutation={a:1,b:2}
+va filtered=objectMutation.filter(func(v,k){objectMutation.clear(); retorne true})
+same(filtered,{a:1,b:2})
+// Return/copy semantics and self-extension.
+l=[1,2]; l.extend(l); same(l,[1,2,1,2])
+same([1,2,3].pop(1),2)
+same([1,[2,[3]]].flatten(2),[1,2,3])
+same([1,[2]].flatten(0),[1,[2]])
+l=[1,2]; l.fill(7); same(l,[7,7])
+l=["z","a","b"]; l.sort(); same(l,["a","b","z"])
+l=[{n:2,id:"a"},{n:1,id:"b"},{n:2,id:"c"}]
+l.sortBy(func(v){retorne v.n})
+same(l.map(func(v){retorne v.id}),["b","a","c"])
+o={inner:{n:1},array:[{n:2}]}
+va shallow=o.copy()
+shallow.inner.n=3
+test.equal(o.inner.n,3)
+va deep=o.deepClone()
+deep.inner.n=4; deep.array[0].n=5
+test.equal(o.inner.n,3); test.equal(o.array[0].n,2)
+// Merge received values win; deep merge isolates both input graphs.
+va incoming={inner:{x:8},array:[{n:6}]}
+o.deepMerge(incoming)
+incoming.inner.x=9; incoming.array[0].n=7
+test.equal(o.inner.x,8); test.equal(o.array[0].n,6)
+same([["a",1],["a",2]].toObject(),{a:2})
+// Snapshot object mapping, key collisions, insertion order and no prototype magic.
+o={a:1,b:2}; o.rename("a","c"); same(o.keys(),["c","b"])
+same(o.mapKeys(func(k){retorne "x"}),{x:2})
+o={"__proto__":1,"constructor":2}; test.equal(o.get("__proto__"),1)
+o={}; o.setPath("user.profile.name","Lucas")
+test.equal(o.getPath("user.profile.name"),"Lucas")
+test.equal(o.removePath("missing.key"),false)
+test.equal(o.removePath("user.profile.name"),true)
+// Empty collections have explicit identities or absence sentinels.
+same([].sum(),0); same([].map(double),[])
+same([].reduce(func(a,v){retorne a+v},10),10)
+test.equal([].every(func(v){retorne false}),true)
+test.equal([].some(func(v){retorne true}),false)
+test.equal([].find(func(v){retorne true}),null)
+test.equal([].findIndex(func(v){retorne true}),-1)
+same([].flatten(),[]); same([].chunk(2),[])
+same([1].slice(1,1),[])
+test.equal({}.hasAll([]),true); test.equal({}.hasAny([]),false)
+// Proper escaping of control bytes in object JSON.
+o={text:"linha\ncom\ttab",quote:"\""}
+test.equal(json.parse(o.toJson()).text,o.text)
+// Shallow freeze is enforced by all public write routes.
+o={inner:{n:1}}; o.freeze(); o.inner.n=2
+test.equal(o.inner.n,2)
+va mutable=o.copy(); mutable.x=1; test.equal(mutable.isFrozen(),false)
+// Objects can store real JLScript callables without a separate dispatch system.
+o={sum:func(a,b){retorne a+b}}; test.equal(o.sum(10,20),30)
+// Invalid sort/path must not partly commit; callbacks restore lexical scopes.
+l=[3,1,2]
+va caught=false
+try { l.sortBy(func(v){ retorne v / 0 }) } catch(e) { caught=true }
+test.equal(caught,true); same(l,[3,1,2])
+va keepScope=42
+try { [1].map(func(v){ retorne v / 0 }) } catch(e) { caught=true }
+test.equal(keepScope,42)
+o={a:1}; caught=false
+try { o.setPath("a.child.name",2) } catch(e) { caught=true }
+test.equal(caught,true); same(o,{a:1})
+// Object values are structural and list compact keeps nested structures.
+same([[],{},null,false,0,""].compact(),[[],{}])
+test.equal([{a:[1,2]}].contains({a:[1,2]}),true)
+test.equal({a:1}.equals({a:2}),false)
+test.equal([1,2].equals([2,1]),false)
+test.equal([1].indexOf(9),-1)
+test.equal([1].lastIndexOf(9),-1)
+test.equal([1].find(func(v){retorne false}),null)
+test.equal({a:1}.findKey(2),null)
+test.equal({a:1}.get("a",9),1)
+test.equal({a:null}.get("a",9),null)
+mostrar("COLLECTIONS_SEMANTICS_OK")

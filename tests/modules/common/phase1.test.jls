@@ -54,6 +54,6 @@ va usuarios = [
 csv.escrever(raiz + "/usuarios.csv", usuarios, { separador: ";" })
 va lidos = csv.ler(raiz + "/usuarios.csv", { separador: ";" })
 mostrar(lidos.tamanho())
+mostrar(lidos[0].nome)
+mostrar(lidos[0].nota)
 mostrar(lidos[1].nome)
-mostrar(lidos[1].nota)
-mostrar(lidos[2].nome)

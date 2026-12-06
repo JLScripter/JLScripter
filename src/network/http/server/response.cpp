@@ -25,8 +25,10 @@ void Response::json(const std::string &valor)
 
 void Response::stream(const std::string &valor)
 {
-    if (finalizada) throw std::runtime_error("ResponseStateError: a resposta ja foi finalizada.");
-    if (!escreverHeaders || !escreverChunk) throw std::runtime_error("Streaming HTTP indisponivel nesta resposta.");
+    if (finalizada)
+        throw std::runtime_error("ResponseStateError: a resposta ja foi finalizada.");
+    if (!escreverHeaders || !escreverChunk)
+        throw std::runtime_error("Streaming HTTP indisponivel nesta resposta.");
     if (!cabecalhosEnviados)
     {
         modoStreaming = true;
@@ -34,12 +36,14 @@ void Response::stream(const std::string &valor)
         cabecalhosEnviados = true;
     }
     corpoIniciado = true;
-    if (!valor.empty()) escreverChunk(valor, false);
+    if (!valor.empty())
+        escreverChunk(valor, false);
 }
 
 void Response::finalizar()
 {
-    if (finalizada) throw std::runtime_error("ResponseStateError: a resposta ja foi finalizada.");
+    if (finalizada)
+        throw std::runtime_error("ResponseStateError: a resposta ja foi finalizada.");
     if (modoStreaming)
     {
         escreverChunk("", true);
@@ -55,7 +59,8 @@ void Response::arquivo(const std::string &caminho)
 {
     if (finalizada || corpoIniciado)
         throw std::runtime_error("ResponseStateError: a resposta ja foi iniciada ou finalizada.");
-    if (caminho.empty()) throw std::runtime_error("res.file(caminho) exige um caminho nao vazio.");
+    if (caminho.empty())
+        throw std::runtime_error("res.file(caminho) exige um caminho nao vazio.");
     caminhoArquivo = caminho;
     corpoIniciado = true;
     finalizada = true;
@@ -76,9 +81,8 @@ void Response::cabecalho(const std::string &nome, const std::string &valor)
         throw std::runtime_error("ResponseStateError: nao e permitido alterar cabecalhos depois do envio.");
     if (nome.empty())
         return;
-    const bool nomeValido = std::all_of(nome.begin(), nome.end(), [](unsigned char c) {
-        return std::isalnum(c) || c == '-';
-    });
+    const bool nomeValido = std::all_of(nome.begin(), nome.end(), [](unsigned char c)
+                                        { return std::isalnum(c) || c == '-'; });
     if (!nomeValido || valor.find_first_of("\r\n") != std::string::npos)
         throw std::runtime_error("Cabecalho HTTP invalido: nome ou valor contem caracteres proibidos.");
     cabecalhosExtras[nome] = valor;

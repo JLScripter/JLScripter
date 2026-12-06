@@ -6,21 +6,42 @@
 #include "runtime/core/list.hpp"
 #include "runtime/core/native_object.hpp"
 #include "runtime/core/byte_buffer.hpp"
+#include "std/style/style_metadata.hpp"
 
 #include <sstream>
 #include <iomanip>
 #include <cmath>
+#include "diagnostics/runtime_error.hpp"
 
 namespace
 {
+// Member/index assignment makes cyclic graphs possible. Bound recursive
+// formatting even for graphs coming from native modules, before C++ stack overflow.
+struct FormatDepth
+{
+    static thread_local unsigned depth;
+    FormatDepth()
+    {
+        if (depth >= 128) throw JLRuntimeError(JLErrorCode::TYPE,
+            "CollectionCycleError: estrutura ciclica ou acima de 128 niveis ao formatar.", "Value.format");
+        ++depth;
+    }
+    ~FormatDepth() { --depth; }
+};
+thread_local unsigned FormatDepth::depth = 0;
 std::string escaparJson(const std::string& texto)
 {
     std::string resultado;
     for (char caractere : texto)
     {
-        if (caractere == '\\' || caractere == '"')
-            resultado += '\\';
-        resultado += caractere;
+        const auto byte = static_cast<unsigned char>(caractere);
+        if (caractere == '\\' || caractere == '"') { resultado += '\\'; resultado += caractere; }
+        else if (byte < 0x20)
+        {
+            const char* hex = "0123456789abcdef";
+            resultado += "\\u00"; resultado += hex[byte >> 4]; resultado += hex[byte & 15];
+        }
+        else resultado += caractere;
     }
     return resultado;
 }
@@ -51,12 +72,16 @@ std::string formatarNumero(double valor)
         }
     }
 
+    const auto expoente = resultado.find_first_of("eE");
+    const std::string sufixo = expoente == std::string::npos ? "" : resultado.substr(expoente);
+    if (expoente != std::string::npos)
+        resultado.resize(expoente);
     if (resultado.find('.') != std::string::npos)
     {
         while (!resultado.empty() && resultado.back() == '0') resultado.pop_back();
         if (!resultado.empty() && resultado.back() == '.') resultado.pop_back();
     }
-    return resultado;
+    return resultado + sufixo;
 }
 }
 
@@ -126,6 +151,15 @@ Value Value::fromLista(List *valor)
     return v;
 }
 
+Value Value::fromOwnedLista(std::shared_ptr<List> valor)
+{
+    Value result;
+    result.tipo = ValueType::LISTA;
+    result.listaRetida = std::move(valor);
+    result.lista = result.listaRetida.get();
+    return result;
+}
+
 Value Value::fromObject(Object *valor)
 {
     Value v;
@@ -136,12 +170,26 @@ Value Value::fromObject(Object *valor)
     return v;
 }
 
+Value Value::fromOwnedObject(std::shared_ptr<Object> valor)
+{
+    Value result;
+    result.tipo = ValueType::OBJECT;
+    result.objetoRetido = std::move(valor);
+    result.objeto = result.objetoRetido.get();
+    return result;
+}
+
 Value Value::fromFunction(Function *valor)
+{
+    return fromOwnedFunction(std::shared_ptr<Function>(valor));
+}
+
+Value Value::fromOwnedFunction(std::shared_ptr<Function> valor)
 {
     Value v;
 
     v.tipo = ValueType::FUNCTION;
-    v.funcaoRetida = std::shared_ptr<Function>(valor);
+    v.funcaoRetida = std::move(valor);
     v.funcao = v.funcaoRetida.get();
 
     return v;
@@ -189,6 +237,14 @@ Value Value::fromStyleLength(double valor, StyleUnit unidade)
     return v;
 }
 
+Value Value::fromColor(ColorValue valor)
+{
+    Value v;
+    v.tipo = ValueType::COLOR;
+    v.cor = valor;
+    return v;
+}
+
 bool Value::verdadeiro() const
 {
     switch (tipo)
@@ -200,6 +256,8 @@ bool Value::verdadeiro() const
         return duracaoMs != 0;
     case ValueType::STYLE_LENGTH:
         return comprimento.value != 0;
+    case ValueType::COLOR:
+        return cor.alpha != 0;
 
     case ValueType::STRING:
         return !texto.empty();
@@ -228,6 +286,7 @@ bool Value::verdadeiro() const
 
 std::string Value::toString() const
 {
+    FormatDepth guard;
     switch (tipo)
     {
     case ValueType::NUMBER:
@@ -237,6 +296,8 @@ std::string Value::toString() const
         return std::to_string(duracaoMs) + " ms";
     case ValueType::STYLE_LENGTH:
         return formatarNumero(comprimento.value) + styleUnitName(comprimento.unit);
+    case ValueType::COLOR:
+        return cor.toHex();
 
     case ValueType::STRING:
         return texto;
@@ -290,6 +351,7 @@ std::string Value::toString() const
 
 std::string Value::toJson() const
 {
+    FormatDepth guard;
     switch (tipo)
     {
     case ValueType::NULL_VALUE:
@@ -300,6 +362,8 @@ std::string Value::toJson() const
         return std::to_string(duracaoMs);
     case ValueType::STYLE_LENGTH:
         return "\"" + toString() + "\"";
+    case ValueType::COLOR:
+        return "\"" + cor.toHex() + "\"";
     case ValueType::BOOLEAN:
         return booleano ? "true" : "false";
     case ValueType::STRING:
@@ -361,6 +425,9 @@ std::string Value::toJson() const
             return duracaoMs == outro.duracaoMs;
         case ValueType::STYLE_LENGTH:
             return comprimento.value == outro.comprimento.value && comprimento.unit == outro.comprimento.unit;
+
+        case ValueType::COLOR:
+            return cor == outro.cor;
 
         case ValueType::STRING:
             return texto == outro.texto;

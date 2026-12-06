@@ -13,6 +13,7 @@ enum class NodeType
     NUMBER,
     DURATION,
     STYLE_LENGTH,
+    COLOR,
     STRING,
     BOOLEAN,
     NULL_NODE,
@@ -50,7 +51,13 @@ enum class NodeType
     BREAK,
     CONTINUE,
     UI_ELEMENT,
-    TRY
+    TRY,
+    AWAIT, THROW,
+    STYLE_SHEET,
+    STYLE_BLOCK,
+    STYLE_PROPERTY,
+    PIPELINE,
+    EXTRACT
 };
 //======================================
 // NÓ BASE
@@ -65,6 +72,26 @@ public:
     ASTNode(NodeType tipo);
 
     virtual ~ASTNode() = default;
+};
+
+struct PipelineStage {
+    ASTNode *target;
+    int line, column;
+};
+class PipelineNode final : public ASTNode {
+public:
+    ASTNode *input;
+    std::vector<PipelineStage> stages;
+    explicit PipelineNode(ASTNode *value) : ASTNode(NodeType::PIPELINE), input(value) {}
+};
+class ExtractNode final : public ASTNode {
+public:
+    bool object;
+    std::vector<std::string> names;
+    ASTNode *source;
+    int line, column;
+    ExtractNode(bool object, std::vector<std::string> names, ASTNode *source, int line, int column)
+        : ASTNode(NodeType::EXTRACT), object(object), names(std::move(names)), source(source), line(line), column(column) {}
 };
 
 //======================================
@@ -85,6 +112,13 @@ public:
     std::string valor;
 
     StringNode(const std::string &valor);
+};
+
+class ColorNode : public ASTNode
+{
+public:
+    std::string valor;
+    explicit ColorNode(std::string value) : ASTNode(NodeType::COLOR), valor(std::move(value)) {}
 };
 
 class BooleanNode : public ASTNode
@@ -439,6 +473,7 @@ public:
 
     std::vector<std::string> parametros;
     std::vector<ASTNode *> valoresPadrao;
+    bool asynchronous = false;
 
     ASTNode *corpo;
 
@@ -473,6 +508,38 @@ public:
         : ASTNode(NodeType::UI_ELEMENT), elementType(std::move(type)), value(content), attributes(std::move(attrs)), children(std::move(nodes)) {}
 };
 
+class StyleSheetNode : public ASTNode
+{
+public:
+    enum class SelectorKind { Element, Class, Id };
+    struct Rule { SelectorKind kind; std::string name; ObjectNode* declarations; std::string pseudo = {}; };
+    std::vector<Rule> rules;
+    explicit StyleSheetNode(std::vector<Rule> values)
+        : ASTNode(NodeType::STYLE_SHEET), rules(std::move(values)) {}
+};
+
+// A style block reuses ordinary JLScript control-flow nodes. Properties are
+// the only contextual statement; nested se/if branches remain regular IfNodes.
+class StyleBlockNode : public ASTNode
+{
+public:
+    std::vector<ASTNode *> statements;
+    explicit StyleBlockNode(std::vector<ASTNode *> values)
+        : ASTNode(NodeType::STYLE_BLOCK), statements(std::move(values)) {}
+};
+
+class StylePropertyNode : public ASTNode
+{
+public:
+    std::string name;
+    ASTNode *value;
+    std::size_t line;
+    std::size_t column;
+    StylePropertyNode(std::string property, ASTNode *expression, std::size_t sourceLine, std::size_t sourceColumn)
+        : ASTNode(NodeType::STYLE_PROPERTY), name(std::move(property)), value(expression),
+          line(sourceLine), column(sourceColumn) {}
+};
+
 class TryNode : public ASTNode
 {
 public:
@@ -491,10 +558,23 @@ class FunctionExpressionNode : public ASTNode
 public:
     std::vector<std::string> parametros;
     std::vector<ASTNode *> valoresPadrao;
+    bool asynchronous = false;
     ASTNode* corpo;
 
     FunctionExpressionNode(const std::vector<std::string>& parametros, ASTNode* corpo,
                            const std::vector<ASTNode *>& valoresPadrao = {});
 };
 
+class AwaitNode : public ASTNode
+{
+public:
+    ASTNode *value;
+    explicit AwaitNode(ASTNode *expression):ASTNode(NodeType::AWAIT),value(expression){}
+};
+class ThrowNode : public ASTNode
+{
+public:
+    ASTNode *value;
+    explicit ThrowNode(ASTNode *expression):ASTNode(NodeType::THROW),value(expression){}
+};
 #endif

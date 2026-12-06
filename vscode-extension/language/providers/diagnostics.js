@@ -2,11 +2,12 @@ const vscode = require("vscode");
 const parser = require("../model/parser");
 const resolution = require("../model/resolution");
 const registry = require("../registry/library-registry");
+const flow = require("../context/flow-context");
 module.exports = function diagnostics(document) {
   const model = parser.analyze(document),
     errors = [],
     seen = new Set();
-  function add(token, message, code) {
+  function add(token, message, code, warning=false) {
     const key = token.offset + ":" + message;
     if (seen.has(key)) return;
     seen.add(key);
@@ -16,11 +17,28 @@ module.exports = function diagnostics(document) {
         document.positionAt(token.end),
       ),
       message,
-      vscode.DiagnosticSeverity.Error,
+      warning ? vscode.DiagnosticSeverity.Warning : vscode.DiagnosticSeverity.Error,
     );
     diagnostic.source = "JLScript";
     diagnostic.code = code;
     errors.push(diagnostic);
+  }
+  for(const imported of model.importItems || [])
+    if(imported.module==="math") add({...imported,offset:imported.targetOffset,end:imported.targetEnd},
+      "#math é compatibilidade temporária. Use matemática nativa ou #calc.","deprecated-math",true);
+  for(let i=0;i<model.code.length;i++) {
+    const token=model.code[i];
+    if(token.value!==">>") continue;
+    const target=model.code[i+1];
+    if(!target || target.kind!=="identifier") continue;
+    const context=flow.stageAt(model,target.offset);
+    const stage=flow.targetAt(model,target.offset,target.end);
+    const name=registry.flow?.adapterAliases?.[target.value] || target.value;
+    const knownAdapter=Object.values(registry.types).some(type=>type.children?.[name]?.kind==="method");
+    if(context?.input && stage && !flow.compatible(stage.node,context.input,stage.node.flowAdapter))
+      add(target,`Entrada ${flow.typeOf(context.input)} incompatível com ${target.value}().`,"flow-type");
+    else if(context?.input && !stage && knownAdapter && !parser.lookup(model,target.offset,target.value))
+      add(target,`${target.value}() não é um adaptador de ${flow.typeOf(context.input)}.`,"flow-type");
   }
   for (const binding of model.bindings)
     if (binding.module && !registry.imports.includes(binding.module))

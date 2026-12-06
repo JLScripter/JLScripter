@@ -1,7 +1,10 @@
 #include "runtime/interpreter/interpreter.hpp"
+#include "std/thread/thread_transfer.hpp"
 #include "diagnostics/runtime_error.hpp"
 #include "runtime/core/function.hpp"
 #include "runtime/core/module.hpp"
+#include "runtime/math/native_math.hpp"
+#include "runtime/core/error_value.hpp"
 #include <algorithm>
 #include <cmath>
 #include <iterator>
@@ -30,18 +33,30 @@ Value Interpreter::visitarFunction(FunctionNode *node)
                                              Scope::capturar(escopoAtual, &global), node->valoresPadrao)));
     }
 
+    escopoAtual->obter(node->nome).funcao->setAsync(node->asynchronous);
     return Value::null();
 }
 
 CallArguments Interpreter::avaliarArgumentos(
     const std::vector<ASTNode *> &posicionais,
-    const std::vector<NamedArgumentNode *> &nomeados)
+    const std::vector<NamedArgumentNode *> &nomeados, std::size_t maxTextArgumentBytes)
 {
     CallArguments resultado;
+    std::size_t textBytes=0;
+    const auto evaluate = [&](ASTNode* node) {
+        auto value=visitar(node);
+        if(maxTextArgumentBytes && value.tipo==ValueType::STRING)
+        {
+            if(value.texto.size()>maxTextArgumentBytes-textBytes)
+                throw JLRuntimeError(JLErrorCode::ARGUMENT,"StringSizeError: argumentos de texto excedem o limite agregado de 16 MiB.","string");
+            textBytes+=value.texto.size();
+        }
+        return value;
+    };
     for (ASTNode *argumento : posicionais)
-        resultado.positional.push_back(visitar(argumento));
+        resultado.positional.push_back(evaluate(argumento));
     for (NamedArgumentNode *argumento : nomeados)
-        resultado.named.emplace(argumento->nome, visitar(argumento->valor));
+        resultado.named.emplace(argumento->nome, evaluate(argumento->valor));
     return resultado;
 }
 
@@ -58,16 +73,48 @@ std::function<Value(const std::vector<Value> &)> Interpreter::criarCallbackIsola
     const std::vector<std::string> parametros = funcao->getParametros();
     const std::vector<ASTNode *> padroes = funcao->getValoresPadrao();
     ASTNode *corpo = funcao->getCorpo();
-    return [nome, parametros, padroes, corpo](const std::vector<Value> &argumentos)
+    const bool restricted = restrictedExecution;
+    const bool asynchronous = funcao->isAsync();
+    return [nome, parametros, padroes, corpo, restricted, asynchronous](const std::vector<Value> &argumentos)
     {
-        Interpreter isolado;
+        Interpreter isolado(restricted);
         Function callback(nome, parametros, corpo, &isolado.global, padroes);
-        return isolado.executarFunctionValue(&callback, argumentos);
+        callback.setAsync(asynchronous);
+        auto result = isolado.executarFunctionValue(&callback, argumentos);
+        isolado.aguardarAsync();
+        if (auto pending = result.tipo == ValueType::NATIVE_OBJECT ? std::dynamic_pointer_cast<AsyncValue>(result.nativo) : nullptr)
+            return jls::threads::transferResult(pending->context()->await(pending));
+        return jls::threads::transferResult(result);
     };
 }
 
 Value Interpreter::executarFunctionValue(Function *funcao, const CallArguments &argumentos)
 {
+    if(!funcao->isAsync())return executarFunctionBody(funcao,argumentos,false);
+    auto future=asyncContext->create();auto retained=funcao->capturarClosure(&global);
+    asyncContext->post([this,future,retained,argumentos]{
+        if(!future->pending())return;
+        try {future->resolve(executarFunctionBody(retained.get(),argumentos,true));}
+        catch(const ValueError &e){future->reject(e.detail);}
+        catch(const JLRuntimeError &e){ErrorInfo info;info.type="RuntimeError";info.message=e.what();info.code=e.code;future->reject(errorValue(info));}
+        catch(const std::exception &e){future->reject(errorValue("RuntimeError",e.what()));}
+    });return Value::fromNative(future);
+}
+Value Interpreter::executarFunctionBody(Function *funcao, const CallArguments &argumentos, bool allowAwait)
+{
+    // Bound language recursion before it exhausts the native Windows stack.
+    // Count every synchronous entry, including callbacks and default expressions.
+    if (functionCallDepth >= 128)
+        throw JLRuntimeError(JLErrorCode::ARGUMENT,
+            "RecursionLimitError: chamadas de funcao excedem o limite seguro de 128 niveis.", funcao->getNome());
+    struct CallDepthGuard
+    {
+        std::size_t &depth;
+        explicit CallDepthGuard(std::size_t &value) : depth(value) { ++depth; }
+        ~CallDepthGuard() { --depth; }
+    } callDepthGuard(functionCallDepth);
+    struct Restore {bool &target;bool previous;~Restore(){target=previous;}} restore{awaitAllowed,awaitAllowed};
+    awaitAllowed=allowAwait;
     Scope novoEscopo(funcao->getClosure());
     Scope *anterior = escopoAtual;
     escopoAtual = &novoEscopo;
@@ -141,26 +188,53 @@ Value Interpreter::executarFunctionValue(Function *funcao, const CallArguments &
 
 Value Interpreter::visitarFunctionExpression(FunctionExpressionNode *node)
 {
-    if (escopoAtual == &global)
-        return Value::fromFunction(new Function(
-            "<anonima>", node->parametros, node->corpo, &global, node->valoresPadrao));
+    std::shared_ptr<Function> function;
+    if(escopoAtual==&global)function=std::make_shared<Function>("<anonima>",node->parametros,node->corpo,&global,node->valoresPadrao);
+    else function=std::make_shared<Function>("<anonima>",node->parametros,node->corpo,Scope::capturar(escopoAtual,&global),node->valoresPadrao);
+    function->setAsync(node->asynchronous);
+    return Value::fromOwnedFunction(std::move(function));
+}
 
-    // Captura todo o ambiente léxico no momento da criação. O shared_ptr fica
-    // pertencendo ao Function e sobrevive ao retorno do escopo da pilha.
-    return Value::fromFunction(new Function(
-        "<anonima>", node->parametros, node->corpo,
-        Scope::capturar(escopoAtual, &global), node->valoresPadrao));
+Value Interpreter::callbackColecao(const Value &function, const std::vector<Value> &provided)
+{
+    if (function.tipo != ValueType::FUNCTION || !function.funcao)
+        throw JLRuntimeError(JLErrorCode::TYPE,"CallbackError: era esperada uma função JLScript.","collections.callback");
+    auto args = provided;
+    args.resize(std::min(args.size(), function.funcao->getParametros().size()));
+    return executarFunctionValue(function.funcao,args);
 }
 
 Value Interpreter::visitarCall(CallNode *node)
 {
-    CallArguments argumentos = avaliarArgumentos(node->argumentos, node->argumentosNomeados);
+    return chamarNome(node->nome, avaliarArgumentos(node->argumentos, node->argumentosNomeados));
+}
 
-    if (node->nome == "rgb" || node->nome == "rgba")
+Value Interpreter::chamarNome(const std::string &name, const CallArguments &argumentos)
+{
+
+    // A mesma resolução léxica usada para ler identificadores deve decidir a
+    // chamada: uma função do usuário não pode ser trocada por um builtin homônimo.
+    if (escopoAtual->existe(name))
     {
-        const size_t expected = node->nome == "rgb" ? 3 : 4;
+        Value chamada = escopoAtual->obter(name);
+        if (chamada.tipo == ValueType::MODULE && chamada.modulo && chamada.modulo->existeNativo("__call"))
+            return chamada.modulo->executarNativo("__call", argumentos);
+        if (chamada.tipo != ValueType::FUNCTION || !chamada.funcao)
+            throw std::runtime_error("O valor '" + name + "' não pode ser chamado porque não é uma função.");
+        return executarFunctionValue(chamada.funcao, argumentos);
+    }
+    if (escopoAtual->existeFuncao(name))
+    {
+        FunctionNode *func = escopoAtual->obterFuncao(name);
+        Function temporaria(func->nome, func->parametros, func->corpo, escopoAtual, func->valoresPadrao);
+        return executarFunctionValue(&temporaria, argumentos);
+    }
+
+    if (name == "rgb" || name == "rgba")
+    {
+        const size_t expected = name == "rgb" ? 3 : 4;
         if (argumentos.hasNamed() || argumentos.positional.size() != expected)
-            throw std::runtime_error("StyleColorError: " + node->nome + "() exige " + std::to_string(expected) + " números.");
+            throw std::runtime_error("StyleColorError: " + name + "() exige " + std::to_string(expected) + " números.");
         int channels[4] = {0, 0, 0, 255};
         for (size_t i = 0; i < 3; ++i)
         {
@@ -186,47 +260,27 @@ Value Interpreter::visitarCall(CallNode *node)
         return Value::fromString(result);
     }
 
-    if (node->nome == "esperar" || node->nome == "wait")
+    if (name == "esperar" || name == "wait")
     {
         if (argumentos.hasNamed() || argumentos.positional.size() != 1)
-            throw std::runtime_error(node->nome + "() espera exatamente uma duração.");
-        tempoRuntime.esperar(TimeRuntime::extrairDuracao(argumentos.positional[0], node->nome + "()"));
+            throw std::runtime_error(name + "() espera exatamente uma duração.");
+        tempoRuntime.esperar(TimeRuntime::extrairDuracao(argumentos.positional[0], name + "()"));
         return Value::null();
     }
 
     // Função nativa
-    if (Builtin::existe(node->nome))
+    if (Builtin::existe(name))
     {
+        if (restrictedExecution && !NativeMath::existe(name) && name != "mostrar" && name != "show" &&
+            name != "str" && name != "int" && name != "float" &&
+            name != "chat" && name != "ler" && name != "senha")
+            throw std::runtime_error("Execucao restrita da IA: funcao nativa bloqueada: " + name);
         return Builtin::executar(
-            node->nome,
+            name,
             argumentos);
-    }
-
-    // Funções são valores de primeira classe: `va f = func() {}; f();`.
-    // Uma variável existente que não contém função recebe um erro específico,
-    // em vez de cair no diagnóstico genérico de função inexistente.
-    if (escopoAtual->existe(node->nome))
-    {
-        Value chamada = escopoAtual->obter(node->nome);
-        if (chamada.tipo == ValueType::MODULE && chamada.modulo && chamada.modulo->existeNativo("__call"))
-            return chamada.modulo->executarNativo("__call", argumentos);
-        if (chamada.tipo != ValueType::FUNCTION || !chamada.funcao)
-            throw std::runtime_error("O valor '" + node->nome + "' não pode ser chamado porque não é uma função.");
-        return executarFunctionValue(chamada.funcao, argumentos);
-    }
-
-    // Função do usuário
-    if (escopoAtual->existeFuncao(node->nome))
-    {
-        FunctionNode *func =
-            escopoAtual->obterFuncao(node->nome);
-
-        Function temporaria(func->nome, func->parametros, func->corpo, escopoAtual, func->valoresPadrao);
-        return executarFunctionValue(&temporaria, argumentos);
     }
 
     throw std::runtime_error(
         "Funcao nao encontrada: " +
-        node->nome);
+        name);
 }
-

@@ -2,6 +2,7 @@
 #include "application/ai/process_runner.hpp"
 #include "std/json/json_parser.hpp"
 #include "runtime/core/object.hpp"
+#include "runtime/security/permission_broker.hpp"
 
 #include <algorithm>
 #include <fstream>
@@ -91,28 +92,10 @@ fs::path ToolManager::getWorkspaceRoot() const
 
 bool ToolManager::isPathAllowed(const fs::path &targetPath, std::string *outError) const
 {
-    fs::path absPath = targetPath.is_relative() ? (workspaceRoot / targetPath) : targetPath;
-
-    std::error_code ec1, ec2;
-    fs::path wsCanon = fs::weakly_canonical(workspaceRoot, ec1);
-    fs::path tgtCanon = fs::weakly_canonical(absPath, ec2);
-
-    std::string wsStr = wsCanon.string();
-    std::string tgtStr = tgtCanon.string();
-
-    std::replace(wsStr.begin(), wsStr.end(), '\\', '/');
-    std::replace(tgtStr.begin(), tgtStr.end(), '\\', '/');
-
-#ifdef _WIN32
-    wsStr = minusculas(wsStr);
-    tgtStr = minusculas(tgtStr);
-#endif
-
-    if (!wsStr.empty() && wsStr.back() != '/')
-        wsStr += '/';
-    std::string tgtWithSlash = tgtStr + (tgtStr.back() == '/' ? "" : "/");
-
-    if (tgtStr == wsStr || tgtStr + "/" == wsStr || tgtWithSlash.rfind(wsStr, 0) == 0)
+    // Reuse the same component-wise, canonical boundary as the runtime.
+    // Never authorize paths after a failed canonicalization or by string prefix.
+    if (!targetPath.empty() && targetPath.native().find(fs::path::value_type{}) == fs::path::string_type::npos &&
+        jls::system::PermissionBroker::within(targetPath.is_relative() ? workspaceRoot / targetPath : targetPath, workspaceRoot))
     {
         return true;
     }
@@ -124,7 +107,7 @@ bool ToolManager::isPathAllowed(const fs::path &targetPath, std::string *outErro
 
 fs::path ToolManager::resolveInWorkspace(const std::string &pathStr) const
 {
-    fs::path p(pathStr);
+    fs::path p = fs::u8path(pathStr);
     return p.is_relative() ? (workspaceRoot / p) : p;
 }
 

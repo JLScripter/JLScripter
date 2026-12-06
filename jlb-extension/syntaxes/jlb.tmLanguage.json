@@ -1,0 +1,56 @@
+{
+  "scopeName": "source.jlb",
+  "patterns": [
+    {
+      "match": "//.*$",
+      "name": "comment.line.double-slash.jlb"
+    },
+    {
+      "begin": "/\\*",
+      "end": "\\*/",
+      "name": "comment.block.jlb"
+    },
+    {
+      "begin": "\"",
+      "end": "\"",
+      "name": "string.quoted.double.jlb",
+      "patterns": [
+        {
+          "match": "\\\\.",
+          "name": "constant.character.escape.jlb"
+        }
+      ]
+    },
+    {
+      "begin": "'",
+      "end": "'",
+      "name": "string.quoted.single.jlb",
+      "patterns": [
+        {
+          "match": "\\\\.",
+          "name": "constant.character.escape.jlb"
+        }
+      ]
+    },
+    {
+      "match": "\\b(imports|JLScript)\\b",
+      "name": "keyword.control.jlb"
+    },
+    {
+      "match": "\\bsrc\\b(?=\\s*=)",
+      "name": "variable.other.property.jlb"
+    },
+    {
+      "match": "#[A-Za-z_][A-Za-z0-9_]*",
+      "name": "support.module.jlb"
+    },
+    {
+      "match": "[=:]",
+      "name": "keyword.operator.jlb"
+    },
+    {
+      "match": "[{},;()\\[\\]]",
+      "name": "punctuation.separator.jlb"
+    }
+  ]
+}

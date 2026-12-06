@@ -24,6 +24,11 @@ private:
         FunctionNode*
     > funcoes;
 
+    // File overlays contain only manifest aliases. Ordinary declarations still
+    // belong to the importing scope, as required by source imports.
+    bool fileOverlay = false;
+    Scope &declarationScope();
+    Value *findValue(const std::string &name);
     Scope* pai;
     std::shared_ptr<Scope> paiRetido;
     struct CaptureRegistry;
@@ -35,6 +40,10 @@ public:
         Scope* pai = nullptr
     );
 
+    Scope(Scope *parent, const std::vector<std::pair<std::string, Value>> &fileAliases);
+    bool hasFileOverlay() const;
+    bool containsModule(const Module *module);
+
     // ==========================
     // Variáveis
     // ==========================
@@ -43,6 +52,7 @@ public:
         const std::string& nome,
         const Value& valor
     );
+    void definirLote(const std::vector<std::pair<std::string, Value>> &bindings);
 
     void atribuir(
         const std::string& nome,

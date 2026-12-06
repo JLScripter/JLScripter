@@ -166,7 +166,7 @@ Evidências finais em `artifacts/packages/final-2026-10-12/`:
 `build-final.log`, `ctest-packages.log`, `extension-tests.log`,
 `extension-host-installed.log`, `installed-cli.log`, `postgresql-installed.log`,
 `https-native-ca.log`, `sync-local.log`.
-Relatório detalhado do host: `vscode-extension/tests/artifacts/extension-host.json`.
+Relatório detalhado do host: `tests/editor/artifacts/extension-host.json`.
 Execução PostgreSQL instalada:
 `artifacts/packages/postgresql/runs/4419fa22aae646e989a423a1fe7d6497/`.
 

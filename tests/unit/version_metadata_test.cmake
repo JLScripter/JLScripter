@@ -64,6 +64,15 @@ jls_require_file("${readme_path}")
 file(STRINGS "${readme_path}" readme_title LIMIT_COUNT 1 ENCODING UTF-8)
 jls_assert_equal("${readme_title}" "# JLScript v${version}" "active README title")
 
+set(release_path "${SOURCE_DIRECTORY}/installer/release-assets.json")
+jls_require_file("${release_path}")
+file(READ "${release_path}" release_json)
+foreach(field IN ITEMS version build releaseTag)
+    jls_json_get(active_value "${metadata}" ${field})
+    jls_json_get(released_value "${release_json}" ${field})
+    jls_assert_equal("${released_value}" "${active_value}" "release manifest ${field}")
+endforeach()
+
 set(extension_root "${SOURCE_DIRECTORY}/vscode-extension")
 jls_require_text("${SOURCE_DIRECTORY}/JLS_AI/__init__.py"
     "__version__ = \"${version}\"" "bundled JLS AI release version")

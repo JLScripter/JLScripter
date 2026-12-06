@@ -1,0 +1,6 @@
+﻿{
+    "installer":  {
+                      "iss":  "installer/installer.iss",
+                      "iscc":  "C:\\Users\\WIN 10 PRO\\AppData\\Local\\Programs\\Inno Setup 7\\ISCC.exe"
+                  }
+}

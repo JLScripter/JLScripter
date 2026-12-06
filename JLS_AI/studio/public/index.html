@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark" data-accent="violet">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="JLShell AI Studio: playground local com modelos de IA remotos via Ollama Cloud.">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <title>JLShell AI Studio · Seu espaço para criar</title>
+</head>
+
+<body>
+  <svg aria-hidden="true" class="sprite" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-plus" viewBox="0 0 24 24">
+      <path d="M12 5v14M5 12h14" />
+    </symbol>
+    <symbol id="i-message" viewBox="0 0 24 24">
+      <path
+        d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+    </symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24">
+      <path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" />
+      <path
+        d="M19.4 15a1.7 1.7 0 0 0 .35 1.87l.06.06-1.9 1.9-.06-.06a1.7 1.7 0 0 0-1.87-.35 1.7 1.7 0 0 0-1 1.56V20h-2.7v-.09a1.7 1.7 0 0 0-1-1.56 1.7 1.7 0 0 0-1.87.35l-.06.06-1.9-1.9.06-.06A1.7 1.7 0 0 0 7.86 15a1.7 1.7 0 0 0-1.56-1H6v-2.7h.3a1.7 1.7 0 0 0 1.56-1 1.7 1.7 0 0 0-.35-1.87L7.45 8.4l1.9-1.9.06.06a1.7 1.7 0 0 0 1.87.35 1.7 1.7 0 0 0 1-1.56V5h2.7v.35a1.7 1.7 0 0 0 1 1.56 1.7 1.7 0 0 0 1.87-.35l.06-.06 1.9 1.9-.06.06A1.7 1.7 0 0 0 19.4 10.3a1.7 1.7 0 0 0 1.56 1h.04V14h-.04A1.7 1.7 0 0 0 19.4 15z"
+        transform="translate(-1,-.65)" />
+    </symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24">
+      <rect x="8" y="8" width="12" height="12" rx="2" />
+      <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path d="m5 12 5 5L20 7" />
+    </symbol>
+    <symbol id="i-send" viewBox="0 0 24 24">
+      <path d="m5 12 14-8-4 16-3.2-6.4zM19 4l-7.2 9.6" />
+    </symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24">
+      <rect x="6" y="6" width="12" height="12" rx="3" />
+    </symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24">
+      <path d="M4 7h16M10 4h4M6 7l1 13h10l1-13M10 11v6M14 11v6" />
+    </symbol>
+    <symbol id="i-download" viewBox="0 0 24 24">
+      <path d="M12 3v12m-4-4 4 4 4-4M5 17v3h14v-3" />
+    </symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24">
+      <path d="M12 16V4m-4 4 4-4 4 4M5 17v3h14v-3" />
+    </symbol>
+    <symbol id="i-file" viewBox="0 0 24 24">
+      <path d="M6 3h8l5 5v13H6zM14 3v6h5M9 13h6M9 17h6" />
+    </symbol>
+    <symbol id="i-code" viewBox="0 0 24 24">
+      <path d="m8 7-5 5 5 5m8-10 5 5-5 5m-3-14-3 18" />
+    </symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24">
+      <path d="m6 9 6 6 6-6" />
+    </symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24">
+      <path d="M4 6h16M4 12h16M4 18h16" />
+    </symbol>
+    <symbol id="i-x" viewBox="0 0 24 24">
+      <path d="M5 5l14 14M19 5 5 19" />
+    </symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24">
+      <path d="M4 11a8 8 0 1 1 2.5 6M4 4v7h7" />
+    </symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24">
+      <path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z" />
+    </symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24">
+      <path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z" />
+      <circle cx="12" cy="12" r="2.5" />
+    </symbol>
+    <symbol id="i-sidebar" viewBox="0 0 24 24">
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M9 4v16" />
+    </symbol>
+    <symbol id="i-search" viewBox="0 0 24 24">
+      <circle cx="11" cy="11" r="7" />
+      <path d="m16 16 5 5" />
+    </symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24">
+      <path d="m4 17-.5 4 4-.5L19 9l-3.5-3.5zM14 7l3.5 3.5" />
+    </symbol>
+  </svg>
+
+  <div class="app-layout" id="appLayout">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand-zone">
+        <div class="brand-mark">JL<span>✦</span></div>
+        <div><strong>JLShell <b>AI</b></strong><small>STUDIO <span>3.0</span></small></div>
+        <button class="icon-btn desktop-collapse" id="collapseSidebar" title="Recolher barra lateral"
+          aria-label="Recolher menu"><svg>
+            <use href="#i-sidebar" />
+          </svg></button>
+      </div>
+      <button class="new-chat" id="newChat"><svg>
+          <use href="#i-plus" />
+        </svg><span>Nova conversa</span><kbd>Ctrl K</kbd></button>
+      <div class="sidebar-label-row"><span>CONVERSAS</span><button id="clearSearch" class="text-action" hidden>Limpar
+          busca</button></div>
+      <div class="search-wrap"><svg>
+          <use href="#i-search" />
+        </svg><input id="searchChats" placeholder="Buscar conversa" aria-label="Buscar conversas"></div>
+      <div class="chat-list" id="chatList" aria-label="Histórico de conversas"></div>
+      <div class="sidebar-bottom">
+        <div class="sidebar-info"><span class="info-orb">✦</span>
+          <div><strong>Feito para desenvolver</strong><small>Seu código. Suas ideias.<br>Ollama Cloud +
+              JLScript.</small></div>
+        </div>
+        <button class="sidebar-bottom-button" id="openSettingsSide"><svg>
+            <use href="#i-settings" />
+          </svg> Configurações <span>↗</span></button>
+        <div class="server-status"><span class="status-dot" id="serverDot"></span><span id="serverStatus">Verificando
+            servidor...</span></div>
+      </div>
+    </aside>
+    <div class="sidebar-shade" id="sidebarShade"></div>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="header-left">
+          <button class="icon-btn" id="mobileMenu" title="Menu" aria-label="Abrir menu"><svg>
+              <use href="#i-menu" />
+            </svg></button>
+          <div class="header-titles"><span class="top-eyebrow">JLSHELL / INTELIGÊNCIA</span>
+            <h1 id="chatTitle">Nova conversa</h1>
+          </div>
+        </div>
+        <div class="header-right">
+          <span class="cloud-badge"><span class="live-dot"></span> <span id="providerStatus">OLLAMA CLOUD</span></span>
+          <button class="icon-btn" id="exportChat" title="Exportar conversa" aria-label="Exportar conversa"><svg>
+              <use href="#i-download" />
+            </svg></button>
+          <button class="icon-btn" id="openSettings" title="Configurações" aria-label="Configurações"><svg>
+              <use href="#i-settings" />
+            </svg></button>
+        </div>
+      </header>
+
+      <section class="conversation-scroll" id="chatScroll" aria-label="Mensagens" tabindex="-1">
+        <div class="conversation-inner">
+          <div class="welcome" id="welcome">
+            <div class="hero-halo">
+              <div class="hero-logo">JL<span>✦</span></div>
+            </div>
+            <div class="welcome-kicker"><span></span> SEU ESTÚDIO DE INTELIGÊNCIA <span></span></div>
+            <h2>O que vamos <em>criar hoje?</em></h2>
+            <p>Suporte e Copilot exclusivos do JLScript: entenda a linguagem, revise código e use suas bibliotecas.</p>
+            <div class="suggestions">
+              <button
+                data-suggestion="Explique o que é JLScript e como você pode me ajudar a desenvolver essa linguagem."><span
+                  class="sugg-icon purple"><svg>
+                    <use href="#i-code" />
+                  </svg></span><span><strong>Explorar JLScript</strong><small>Conversar sobre minha
+                    linguagem</small></span><b>↗</b></button>
+              <button data-suggestion="Crie uma função JLScript que some dois números, com return e mostrar."><span
+                  class="sugg-icon cyan"><svg>
+                    <use href="#i-file" />
+                  </svg></span><span><strong>Gerar um código</strong><small>Com área de copiar e
+                    explicação</small></span><b>↗</b></button>
+              <button data-suggestion="Me ensine funções de JLScript passo a passo, com exemplos pequenos."><span
+                  class="sugg-icon pink"><svg>
+                    <use href="#i-sparkles" />
+                  </svg></span><span><strong>Aprender devagar</strong><small>Explicações no meu
+                    ritmo</small></span><b>↗</b></button>
+              <button
+                data-suggestion="Me ajude a pensar na arquitetura de uma IA assistente de terminal para o JLScript, sem executar ações automaticamente."><span
+                  class="sugg-icon amber"><svg>
+                    <use href="#i-message" />
+                  </svg></span><span><strong>Planejar um projeto</strong><small>Organizar ideias e
+                    recursos</small></span><b>↗</b></button>
+            </div>
+          </div>
+          <div id="messages" class="messages" role="log" aria-live="off"></div>
+          <div class="bottom-gap"></div>
+        </div>
+      </section>
+
+      <div class="composer-shell">
+        <div class="composer-card">
+          <div class="attached-file" id="attachedFile" hidden><svg>
+              <use href="#i-file" />
+            </svg><span id="attachedFileName"></span><button id="removeFile" title="Remover arquivo"><svg>
+                <use href="#i-x" />
+              </svg></button></div>
+          <form id="chatForm">
+            <textarea id="prompt" rows="1" maxlength="18000" placeholder="Pergunte qualquer coisa ou cole seu código..."
+              aria-label="Escreva sua mensagem"></textarea>
+            <div class="composer-toolbar">
+              <div class="toolbar-left">
+                <label class="attach-btn" title="Anexar arquivo de texto ou código"><input type="file" id="fileInput"
+                    accept=".jls" hidden><svg>
+                    <use href="#i-plus" />
+                  </svg></label>
+                <button type="button" id="focusMode" class="mode-pill" aria-label="Alternar modo JLScript"><svg>
+                    <use href="#i-code" />
+                  </svg><span id="modeLabel">Suporte</span><svg class="smallchev">
+                    <use href="#i-chevron" />
+                  </svg></button>
+                <span class="model-short" id="selectedModelLabel" title="Modelo escolhido nas configurações">Modelo
+                  Cloud</span>
+              </div>
+              <div class="toolbar-right"><span id="charCount" class="char-count"></span><button type="button"
+                  id="stopButton" class="submit-btn stop-btn" hidden title="Interromper geração"><svg>
+                    <use href="#i-stop" />
+                  </svg></button><button type="submit" id="sendButton" class="submit-btn" title="Enviar mensagem"><svg>
+                    <use href="#i-send" />
+                  </svg></button></div>
+            </div>
+          </form>
+        </div>
+        <div class="composer-meta"><span><span class="tiny-privacy">●</span> A IA pode errar. Confira códigos antes de
+            executar.</span><span>Enter envia · Shift+Enter quebra linha</span></div>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="settingsBackdrop" hidden></div>
+  <section class="settings-dialog" id="settingsDialog" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"
+    hidden>
+    <header class="settings-header">
+      <div><span class="modal-eyebrow">PERSONALIZE SUA EXPERIÊNCIA</span>
+        <h2 id="settingsTitle">Configurações</h2>
+      </div><button class="icon-btn" id="closeSettings" aria-label="Fechar configurações"><svg>
+          <use href="#i-x" />
+        </svg></button>
+    </header>
+    <div class="settings-tabs" role="tablist" aria-label="Configurações"><button class="settings-tab active"
+        data-tab="connection">Conexão</button><button class="settings-tab"
+        data-tab="intelligence">Inteligência</button><button class="settings-tab"
+        data-tab="appearance">Aparência</button><button class="settings-tab" data-tab="data">Dados</button></div>
+    <div class="settings-body">
+      <div class="tab-panel" id="tab-connection">
+        <div class="group-heading">
+          <h3>Provedor de inteligência</h3>
+          <p>O mesmo núcleo Python atende o JLShell e esta interface. Respostas geradas por um modelo remoto; configure sua própria chave.</p>
+        </div>
+        <label class="input-label" for="provider">Provedor</label>
+        <select id="provider"><option value="ollama-cloud">Ollama Cloud</option></select>
+        <label class="input-label" for="apiKey">Chave de API <a target="_blank" rel="noopener noreferrer"
+            href="https://ollama.com/settings/keys">Gerenciar chaves ↗</a></label>
+        <div class="input-with-action"><input id="apiKey" type="password" spellcheck="false" autocomplete="off"
+            placeholder="Cole sua API Key (não será salva)"><button id="toggleKey" type="button" class="icon-btn"
+            title="Mostrar chave"><svg>
+              <use href="#i-eye" />
+            </svg></button></div>
+        <p class="micro-note">Por segurança, a chave fica apenas na memória da aba e é perdida ao recarregar. Nunca
+          compartilhe em prints ou repositórios.</p>
+        <label class="input-label" for="model">Modelo de IA</label>
+        <select id="model">
+          <option value="custom">Nome personalizado ou modelo descoberto</option>
+        </select>
+        <button id="refreshModels" type="button" class="btn-primary">Consultar modelos disponíveis</button>
+        <div id="customModelWrap" class="conditional-input" hidden><label class="input-label" for="customModel">Nome
+            exato do modelo</label><input id="customModel" placeholder="modelo:tag-cloud" spellcheck="false"></div>
+        <p class="micro-note">Nenhum modelo é anunciado como disponível sem consulta. Endpoints locais e compatíveis são
+          configurados com jls ai config endpoint &lt;URL&gt;.</p>
+        <div class="test-row"><button id="testConnection" class="btn-primary" type="button"><svg>
+              <use href="#i-check" />
+            </svg> Testar conexão</button><span id="testMessage" role="status">Ainda não testada.</span></div>
+      </div>
+      <div class="tab-panel" id="tab-intelligence" hidden>
+        <div class="group-heading">
+          <h3>Como a IA responde</h3>
+          <p>Personalize o estilo da conversa, o contexto e o consumo.</p>
+        </div>
+        <label class="input-label" for="modeSelect">Especialidade</label><select id="modeSelect">
+          <option value="general">Suporte JLScript</option>
+          <option value="jlscript">Especialista JLScript</option>
+        </select>
+        <label class="input-label" for="tone">Estilo de resposta</label><select id="tone">
+          <option value="calm">Devagar e passo a passo</option>
+          <option value="balanced">Equilibrado</option>
+          <option value="concise">Direto e curto</option>
+          <option value="deep">Detalhado e técnico</option>
+        </select>
+        <label class="input-label" for="customInstructions">Suas instruções personalizadas <span
+            class="optional">(opcional)</span></label><textarea id="customInstructions" class="settings-textarea"
+          maxlength="5000"
+          placeholder="Ex.: explique cada função em português e evite exemplos complexos..."></textarea>
+        <p class="micro-note">O núcleo seleciona referências reais de sintaxe, bibliotecas e diagnósticos do JLScript
+          conforme a pergunta.</p>
+        <div class="slider-label"><label class="input-label" for="temperature">Criatividade</label><output
+            id="temperatureValue">0.5</output></div><input type="range" id="temperature" min="0" max="1.5" step="0.1"
+          value="0.5">
+        <div class="slider-label"><label class="input-label" for="maxTokens">Limite aproximado de tokens de
+            resposta</label><output id="maxTokensValue">2048</output></div><input type="range" id="maxTokens" min="256"
+          max="4096" step="256" value="2048">
+        <label class="input-label" for="historySize">Mensagens anteriores enviadas ao modelo</label><select
+          id="historySize">
+          <option value="6">6 mensagens</option>
+          <option value="12">12 mensagens</option>
+          <option value="20">20 mensagens</option>
+          <option value="30">30 mensagens</option>
+        </select>
+      </div>
+      <div class="tab-panel" id="tab-appearance" hidden>
+        <div class="group-heading">
+          <h3>Seu visual, seu ritmo</h3>
+          <p>Efeitos e velocidade de exibição. Não alteram a velocidade real dos servidores.</p>
+        </div>
+        <label class="input-label" for="theme">Tema</label><select id="theme">
+          <option value="dark">Escuro</option>
+          <option value="light">Claro</option>
+        </select>
+        <label class="input-label" for="accent">Cor de destaque</label>
+        <div class="accent-list" id="accentList"><button class="accent-dot violet active" data-accent="violet"
+            aria-label="Roxo" title="Roxo"></button><button class="accent-dot blue" data-accent="blue" aria-label="Azul"
+            title="Azul"></button><button class="accent-dot green" data-accent="green" aria-label="Verde"
+            title="Verde"></button><button class="accent-dot rose" data-accent="rose" aria-label="Rosa"
+            title="Rosa"></button></div>
+        <label class="input-label" for="revealSpeed">Velocidade visual da resposta</label><select id="revealSpeed">
+          <option value="instant">Instantânea (conforme a API)</option>
+          <option value="normal">Natural</option>
+          <option value="slow">Devagar</option>
+        </select>
+        <label class="switch-row"><span><strong>Animações</strong><small>Transições suaves e efeitos de
+              entrada</small></span><input id="animations" type="checkbox" checked></label>
+        <label class="switch-row"><span><strong>Rolagem automática</strong><small>Acompanhar as respostas enquanto
+              chegam</small></span><input id="autoScroll" type="checkbox" checked></label>
+        <label class="switch-row"><span><strong>Compactar blocos de código</strong><small>Altura máxima para códigos
+              muito longos</small></span><input id="compactCode" type="checkbox" checked></label>
+      </div>
+      <div class="tab-panel" id="tab-data" hidden>
+        <div class="group-heading">
+          <h3>Histórico e privacidade</h3>
+          <p>As conversas e configurações ficam no armazenamento local deste navegador; a chave API não.</p>
+        </div>
+        <div class="privacy-card"><svg>
+            <use href="#i-check" />
+          </svg>
+          <div><strong>Chave não persistida</strong>
+            <p>A chave API só fica na memória da aba. Mensagens enviadas ao modelo seguem para Ollama Cloud.</p>
+          </div>
+        </div>
+        <div class="action-list"><button id="exportAll"><svg>
+              <use href="#i-download" />
+            </svg><span>Exportar conversas JSON</span> ↗</button><button id="importAll"><svg>
+              <use href="#i-upload" />
+            </svg><span>Importar conversas JSON</span> ↗</button><button id="clearAll" class="danger-action"><svg>
+              <use href="#i-trash" />
+            </svg><span>Apagar todas as conversas locais</span> ↗</button></div>
+        <input id="importFile" type="file" accept=".json,application/json" hidden>
+        <p class="micro-note">A importação lê apenas histórico exportado pelo JLShell AI. Não execute códigos gerados
+          sem revisar.</p>
+      </div>
+    </div>
+    <div class="settings-footer"><span>JLShell AI Studio v3.0 · execução local</span><button id="doneSettings"
+        class="btn-primary">Pronto</button></div>
+  </section>
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+  <script src="/markdown.js" defer></script>
+  <script src="/app.js" defer></script>
+</body>
+
+</html>

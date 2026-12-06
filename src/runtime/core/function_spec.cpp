@@ -7,32 +7,35 @@
 
 namespace
 {
-std::string describe(const std::vector<ValueType> &types)
-{
-    if (types.empty()) return "ANY";
-    std::string result;
-    for (auto type : types)
+    std::string describe(const std::vector<ValueType> &types)
     {
-        if (!result.empty()) result += " | ";
-        result += NativeValidation::typeName(type);
+        if (types.empty())
+            return "ANY";
+        std::string result;
+        for (auto type : types)
+        {
+            if (!result.empty())
+                result += " | ";
+            result += NativeValidation::typeName(type);
+        }
+        return result;
     }
-    return result;
-}
 
-std::string preview(const Value &value)
-{
-    // Nunca serialize objetos ciclicos ao diagnosticar um argumento invalido.
-    if (value.tipo == ValueType::STRING) return "'" + value.texto.substr(0, 256) + "'";
-    if (value.tipo == ValueType::NUMBER || value.tipo == ValueType::DURATION ||
-        value.tipo == ValueType::BOOLEAN || value.tipo == ValueType::NULL_VALUE)
-        return value.toString();
-    return "[" + NativeValidation::typeName(value.tipo) + "]";
-}
+    std::string preview(const Value &value)
+    {
+        // Nunca serialize objetos ciclicos ao diagnosticar um argumento invalido.
+        if (value.tipo == ValueType::STRING)
+            return "'" + value.texto.substr(0, 256) + "'";
+        if (value.tipo == ValueType::NUMBER || value.tipo == ValueType::DURATION ||
+            value.tipo == ValueType::BOOLEAN || value.tipo == ValueType::NULL_VALUE)
+            return value.toString();
+        return "[" + NativeValidation::typeName(value.tipo) + "]";
+    }
 
-bool accepts(const std::vector<ValueType> &types, ValueType received)
-{
-    return types.empty() || std::find(types.begin(), types.end(), received) != types.end();
-}
+    bool accepts(const std::vector<ValueType> &types, ValueType received)
+    {
+        return types.empty() || std::find(types.begin(), types.end(), received) != types.end();
+    }
 }
 
 ParameterSpec::ParameterSpec(std::string name, std::vector<ValueType> types)
@@ -49,19 +52,34 @@ std::string NativeValidation::typeName(ValueType type)
 {
     switch (type)
     {
-    case ValueType::NULL_VALUE: return "NULL";
-    case ValueType::NUMBER: return "NUMBER";
-    case ValueType::DURATION: return "DURATION";
-    case ValueType::STYLE_LENGTH: return "STYLE_LENGTH";
-    case ValueType::STRING: return "STRING";
-    case ValueType::BOOLEAN: return "BOOLEAN";
-    case ValueType::VOID: return "VOID";
-    case ValueType::LISTA: return "LIST";
-    case ValueType::OBJECT: return "OBJECT";
-    case ValueType::FUNCTION: return "FUNCTION";
-    case ValueType::MODULE: return "MODULE";
-    case ValueType::NATIVE_OBJECT: return "NATIVE_OBJECT";
-    case ValueType::BYTES: return "BYTES";
+    case ValueType::NULL_VALUE:
+        return "NULL";
+    case ValueType::NUMBER:
+        return "NUMBER";
+    case ValueType::DURATION:
+        return "DURATION";
+    case ValueType::STYLE_LENGTH:
+        return "STYLE_LENGTH";
+    case ValueType::COLOR:
+        return "COLOR";
+    case ValueType::STRING:
+        return "STRING";
+    case ValueType::BOOLEAN:
+        return "BOOLEAN";
+    case ValueType::VOID:
+        return "VOID";
+    case ValueType::LISTA:
+        return "LIST";
+    case ValueType::OBJECT:
+        return "OBJECT";
+    case ValueType::FUNCTION:
+        return "FUNCTION";
+    case ValueType::MODULE:
+        return "MODULE";
+    case ValueType::NATIVE_OBJECT:
+        return "NATIVE_OBJECT";
+    case ValueType::BYTES:
+        return "BYTES";
     }
     return "UNKNOWN";
 }
@@ -71,9 +89,10 @@ void NativeValidation::count(std::size_t received, std::size_t minimum,
 {
     if (received < minimum || received > maximum)
         throw JLRuntimeError(JLErrorCode::ARGUMENT,
-            function + "() espera de " + std::to_string(minimum) + " a " +
-            std::to_string(maximum) + " argumento(s).", function, "arguments",
-            std::to_string(minimum) + ".." + std::to_string(maximum), std::to_string(received));
+                             function + "() espera de " + std::to_string(minimum) + " a " +
+                                 std::to_string(maximum) + " argumento(s).",
+                             function, "arguments",
+                             std::to_string(minimum) + ".." + std::to_string(maximum), std::to_string(received));
 }
 
 void NativeValidation::parameter(const Value &value, const ParameterSpec &spec,
@@ -92,20 +111,22 @@ void NativeValidation::parameter(const Value &value, const ParameterSpec &spec,
         if (value.tipo != ValueType::NUMBER && value.tipo != ValueType::DURATION)
             fail("NUMBER | DURATION", "O parametro limitado deve ser numerico.");
         const double number = value.tipo == ValueType::DURATION
-            ? static_cast<double>(value.duracaoMs) : value.numero;
+                                  ? static_cast<double>(value.duracaoMs)
+                                  : value.numero;
         if (!std::isfinite(number) || (spec.minimum && number < *spec.minimum) ||
             (spec.maximum && number > *spec.maximum))
             fail("range " + (spec.minimum ? std::to_string(*spec.minimum) : "-inf") + ".." +
-                 (spec.maximum ? std::to_string(*spec.maximum) : "inf"),
+                     (spec.maximum ? std::to_string(*spec.maximum) : "inf"),
                  "Parametro '" + spec.name + "' fora do intervalo em " + function + "().");
     }
     if (!spec.allowedValues.empty() && (value.tipo != ValueType::STRING ||
-        std::find(spec.allowedValues.begin(), spec.allowedValues.end(), value.texto) == spec.allowedValues.end()))
+                                        std::find(spec.allowedValues.begin(), spec.allowedValues.end(), value.texto) == spec.allowedValues.end()))
     {
         std::string expected;
         for (const auto &entry : spec.allowedValues)
         {
-            if (!expected.empty()) expected += " | ";
+            if (!expected.empty())
+                expected += " | ";
             expected += entry;
         }
         fail(expected, "Valor nao permitido para '" + spec.name + "' em " + function + "().");
@@ -114,7 +135,8 @@ void NativeValidation::parameter(const Value &value, const ParameterSpec &spec,
 
 void FunctionSpec::validateDefinition() const
 {
-    if (name.empty()) throw std::logic_error("FunctionSpec exige nome.");
+    if (name.empty())
+        throw std::logic_error("FunctionSpec exige nome.");
     std::unordered_set<std::string> names;
     for (std::size_t i = 0; i < parameters.size(); ++i)
     {
@@ -134,9 +156,9 @@ void FunctionSpec::validateDefinition() const
     }
 }
 
-std::vector<Value> FunctionSpec::bind(const CallArguments &arguments) const
+std::vector<Value> FunctionSpec::bind(const CallArguments &arguments, const std::string &calledName) const
 {
-    const std::string function = qualifiedName.empty() ? name : qualifiedName;
+    const std::string &function = !calledName.empty() ? calledName : qualifiedName.empty() ? name : qualifiedName;
     NativeValidation::count(arguments.positional.size() + arguments.named.size(), 0, parameters.size(), function);
     std::vector<Value> result(parameters.size());
     std::vector<bool> supplied(parameters.size(), false);
@@ -148,7 +170,7 @@ std::vector<Value> FunctionSpec::bind(const CallArguments &arguments) const
     for (const auto &[name, value] : arguments.named)
     {
         auto found = std::find_if(parameters.begin(), parameters.end(), [&](const ParameterSpec &spec)
-        { return spec.name == name || std::find(spec.aliases.begin(), spec.aliases.end(), name) != spec.aliases.end(); });
+                                  { return spec.name == name || std::find(spec.aliases.begin(), spec.aliases.end(), name) != spec.aliases.end(); });
         if (found == parameters.end())
             throw JLRuntimeError(JLErrorCode::ARGUMENT, "Argumento desconhecido: '" + name + "'.", function, name);
         const std::size_t index = static_cast<std::size_t>(found - parameters.begin());
@@ -157,6 +179,11 @@ std::vector<Value> FunctionSpec::bind(const CallArguments &arguments) const
         result[index] = value;
         supplied[index] = true;
     }
+    std::size_t boundSize = parameters.size();
+    if (omitMissingTrailingParameters)
+        while (boundSize && !supplied[boundSize - 1] && !parameters[boundSize - 1].required &&
+               !parameters[boundSize - 1].defaultValue)
+            --boundSize;
     for (std::size_t i = 0; i < parameters.size(); ++i)
     {
         const auto &spec = parameters[i];
@@ -167,15 +194,17 @@ std::vector<Value> FunctionSpec::bind(const CallArguments &arguments) const
                                      function, spec.name, describe(spec.types), "MISSING");
             result[i] = spec.defaultValue.value_or(Value::null());
         }
-        NativeValidation::parameter(result[i], spec, function);
+        if (i < boundSize)
+            NativeValidation::parameter(result[i], spec, function);
     }
+    result.resize(boundSize);
     return result;
 }
 
-void FunctionSpec::validateReturn(const Value &value) const
+void FunctionSpec::validateReturn(const Value &value, const std::string &calledName) const
 {
     if (!accepts(returns.types, value.tipo))
         throw JLRuntimeError(JLErrorCode::INTERNAL, "Retorno nativo viola o contrato declarado.",
-                             qualifiedName.empty() ? name : qualifiedName, "return",
+                             !calledName.empty() ? calledName : qualifiedName.empty() ? name : qualifiedName, "return",
                              describe(returns.types), NativeValidation::typeName(value.tipo));
 }

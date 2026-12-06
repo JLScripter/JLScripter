@@ -20,6 +20,7 @@ class JlaiEngine
 {
 public:
     static int configurar();
+    static int executarComando(const std::vector<std::string>& argumentos);
     static std::string obterNome();
     static std::string obterAvatar();
     static std::string obterPrompt();

@@ -16,9 +16,17 @@ private:
     std::vector<std::string> ordemPropriedades;
     std::string representacaoTexto;
     bool possuiRepresentacaoTexto = false;
+    bool imutavel = false;
+    bool insensitive = false;
+    std::string key(const std::string &name) const;
 
 public:
-    Object();
+    explicit Object(bool caseInsensitive = false);
+    void exigirMutavel() const;
+    void congelar();
+    bool congelado() const;
+    void renomear(const std::string& nome, const std::string& novoNome);
+    void substituir(const Object& outro);
 
     void definir(
         const std::string &nome,
@@ -29,7 +37,7 @@ public:
         const Value &valor);
 
     Value obter(
-        const std::string &nome);
+        const std::string &nome) const;
 
     void remover(
         const std::string &nome);
@@ -46,5 +54,5 @@ public:
     const std::string& representacao() const;
 
     bool existe(
-        const std::string &nome);
+        const std::string &nome) const;
 };

@@ -26,12 +26,15 @@ namespace
         for (fs::path item = fs::absolute(path); !item.empty(); item = item.parent_path())
         {
             std::error_code error;
-            if (fs::is_symlink(item, error)) return false;
+            if (fs::is_symlink(item, error))
+                return false;
 #ifdef _WIN32
             const DWORD attributes = GetFileAttributesW(item.c_str());
-            if (attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_REPARSE_POINT)) return false;
+            if (attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_REPARSE_POINT))
+                return false;
 #endif
-            if (item == item.root_path()) break;
+            if (item == item.root_path())
+                break;
         }
         return true;
     }
@@ -51,7 +54,8 @@ namespace
         }
         ~SettingsLock()
         {
-            if (!acquired) return;
+            if (!acquired)
+                return;
 #ifdef _WIN32
             CloseHandle(handle);
 #else
@@ -63,6 +67,7 @@ namespace
         bool acquired = false;
         SettingsLock(const SettingsLock &) = delete;
         SettingsLock &operator=(const SettingsLock &) = delete;
+
     private:
         fs::path lock;
 #ifdef _WIN32
@@ -103,7 +108,9 @@ JlsConfig ConfigManager::carregar()
         const std::string chave = linha.substr(0, pos);
         const std::string valor = linha.substr(pos + 1);
 
-        if (chave == "tema")
+        if (chave.rfind("terminal.", 0) == 0)
+            jls::repl::TerminalSettingsSchema::set(cfg.terminal, chave, valor);
+        else if (chave == "tema")
             cfg.tema = valor;
         else if (chave == "noColor")
             cfg.noColor = (valor == "1" || valor == "true");
@@ -123,8 +130,6 @@ JlsConfig ConfigManager::carregar()
             cfg.aiSpinner = lerBooleano(valor, cfg.aiSpinner);
         else if (chave == "aiEmoji")
             cfg.aiEmoji = lerBooleano(valor, cfg.aiEmoji);
-        else if (chave == "aiProfile")
-            cfg.aiProfile = valor;
         else if (chave == "aiLanguage")
             cfg.aiLanguage = valor;
         else if (chave == "aiDiagnostics")
@@ -159,18 +164,6 @@ JlsConfig ConfigManager::carregar()
             cfg.aiAutoExplain = lerBooleano(valor, cfg.aiAutoExplain);
         else if (chave == "aiAutoFix")
             cfg.aiAutoFix = lerBooleano(valor, cfg.aiAutoFix);
-        else if (chave == "aiContextMemory")
-            cfg.aiContextMemory = lerBooleano(valor, cfg.aiContextMemory);
-        else if (chave == "aiEntityMemory")
-            cfg.aiEntityMemory = lerBooleano(valor, cfg.aiEntityMemory);
-        else if (chave == "aiAvoidRepetition")
-            cfg.aiAvoidRepetition = lerBooleano(valor, cfg.aiAvoidRepetition);
-        else if (chave == "aiAcknowledge")
-            cfg.aiAcknowledge = lerBooleano(valor, cfg.aiAcknowledge);
-        else if (chave == "aiFollowUp")
-            cfg.aiFollowUp = lerBooleano(valor, cfg.aiFollowUp);
-        else if (chave == "aiRuleInspector")
-            cfg.aiRuleInspector = lerBooleano(valor, cfg.aiRuleInspector);
         else if (chave == "aiVerbose")
             cfg.aiVerbose = lerBooleano(valor, cfg.aiVerbose);
     }
@@ -191,7 +184,6 @@ bool ConfigManager::salvar(const JlsConfig &config, const std::vector<std::strin
         << "aiTypingSpeed=" << config.aiTypingSpeed << "\n"
         << "aiSpinner=" << (config.aiSpinner ? "1" : "0") << "\n"
         << "aiEmoji=" << (config.aiEmoji ? "1" : "0") << "\n"
-        << "aiProfile=" << config.aiProfile << "\n"
         << "aiLanguage=" << config.aiLanguage << "\n"
         << "aiDiagnostics=" << config.aiDiagnostics << "\n"
         << "aiAgentEnabled=" << (config.aiAgentEnabled ? "1" : "0") << "\n"
@@ -209,28 +201,28 @@ bool ConfigManager::salvar(const JlsConfig &config, const std::vector<std::strin
         << "aiSuggestions=" << (config.aiSuggestions ? "1" : "0") << "\n"
         << "aiAutoExplain=" << (config.aiAutoExplain ? "1" : "0") << "\n"
         << "aiAutoFix=" << (config.aiAutoFix ? "1" : "0") << "\n"
-        << "aiContextMemory=" << (config.aiContextMemory ? "1" : "0") << "\n"
-        << "aiEntityMemory=" << (config.aiEntityMemory ? "1" : "0") << "\n"
-        << "aiAvoidRepetition=" << (config.aiAvoidRepetition ? "1" : "0") << "\n"
-        << "aiAcknowledge=" << (config.aiAcknowledge ? "1" : "0") << "\n"
-        << "aiFollowUp=" << (config.aiFollowUp ? "1" : "0") << "\n"
-        << "aiRuleInspector=" << (config.aiRuleInspector ? "1" : "0") << "\n"
         << "aiVerbose=" << (config.aiVerbose ? "1" : "0") << "\n";
+
+    for (const auto &key : jls::repl::TerminalSettingsSchema::keys())
+        arq << key << "=" << jls::repl::TerminalSettingsSchema::get(config.terminal, key) << "\n";
 
     try
     {
         const fs::path caminho = fs::absolute(UserPaths::settings());
-        if (!plainPath(caminho)) return false;
+        if (!plainPath(caminho))
+            return false;
         fs::create_directories(caminho.parent_path());
         SettingsLock lock(caminho);
-        if (!lock.acquired) return false;
+        if (!lock.acquired)
+            return false;
         std::map<std::string, std::string> values;
         auto readValues = [&](std::istream &input, bool onlySelected = false)
         {
             std::string line;
             while (std::getline(input, line))
             {
-                if (!line.empty() && line.back() == '\r') line.pop_back();
+                if (!line.empty() && line.back() == '\r')
+                    line.pop_back();
                 const auto separator = line.find('=');
                 if (separator != std::string::npos && separator > 0 && line[0] != '#')
                 {
@@ -242,23 +234,28 @@ bool ConfigManager::salvar(const JlsConfig &config, const std::vector<std::strin
         };
         if (fs::exists(caminho))
         {
-            if (fs::file_size(caminho) > 256 * 1024) return false;
+            if (fs::file_size(caminho) > 256 * 1024)
+                return false;
             std::ifstream existing(caminho, std::ios::binary);
-            if (!existing) return false;
+            if (!existing)
+                return false;
             readValues(existing);
         }
         const std::string serialized = arq.str();
         // Values are line-based: reject injection rather than silently changing other options.
         for (const auto *value : {&config.tema, &config.aiName, &config.aiEndpoint, &config.aiModel,
-                                  &config.aiTypingSpeed, &config.aiProfile, &config.aiLanguage, &config.aiDiagnostics})
-            if (value->find_first_of("\r\n") != std::string::npos || value->find('\0') != std::string::npos) return false;
+                                  &config.aiTypingSpeed, &config.aiLanguage, &config.aiDiagnostics})
+            if (value->find_first_of("\r\n") != std::string::npos || value->find('\0') != std::string::npos)
+                return false;
         std::istringstream known(serialized);
         readValues(known, true);
         const fs::path temporary = fs::u8path(caminho.u8string() + "." +
-            std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".tmp");
+                                              std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".tmp");
         std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
-        if (!output) return false;
-        for (const auto &entry : values) output << entry.first << "=" << entry.second << "\n";
+        if (!output)
+            return false;
+        for (const auto &entry : values)
+            output << entry.first << "=" << entry.second << "\n";
         output.flush();
         const bool written = output.good();
         output.close();
@@ -285,13 +282,15 @@ bool ConfigManager::salvar(const JlsConfig &config, const std::vector<std::strin
 
 void ConfigManager::aplicar(const JlsConfig &config)
 {
-    if (config.tema == "light")
+    const auto theme = config.terminal.theme == "inherit" ? config.tema : config.terminal.theme;
+    if (theme == "jls")
+        ThemeManager::setTema(ThemeStyle::Jls);
+    else if (theme == "light")
         ThemeManager::setTema(ThemeStyle::Light);
-    else if (config.tema == "mono")
+    else if (theme == "mono")
         ThemeManager::setTema(ThemeStyle::Mono);
     else
         ThemeManager::setTema(ThemeStyle::Dark);
 
-    if (config.noColor)
-        ThemeManager::setNoColor(true);
+    ThemeManager::setConfiguredNoColor(config.noColor);
 }

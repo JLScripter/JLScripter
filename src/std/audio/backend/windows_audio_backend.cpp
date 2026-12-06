@@ -42,12 +42,17 @@ namespace
         {
             try
             {
-                if (state() == AudioPlaybackState::Playing) waitUntilFinished();
-                else if (state() == AudioPlaybackState::Paused) stop();
+                if (state() == AudioPlaybackState::Playing)
+                    waitUntilFinished();
+                else if (state() == AudioPlaybackState::Paused)
+                    stop();
                 closeDevice(false);
             }
-            catch (...) {}
-            if (completionEvent) CloseHandle(completionEvent);
+            catch (...)
+            {
+            }
+            if (completionEvent)
+                CloseHandle(completionEvent);
         }
 
         bool available() const override { return true; }
@@ -113,7 +118,8 @@ namespace
             if (state() != AudioPlaybackState::Playing)
                 throw std::runtime_error("AudioError: pausar exige audio em reproducao.");
             const MMRESULT result = waveOutPause(device);
-            if (result != MMSYSERR_NOERROR) throw std::runtime_error(waveError("pausa", result));
+            if (result != MMSYSERR_NOERROR)
+                throw std::runtime_error(waveError("pausa", result));
             playbackState.store(AudioPlaybackState::Paused);
         }
 
@@ -122,7 +128,8 @@ namespace
             if (state() != AudioPlaybackState::Paused)
                 throw std::runtime_error("AudioError: continuar exige audio pausado.");
             const MMRESULT result = waveOutRestart(device);
-            if (result != MMSYSERR_NOERROR) throw std::runtime_error(waveError("continuacao", result));
+            if (result != MMSYSERR_NOERROR)
+                throw std::runtime_error(waveError("continuacao", result));
             playbackState.store(AudioPlaybackState::Playing);
         }
 
@@ -134,7 +141,8 @@ namespace
                 return;
             }
             const MMRESULT result = waveOutReset(device);
-            if (result != MMSYSERR_NOERROR) throw std::runtime_error(waveError("parada", result));
+            if (result != MMSYSERR_NOERROR)
+                throw std::runtime_error(waveError("parada", result));
             playbackState.store(AudioPlaybackState::Stopped);
             SetEvent(completionEvent);
             closeDevice(false);
@@ -142,10 +150,11 @@ namespace
 
         void waitUntilFinished() override
         {
-            if (state() != AudioPlaybackState::Playing) return;
+            if (state() != AudioPlaybackState::Playing)
+                return;
             const std::uint64_t milliseconds = currentFormat.sampleRate == 0
-                ? 30000
-                : (submitted.load() * 1000 / currentFormat.sampleRate) + 5000;
+                                                   ? 30000
+                                                   : (submitted.load() * 1000 / currentFormat.sampleRate) + 5000;
             const DWORD timeout = static_cast<DWORD>(std::min<std::uint64_t>(milliseconds, 24ULL * 60ULL * 60ULL * 1000ULL));
             if (WaitForSingleObject(completionEvent, timeout) != WAIT_OBJECT_0)
             {
@@ -165,12 +174,16 @@ namespace
 
         std::uint64_t positionFrames() const override
         {
-            if (!device || currentFormat.blockAlign() == 0) return 0;
+            if (!device || currentFormat.blockAlign() == 0)
+                return 0;
             MMTIME time{};
             time.wType = TIME_BYTES;
-            if (waveOutGetPosition(device, &time, sizeof(time)) != MMSYSERR_NOERROR) return 0;
-            if (time.wType == TIME_BYTES) return time.u.cb / currentFormat.blockAlign();
-            if (time.wType == TIME_SAMPLES) return time.u.sample;
+            if (waveOutGetPosition(device, &time, sizeof(time)) != MMSYSERR_NOERROR)
+                return 0;
+            if (time.wType == TIME_BYTES)
+                return time.u.cb / currentFormat.blockAlign();
+            if (time.wType == TIME_SAMPLES)
+                return time.u.sample;
             return 0;
         }
 
@@ -180,7 +193,8 @@ namespace
     private:
         static void CALLBACK callback(HWAVEOUT, UINT message, DWORD_PTR instance, DWORD_PTR, DWORD_PTR)
         {
-            if (message != WOM_DONE || instance == 0) return;
+            if (message != WOM_DONE || instance == 0)
+                return;
             auto *self = reinterpret_cast<WindowsAudioBackend *>(instance);
             if (self->playbackState.load() != AudioPlaybackState::Stopped)
                 self->playbackState.store(AudioPlaybackState::Completed);
@@ -189,8 +203,10 @@ namespace
 
         void closeDevice(bool reset)
         {
-            if (!device) return;
-            if (reset) waveOutReset(device);
+            if (!device)
+                return;
+            if (reset)
+                waveOutReset(device);
             if (preparedHeader)
             {
                 MMRESULT result = waveOutUnprepareHeader(device, &header, sizeof(header));

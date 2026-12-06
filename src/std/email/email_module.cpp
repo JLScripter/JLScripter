@@ -10,11 +10,11 @@
 Module *EmailModule::criar()
 {
     auto *modulo = new Module("email");
-    modulo->definirNativo("smtp", [](const std::vector<Value> &a) {
+    modulo->definirNativo("smtp", [](const std::vector<Value> &a)
+                          {
         ModuleUtils::quantidade(a, 1, 1, "email.smtp");
         if (a[0].tipo != ValueType::OBJECT || !a[0].objeto)
-            throw std::runtime_error("ArgumentError: #email.smtp exige objeto de configuração.");
-        return Value::fromNative(std::make_shared<SmtpClient>(a[0].objeto));
-    });
+            throw JLRuntimeError(JLErrorCode::ARGUMENT,"ArgumentError: #email.smtp exige objeto de configuração.");
+        return Value::fromNative(std::make_shared<SmtpClient>(a[0].objeto)); });
     return modulo;
 }

@@ -2,7 +2,11 @@
 
 const parser = require("../model/parser");
 const resolution = require("../model/resolution");
+const flow = require("../context/flow-context");
 const registry = require("../registry/library-registry");
+const { memberContext } = require("../context/member-context");
+const { uiContextAt } = require("../context/ui-context");
+const { styleContextAt, stylePropertyPosition } = require("../context/style-context");
 
 // Standard token types let each theme choose its own colors.
 const TOKEN_TYPES = Object.freeze([
@@ -40,19 +44,6 @@ function symbolKind(symbol) {
   if (symbol.parameter) return "parameter";
   if (symbol.parameters || symbol.kind === "function") return "function";
   return "variable";
-}
-
-function chainEndingAt(tokens, index) {
-  const values = [tokens[index].value];
-  while (
-    index >= 2 &&
-    tokens[index - 1].value === "." &&
-    tokens[index - 2].kind === "identifier"
-  ) {
-    index -= 2;
-    values.unshift(tokens[index].value);
-  }
-  return values.join(".");
 }
 
 function publicMemberKind(node) {
@@ -107,17 +98,24 @@ function classifyTokens(document, cancellation) {
       const next = code[index + 1];
       const position = document.positionAt(token.offset);
       const declaration = declarations.get(token.offset);
-      if (declaration) {
+      const ui = uiContextAt(model, token.end, token.value);
+      if (ui?.kind === "element" && registry.ui.elements[registry.ui.aliases[token.value] || token.value]) {
+        type = "type";
+        modifiers = ["defaultLibrary"];
+      } else if (ui?.kind === "attribute" && registry.ui.attributes[token.value]) type = "property";
+      else if (registry.style.properties[token.value] && ["=", ":", "(", "{"].includes(next?.value) && styleContextAt(model, token.offset) && stylePropertyPosition(model, token.offset)) type = "property";
+      else if (declaration) {
         type = symbolKind(declaration);
         modifiers = [
           "declaration",
           ...(declaration.constant ? ["readonly"] : []),
         ];
       } else if (previous?.value === ".") {
+        const context = memberContext(model, token.end);
         const member = resolution.member(
           document,
           position,
-          chainEndingAt(code, index),
+          context && `${context.chain}.${token.value}`,
         );
         if (member?.value) {
           type = publicMemberKind(member.value);
@@ -135,6 +133,12 @@ function classifyTokens(document, cancellation) {
         if (symbol) {
           type = symbolKind(symbol);
           if (symbol.constant) modifiers.push("readonly");
+        } else if (previous?.value===">>" && flow.targetAt(model,token.offset,token.end)) {
+          type="function";
+          modifiers.push("defaultLibrary");
+        } else if (registry.nativeConstants?.[token.value]) {
+          type="variable";
+          modifiers.push("readonly","defaultLibrary");
         } else if (builtinNames.has(token.value) && next?.value === "(") {
           type = "function";
           modifiers.push("defaultLibrary");

@@ -3,6 +3,7 @@
 const identifierStart = (c) => !!c && /[A-Za-z_]/.test(c);
 const identifierPart = (c) => !!c && /[A-Za-z0-9_]/.test(c);
 const doubleOperators = new Set([
+  "->",
   "++",
   "--",
   "+=",
@@ -20,10 +21,12 @@ const doubleOperators = new Set([
   "||",
 ]);
 function stringValue(raw) {
-  const closed = raw.length > 1 && raw.at(-1) === raw[0];
+  const width = raw.startsWith('"""') || raw.startsWith("'".repeat(3)) ? 3 : 1;
+  const delimiter = raw.slice(0, width);
+  const closed = raw.length >= width * 2 && raw.endsWith(delimiter);
   return raw
-    .slice(1, closed ? -1 : undefined)
-    .replace(/\\(.)/gs, (_, c) => ({ n: "\n", r: "\r", t: "\t" })[c] ?? c);
+    .slice(width, closed ? -width : undefined)
+    .replace(/\\(.)/gs, (_, c) => ({ n: "\n", r: "\r", t: "\t", b: "\b", f: "\f", 0: "\0" })[c] ?? c);
 }
 function tokenize(text) {
   const tokens = [];
@@ -63,7 +66,9 @@ function tokenize(text) {
     } else if ("\"'`".includes(text[i])) {
       kind = "string";
       const quote = text[i];
-      advance();
+      const width = quote !== "`" && text.startsWith(quote.repeat(3), i) ? 3 : 1;
+      const delimiter = quote.repeat(width);
+      for (let j = 0; j < width; j++) advance();
       closed = false;
       while (i < text.length) {
         if (text[i] === "\\") {
@@ -71,8 +76,8 @@ function tokenize(text) {
           if (i < text.length) advance();
           continue;
         }
-        if (text[i] === quote) {
-          advance();
+        if (text.startsWith(delimiter, i)) {
+          for (let j = 0; j < width; j++) advance();
           closed = true;
           break;
         }
@@ -93,12 +98,15 @@ function tokenize(text) {
           advance();
         } else break;
       }
+    } else if (["<<<", ">>>"].includes(text.slice(i, i + 3))) {
+      kind = "operator";
+      advance(); advance(); advance();
     } else if (doubleOperators.has(text.slice(i, i + 2))) {
       kind = "operator";
       advance();
       advance();
     } else {
-      if ("+-*/%=!<>&|^".includes(text[i])) kind = "operator";
+      if ("+-*/%=!<>&|^?".includes(text[i])) kind = "operator";
       advance();
     }
     const token = {

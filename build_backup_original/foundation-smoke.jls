@@ -1,0 +1,5 @@
+func soma(a, b) {
+    retorne a + b
+}
+va total = soma(20, 22)
+mostrar(total)

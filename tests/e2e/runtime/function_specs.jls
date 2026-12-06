@@ -1,4 +1,4 @@
-import [#file, #json, #api, #test]
+import [#fs como file, #json, #api, #test]
 
 va path = "tests/build/function-spec-real.txt"
 file.write(path, "JLScript contrato real")

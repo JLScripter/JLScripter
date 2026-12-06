@@ -1,9 +1,0 @@
-import [#audio, #test]
-
-va sound = audio.open("tests/assets/audio-pcm-real.wav")
-sound.cut(start: 100 ms, end: 300 ms)
-test.equal(sound.duration, 200 ms)
-sound.volume(percent: 80)
-test.equal(sound.save(path: "tests/build/audio-composition/named-regression.wav"), true)
-test.equal(audio.abrir(caminho: "tests/build/audio-composition/named-regression.wav").duration, 200 ms)
-mostrar("AUDIO_NAMED_ARGS_OK")

@@ -1,0 +1,2 @@
+va total = 10 + 20 * 2
+mostrar(total)

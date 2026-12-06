@@ -1,122 +1,104 @@
-"""Carregamento unico e indexacao da base JSON/JSONL."""
-
-from __future__ import annotations
+"""Documentation retrieval only; never a source of conversational replies."""
 
 import json
+import re
+import unicodedata
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional, Tuple
-
-from .scoring import score_topic
 
 
 class KnowledgeError(RuntimeError):
     pass
 
 
-class KnowledgeBase:
-    REQUIRED_JSON = (
-        "intents.json",
-        "responses.json",
-        "abbreviations.json",
-        "syntax.json",
-        "builtins.json",
-        "libraries.json",
-        "errors.json",
-        "tokens.json",
-        "ui.json",
-        "response_parts.json",
-        "commands.json",
-        "features.json",
-        "conversation_acts.json",
+def normalize(value):
+    return "".join(
+        c
+        for c in unicodedata.normalize("NFKD", value.casefold())
+        if not unicodedata.combining(c)
     )
-    REQUIRED_JSONL = ("examples.jsonl", "knowledge.jsonl", "rules.jsonl")
 
-    def __init__(self, data_dir: Optional[Path] = None):
+
+class KnowledgeBase:
+    REQUIRED_JSON = ("syntax.json", "builtins.json", "libraries.json", "errors.json")
+    REQUIRED_JSONL = ("examples.jsonl", "knowledge.jsonl")
+
+    def __init__(self, data_dir=None):
         self.data_dir = data_dir or Path(__file__).resolve().parents[1] / "data"
-        self.documents: Dict[str, Any] = {}
-        self.examples: List[Dict[str, Any]] = []
-        self.knowledge: List[Dict[str, Any]] = []
-        self.rules: List[Dict[str, Any]] = []
-        self._load()
+        try:
+            self.documents = {
+                name: json.loads((self.data_dir / name).read_text(encoding="utf-8"))
+                for name in self.REQUIRED_JSON
+            }
+            self.examples = self._lines("examples.jsonl")
+            self.knowledge = self._lines("knowledge.jsonl")
+        except (OSError, ValueError) as error:
+            raise KnowledgeError(
+                "Documentação JLScript indisponível ou inválida."
+            ) from error
         self.error_index = {
             item["code"].upper(): item
             for item in self.documents["errors.json"]["errors"]
         }
-        self.topic_index = {item["topic"]: item for item in self.knowledge}
 
-    def _load(self) -> None:
-        for name in self.REQUIRED_JSON:
-            try:
-                self.documents[name] = json.loads(
-                    (self.data_dir / name).read_text(encoding="utf-8")
-                )
-            except (OSError, ValueError) as error:
-                raise KnowledgeError(
-                    f"Nao foi possivel carregar {name}: {error}"
-                ) from error
-        for name, target in (
-            ("examples.jsonl", self.examples),
-            ("knowledge.jsonl", self.knowledge),
-            ("rules.jsonl", self.rules),
-        ):
-            try:
-                with (self.data_dir / name).open(encoding="utf-8") as stream:
-                    for line_number, line in enumerate(stream, 1):
-                        if line.strip():
-                            target.append(json.loads(line))
-            except (OSError, ValueError) as error:
-                raise KnowledgeError(
-                    f"Nao foi possivel carregar {name}: {error}"
-                ) from error
+    def _lines(self, name):
+        path = self.data_dir / name
+        if path.stat().st_size > 4 * 1024 * 1024:
+            raise ValueError("Documentation size limit")
+        return [
+            json.loads(line)
+            for line in path.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
 
-    @property
-    def intents(self) -> List[Dict[str, Any]]:
-        return self.documents["intents.json"]["intents"]
-
-    @property
-    def responses(self) -> Dict[str, List[str]]:
-        return self.documents["responses.json"]["responses"]
-
-    @property
-    def abbreviations(self) -> Dict[str, str]:
-        return self.documents["abbreviations.json"]["abbreviations"]
-
-    @property
-    def semantic_tokens(self) -> Dict[str, Any]:
-        return self.documents["tokens.json"]
-
-    @property
-    def ui(self) -> Dict[str, Any]:
-        return self.documents["ui.json"]
-
-    def error(self, code: Optional[str]) -> Optional[Dict[str, Any]]:
+    def error(self, code):
         return self.error_index.get((code or "").upper())
 
-    def topic(self, name: Optional[str]) -> Optional[Dict[str, Any]]:
-        return self.topic_index.get(name or "")
-
-    def detect_topic(
-        self, normalized_text: str, code_text: str = ""
-    ) -> Tuple[Optional[str], float, List[str]]:
-        scored = []
-        for entry in self.knowledge:
-            score, reasons = score_topic(entry, normalized_text, code_text)
+    def retrieve(self, message):
+        words = set(re.findall(r"[\w#]+", normalize(message)))
+        selected = []
+        for code in set(re.findall(r"\bJL\d{3}\b", message, re.I)):
+            if self.error(code):
+                selected.append(self.error(code))
+        for library in self.documents["libraries.json"]["libraries"]:
+            if any(
+                normalize(name) in words or "#" + normalize(name) in words
+                for name in library["resolver_names"]
+            ):
+                selected.append(
+                    {
+                        "module": library["id"],
+                        "status": library.get("status"),
+                        "members": library.get("members", [])[:60],
+                    }
+                )
+        matches = []
+        for item in self.knowledge:
+            overlap = len(
+                words & {normalize(str(key)) for key in item.get("keywords", [])}
+            )
+            if overlap:
+                matches.append((overlap, item))
+        for _, item in sorted(matches, key=lambda row: -row[0])[:3]:
+            selected.append(
+                {
+                    "topic": item["topic"],
+                    "description": item.get("description", "")[:1500],
+                    "examples": item.get("examples", [])[:1],
+                    "sources": item.get("sources", [])[:4],
+                }
+            )
+        # Include concrete examples, not only prose descriptions.
+        ranked = []
+        for item in self.examples:
+            code = item.get("code", "")
+            if not isinstance(code, str) or len(code) > 1200:
+                continue
+            terms = set(re.findall(r"[\w#]+", normalize(" ".join([str(item.get("topic", "")), str(item.get("concept", "")), code]))))
+            score = len(words & terms)
             if score:
-                scored.append((score, entry["topic"], reasons))
-        if not scored:
-            return None, 0.0, []
-        scored.sort(key=lambda item: (-item[0], item[1]))
-        return scored[0][1], round(scored[0][0], 4), scored[0][2]
-
-    def response_variation(self, key: str, seed: str) -> Optional[str]:
-        choices = self.responses.get(key, [])
-        if not choices:
-            return None
-        # Estavel para a mesma pergunta, variado entre perguntas, sem estado global aleatorio.
-        index = sum(seed.encode("utf-8", "replace")) % len(choices)
-        return choices[index]
-
-    def all_ids(self) -> Iterable[str]:
-        for collection in (self.examples, self.knowledge):
-            for item in collection:
-                yield item.get("id", "")
+                ranked.append((score, item))
+        if ranked:
+            best = sorted(ranked, key=lambda row: -row[0])[:2]
+            selected = selected[:3] + [{"examples": [item["code"] for _, item in best]}]
+        # Retrieval scores rank documents only; they never choose an answer or provider.
+        return selected[:4]

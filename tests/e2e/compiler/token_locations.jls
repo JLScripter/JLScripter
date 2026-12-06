@@ -1,7 +1,7 @@
 import #compiler
 
 va tokens = compiler.tokenize("va x = \"oi\"")
-mostrar(tokens[1].start)
-mostrar(tokens[1].end)
-mostrar(tokens[4].start)
-mostrar(tokens[4].end)
+mostrar(tokens[0].start)
+mostrar(tokens[0].end)
+mostrar(tokens[3].start)
+mostrar(tokens[3].end)

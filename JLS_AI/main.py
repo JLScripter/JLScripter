@@ -1,191 +1,89 @@
-"""CLI, REPL e protocolo de integracao da JLS AI."""
-
+"""All conversation entry points use the same permissioned model provider chain."""
 from __future__ import annotations
-
 import argparse
 import base64
-import binascii
 import json
 import os
 import sys
+sys.dont_write_bytecode = True
 from pathlib import Path
 
 if __package__ in (None, ""):
-    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
 
 from JLS_AI import __version__
-from JLS_AI.core.engine import JLSAIEngine
-from JLS_AI.integration.jlshell import decode_request, encode_error, encode_response
-from JLS_AI.integration.renderers import TerminalRenderer
-from JLS_AI.tools.validate_data import validate_all
+from JLS_AI.core.assistant import Assistant
+from JLS_AI.integration.jlshell import decode_request,encode_error,encode_response
+from JLS_AI.integration.provider_cli import run,ask,interactive,render
 
 
-def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        description="JLS AI - assistente deterministica especializada em JLScript"
-    )
-    parser.add_argument(
-        "command", nargs="?", help="protocol, ask, update ou uma pergunta"
-    )
-    parser.add_argument("value", nargs="?", help="payload base64 ou texto")
-    parser.add_argument("extra", nargs="*", help=argparse.SUPPRESS)
-    parser.add_argument(
-        "--debug",
-        action="store_true",
-        help="mostra a decisao de intent/topic/confianca",
-    )
-    parser.add_argument(
-        "--validate", action="store_true", help="valida todos os JSON/JSONL"
-    )
-    parser.add_argument("--version", action="store_true", help="mostra a versao")
-    return parser
-
-
-def make_engine() -> JLSAIEngine:
-    return JLSAIEngine(session_id=os.environ.get("JLS_AI_CONVERSATION_ID"))
-
-
-def render_terminal(response: object, engine: JLSAIEngine) -> str:
-    sections = getattr(response, "sections", [])
-    if not sections:
-        return str(getattr(response, "text", ""))
-    return TerminalRenderer(
-        ansi=sys.stdout.isatty() and engine.settings.feature("colors"),
-        emoji=engine.settings.feature("emoji"),
-    ).render(sections)
-
-
-def protocol(encoded: str) -> int:
+def protocol(encoded):
+    ai=None
     try:
-        payload = decode_request(encoded)
-        if payload.get("type") not in (None, "ask"):
-            print(encode_error("Tipo de protocolo nao suportado nesta versao."))
-            return 1
-        question = str(payload.get("pergunta", payload.get("message", "")))
-        response = make_engine().process(
-            question, payload.get("context"), bool(payload.get("debug"))
-        )
-        print(encode_response(response))
-        return 0
-    except Exception as error:
-        print(encode_error(str(error)))
-        return 1
+        payload=decode_request(encoded)
+        if payload.get("type") not in {None,"ask"}:raise ValueError("Tipo de protocolo não suportado.")
+        ai=Assistant()
+        message=payload.get("pergunta",payload.get("message",""))
+        if not isinstance(message,str):raise ValueError("Mensagem deve ser texto.")
+        if payload.get("context"):
+            raise PermissionError("Transmissão de contexto de arquivos exige autorização separada.")
+        if message.strip().startswith("."):
+            from JLS_AI.integration.tool_commands import handle
+            response=handle(ai,message,payload.get("session"))
+        else:response=ask(ai,message,approved=payload.get("cloud_approved") is True,session=payload.get("session"))
+        print(encode_response(response));return 0
+    except (ValueError,OSError,RuntimeError) as error:
+        print(encode_error(str(error),getattr(error,"code","request_error")));return 1
+    finally:
+        if ai:ai.close()
 
 
-def legacy_ask(encoded: str, debug: bool = False) -> int:
-    """Atende o contrato historico ``ask-b64`` com uma pergunta UTF-8 crua."""
-    try:
-        question = base64.b64decode(encoded, validate=True).decode("utf-8")
-    except (binascii.Error, UnicodeError, ValueError) as error:
-        print(f"Erro: pergunta base64 invalida: {error}", file=sys.stderr)
-        return 1
-    if not question.strip():
-        print("Erro: a pergunta decodificada esta vazia.", file=sys.stderr)
-        return 1
-    engine = make_engine()
-    response = engine.process(question, debug=debug)
-    print(
-        json.dumps(response.to_dict(), ensure_ascii=False, indent=2)
-        if debug
-        else render_terminal(response, engine)
-    )
-    return 0
-
-
-def interactive(debug: bool = False) -> int:
-    engine = make_engine()
-    print("JLS AI")
-    print("Digite 'sair' para encerrar.\n")
-    while True:
+def main(argv=None):
+    parser=argparse.ArgumentParser(description="JLS AI — assistente JLScript via APIs e GGUF local")
+    parser.add_argument("command",nargs="?")
+    parser.add_argument("values",nargs="*")
+    parser.add_argument("--cloud-approved",action="store_true",help="Autorização explícita de transmissão desta mensagem")
+    parser.add_argument("--debug",action="store_true",help="Exibir somente metadados do provedor/modelo")
+    parser.add_argument("--version",action="store_true")
+    parser.add_argument("--validate",action="store_true")
+    parser.add_argument("--run",dest="run_file")
+    args=parser.parse_args(argv)
+    if args.version:print("JLS_AI "+__version__);return 0
+    if args.command=="protocol":
+        if len(args.values)!=1:print(encode_error("Payload base64 ausente."));return 1
+        return protocol(args.values[0])
+    if args.validate or args.command=="update":
+        from JLS_AI.tools.validate_data import validate_all
+        issues,summary=validate_all(Path(__file__).resolve().parent)
+        print(json.dumps({"summary":summary,"issues":issues},ensure_ascii=False));return bool(issues)
+    if args.run_file:return run("run",[args.run_file])
+    if args.command is None:return run("chat",[])
+    if args.command in {"ask","ask-b64"}:
+        message=" ".join(args.values)
         try:
-            message = input("> ").strip()
-        except (EOFError, KeyboardInterrupt):
-            print()
-            return 0
-        if message.casefold() in {"sair", "exit"}:
-            return 0
-        if not message:
-            continue
-        response = engine.process(message, debug=debug)
-        print(render_terminal(response, engine))
-        if debug:
-            print("\n[debug]")
-            print(f"intent      > {response.intent}")
-            print(f"topic       > {response.topic or '-'}")
-            print(
-                f"confidence  > {response.confidence:.2f} ({response.confidence_level})"
-            )
-            print(
-                f"source      > {', '.join(response.sources) if response.sources else '-'}"
-            )
-            print(f"decision    > {json.dumps(response.debug, ensure_ascii=False)}")
-        print()
+            if args.command=="ask-b64":message=base64.b64decode(message,validate=True).decode("utf-8")
+            ai=Assistant()
+            try:
+                response=ask(ai,message,approved=args.cloud_approved)
+                print(json.dumps(response.to_dict(),ensure_ascii=False) if args.debug else render(response.text,ai));return 0
+            finally:ai.close()
+        except (ValueError,OSError,RuntimeError) as error:print(str(error),file=sys.stderr);return 1
+    from JLS_AI.integration.provider_cli import COMMANDS
+    if args.command in COMMANDS:return run(args.command,args.values)
+    if args.command.startswith("."):
+        from JLS_AI.integration.tool_commands import handle
+        try:
+            ai=Assistant()
+            try:
+                response=handle(ai," ".join([args.command,*args.values]));print(render(response.text,ai));return 0 if response.command_success else 1
+            finally:ai.close()
+        except (ValueError,OSError,RuntimeError) as error:print(str(error),file=sys.stderr);return 1
+    # Legacy free-form question spelling, still generated by the Cloud service.
+    try:
+        ai=Assistant()
+        try:print(render(ask(ai," ".join([args.command,*args.values]),approved=args.cloud_approved).text,ai));return 0
+        finally:ai.close()
+    except (ValueError,OSError,RuntimeError) as error:print(str(error),file=sys.stderr);return 1
 
 
-def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
-    if args.version:
-        print(f"JLS_AI {__version__}")
-        return 0
-    if args.command == "settings":
-        from JLS_AI.integration.settings_tui import settings_main
-        return settings_main()
-    if args.command == "status":
-        from JLS_AI.core.settings import SettingsManager
-        from JLS_AI.core.permissions import PermissionManager
-        settings = SettingsManager()
-        engine = make_engine()
-        print("JLS AI: motor determinístico local carregado; sem LLM/API/telemetria.")
-        print("Catálogos carregados: " + str(len(engine.knowledge.documents)))
-        print("Observação: desligada (watcher nativo ainda não implementado).")
-        print("Permissões deste workspace: " + json.dumps(PermissionManager(settings).status(), ensure_ascii=False))
-        print("Configuração: " + str(settings.path))
-        for issue in settings.issues:
-            print("Aviso: " + issue)
-        return 0 if not settings.issues else 1
-    if args.validate or args.command == "update":
-        issues, summary = validate_all(Path(__file__).resolve().parent)
-        print(json.dumps(summary, ensure_ascii=False, indent=2))
-        if issues:
-            for issue in issues:
-                print(f"[erro] {issue}", file=sys.stderr)
-            return 1
-        print("Base JLS AI valida e sincronizada com as fontes verificadas.")
-        return 0
-    if args.command == "protocol":
-        if not args.value:
-            print(encode_error("Payload base64 ausente."))
-            return 1
-        return protocol(args.value)
-    if args.command == "ask-b64":
-        if not args.value:
-            print("Erro: payload base64 ausente.", file=sys.stderr)
-            return 1
-        return legacy_ask(args.value, args.debug)
-    if args.command == "ask":
-        question = " ".join(part for part in [args.value, *args.extra] if part)
-        engine = make_engine()
-        response = engine.process(question, debug=args.debug)
-        print(
-            json.dumps(response.to_dict(), ensure_ascii=False, indent=2)
-            if args.debug
-            else render_terminal(response, engine)
-        )
-        return 0
-    if args.command:
-        question = " ".join(
-            part for part in [args.command, args.value, *args.extra] if part
-        )
-        engine = make_engine()
-        response = engine.process(question, debug=args.debug)
-        print(
-            json.dumps(response.to_dict(), ensure_ascii=False, indent=2)
-            if args.debug
-            else render_terminal(response, engine)
-        )
-        return 0
-    return interactive(args.debug)
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+if __name__=="__main__":raise SystemExit(main())

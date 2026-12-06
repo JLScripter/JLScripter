@@ -7,6 +7,7 @@
 #include <mutex>
 #include <stdexcept>
 #include "application/cli/console_win32.hpp"
+#include "diagnostics/runtime_error.hpp"
 #ifdef _WIN32
 #include <windows.h>
 #endif
@@ -143,8 +144,9 @@ std::string Console::entrada(const std::string& prompt, bool password)
         if (*token != '\0')
             std::cerr << "\x1eJLS_INPUT " << token << " " << editorInputRequest(prompt, password) << "\n" << std::flush;
     std::string value;
-    if (!ConsoleWin32::lerLinha(value))
-        throw std::runtime_error("InputError: a entrada foi encerrada sem uma resposta.");
+    if (!ConsoleWin32::lerLinha(value, password))
+        throw JLRuntimeError(JLErrorCode::ARGUMENT,
+            "InputError: a entrada foi encerrada sem uma resposta.", "console.input");
     return value;
 }
 

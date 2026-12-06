@@ -236,26 +236,6 @@
       "status": "classified"
     },
     {
-      "code": "JL850",
-      "title": "Falha de áudio",
-      "topic": "audio",
-      "explanation": "O WAV PCM, o buffer ou o dispositivo de saída do Windows não conseguiu concluir a operação.",
-      "suggestion": "Confira o arquivo WAV PCM e a disponibilidade do dispositivo de áudio do Windows.",
-      "source": "src/diagnostics/jerror.cpp",
-      "origin": "jerror",
-      "status": "classified"
-    },
-    {
-      "code": "JL851",
-      "title": "Formato de áudio não suportado",
-      "topic": "audio",
-      "explanation": "O formato não possui decoder e backend reais integrados ao runtime atual.",
-      "suggestion": "Use WAV PCM de 8, 16, 24 ou 32 bits; MP3 e AAC não são simulados.",
-      "source": "src/diagnostics/jerror.cpp",
-      "origin": "jerror",
-      "status": "classified"
-    },
-    {
       "code": "JL860",
       "title": "Falha no banco de dados",
       "topic": "database",
@@ -391,6 +371,16 @@
       "topic": "database",
       "explanation": "O provider nao possui adaptador compativel ou nao pode carregar suas dependencias.",
       "suggestion": "Confira driver, capacidades e dependencias nativas.",
+      "source": "src/diagnostics/jerror.cpp",
+      "origin": "jerror",
+      "status": "classified"
+    },
+    {
+      "code": "JL852",
+      "title": "Falha na operação de arquivo",
+      "topic": "arquivo",
+      "explanation": "O backend de arquivos não concluiu uma operação de I/O.",
+      "suggestion": "Confira caminho, permissões e estado do arquivo.",
       "source": "src/diagnostics/jerror.cpp",
       "origin": "jerror",
       "status": "classified"

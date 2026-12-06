@@ -21,7 +21,7 @@ editor
 mostrar(dados.usuario.nome)
 mostrar(dados.usuario.idade)
 mostrar(dados.usuario.papel.tamanho())
-mostrar(dados.usuario.papel[2])
+mostrar(dados.usuario.papel[1])
 
 va texto = xml.criar({ usuario: { nome: "Lucas", idade: 20 } })
 mostrar(texto)

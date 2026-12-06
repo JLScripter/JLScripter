@@ -4,7 +4,8 @@
     "provider": "code-signing",
     "certificatePath": "",
     "timestampUrl": "http://timestamp.digicert.com",
-    "notes": "Configure o certificado Code Signing antes de publicar instaladores assinados."
+    "notes": "Configure o certificado Code Signing antes de publicar instaladores assinados.",
+    "developmentThumbprint": "EB6660CC19ECDB01C487494CD10B10CB7FC01D5E"
   },
   "apple": {
     "enabled": false,

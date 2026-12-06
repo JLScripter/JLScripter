@@ -7,5 +7,9 @@ app.post("/upload", func(req, res) {
     file.writeBytes("tests/build/bytes-real/upload.png", received.lerBytes())
     res.send("UPLOAD_BYTES_OK")
 })
-app.get("/shutdown", func(req, res) { res.send("stopping"); app.stop() })
+app.get("/shutdown", func(req, res) {
+    app.stop()
+    wait(120 ms)
+    res.send("stopping")
+})
 app.listen()

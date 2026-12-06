@@ -15,6 +15,7 @@ enum class TokenType
 
     FUNC,
     RETORNE,
+    ASYNC, AWAIT, THROW,
 
     IF,
     ELSE,
@@ -76,6 +77,8 @@ enum class TokenType
 
     MAIS,
     MENOS,
+    ARROW,
+    QUESTION,
     MULTIPLICACAO,
     DIVISAO,
     MODULO,
@@ -120,8 +123,10 @@ enum class TokenType
     BIT_OR,
     BIT_XOR,
 
-    SHIFT_ESQUERDA,
-    SHIFT_DIREITA,
+    EXTRACT,
+    PIPELINE,
+    SHIFT_LEFT,
+    SHIFT_RIGHT,
 
     // ==================================================
     // DELIMITADORES

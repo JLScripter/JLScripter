@@ -1,0 +1,6 @@
+import #file
+file.escrever("smart-input-ready.txt", "ready")
+va nome = chat("SMART_NOME: ")
+mostrar(nome)
+file.escrever("smart-input-result.txt", nome)
+mostrar("SMART_TERMINAL_OK")

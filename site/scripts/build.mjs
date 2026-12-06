@@ -1,0 +1,1 @@
+import {cpSync,mkdirSync,rmSync} from 'node:fs';import {resolve} from 'node:path';const out=resolve('dist');rmSync(out,{recursive:true,force:true});mkdirSync(out);for(const name of ['index.html','css','js','assets'])cpSync(name,resolve(out,name),{recursive:true});console.log('Build concluído: dist/');

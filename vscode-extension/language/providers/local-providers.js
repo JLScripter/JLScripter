@@ -100,7 +100,7 @@ const signature = {
     const params = parameters(call.node);
     const info = new vscode.SignatureInformation(
       signatureLabel(call.name, call.node),
-      documentation(call.name, call.node),
+      new vscode.MarkdownString(documentation(call.name, call.node)),
     );
     info.parameters = (params || []).map(
       (p) =>

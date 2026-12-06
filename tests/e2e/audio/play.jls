@@ -1,9 +1,0 @@
-import #audio
-
-va som = audio.abrir("tests/build/audio-playback/tone.wav")
-mostrar(som.carregado)
-mostrar(som.backendInicializado)
-mostrar(som.tocar())
-mostrar(som.dispositivoInicializado)
-mostrar(som.quadrosEnviados)
-mostrar(som.estado)

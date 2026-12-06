@@ -1,0 +1,5 @@
+// Existing operations, additional spellings. Dispatch and metadata use the same table.
+JLS_COLLECTION_ALIAS(LISTA, "removerUltimo", "retirar")
+JLS_COLLECTION_ALIAS(LISTA, "removerPrimeiro", "retirarInicio")
+JLS_COLLECTION_ALIAS(LISTA, "at", "pegar")
+JLS_COLLECTION_ALIAS(LISTA, "includes", "contem")

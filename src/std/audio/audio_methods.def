@@ -1,0 +1,12 @@
+// id, PT, EN, minimum, maximum, result, parameter, description
+AUDIO_METHOD(normalize, "normalizar", "normalize", 0, 1, "null", "db", "Ajusta o pico do PCM a um nível em dBFS, com padrão de 0 dBFS.")
+AUDIO_METHOD(limit, "limitar", "limiter", 0, 1, "null", "db", "Limita a amplitude de cada amostra ao teto em dBFS.")
+AUDIO_METHOD(gain, "ganho", "gain", 1, 1, "null", "db", "Aplica ganho em decibéis ao PCM.")
+AUDIO_METHOD(gate, "portao", "gate", 0, 1, "null", "db", "Silencia o sinal abaixo do limiar em dBFS.")
+AUDIO_METHOD(compress, "comprimir", "compress", 0, 1, "null", "db", "Aplica compressão de amplitude 4:1 acima do limiar em dBFS.")
+AUDIO_METHOD(phase, "inverterFase", "invertPhase", 0, 0, "null", "", "Inverte a polaridade de todas as amostras.")
+AUDIO_METHOD(reverse, "inverter", "reverse", 0, 0, "null", "", "Inverte a ordem dos quadros e preserva a ordem dos canais.")
+AUDIO_METHOD(rms, "rms", "rms", 0, 0, "number", "", "Calcula a amplitude RMS linear de todos os canais.")
+AUDIO_METHOD(peak, "pico", "peak", 0, 0, "number", "", "Mede o maior valor absoluto do sinal em escala linear.")
+AUDIO_METHOD(lowpass, "passaBaixas", "lowpass", 1, 1, "null", "hz", "Aplica um filtro passa-baixas de primeira ordem por canal.")
+AUDIO_METHOD(highpass, "passaAltas", "highpass", 1, 1, "null", "hz", "Aplica um filtro passa-altas de primeira ordem por canal.")

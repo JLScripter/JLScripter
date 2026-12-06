@@ -1,0 +1,346 @@
+// Real JLScript integration coverage for every native contract and alias.
+import [#test, #json]
+func case0pt() { va l = [1,2,3]; retorne l.tamanho() }
+test.equal(json.stringify(case0pt()), json.stringify(3))
+mostrar("OK LISTA.tamanho")
+func case0en() { va l = [1,2,3]; retorne l.length() }
+test.equal(json.stringify(case0en()), json.stringify(3))
+mostrar("OK LISTA.length")
+func case1pt() { va l = []; retorne l.vazia() }
+test.equal(json.stringify(case1pt()), json.stringify(true))
+mostrar("OK LISTA.vazia")
+func case1en() { va l = []; retorne l.empty() }
+test.equal(json.stringify(case1en()), json.stringify(true))
+mostrar("OK LISTA.empty")
+func case2pt() { va l = [1]; l.adicionar(2); retorne l }
+test.equal(json.stringify(case2pt()), json.stringify([1,2]))
+mostrar("OK LISTA.adicionar")
+func case2en() { va l = [1]; l.append(2); retorne l }
+test.equal(json.stringify(case2en()), json.stringify([1,2]))
+mostrar("OK LISTA.append")
+func case3pt() { va l = [2]; l.adicionarInicio(1); retorne l }
+test.equal(json.stringify(case3pt()), json.stringify([1,2]))
+mostrar("OK LISTA.adicionarInicio")
+func case3en() { va l = [2]; l.prepend(1); retorne l }
+test.equal(json.stringify(case3en()), json.stringify([1,2]))
+mostrar("OK LISTA.prepend")
+func case4pt() { va l = [1]; l.estender([2,3]); retorne l }
+test.equal(json.stringify(case4pt()), json.stringify([1,2,3]))
+mostrar("OK LISTA.estender")
+func case4en() { va l = [1]; l.extend([2,3]); retorne l }
+test.equal(json.stringify(case4en()), json.stringify([1,2,3]))
+mostrar("OK LISTA.extend")
+func case5pt() { va l = [1,3]; l.inserir(1,2); retorne l }
+test.equal(json.stringify(case5pt()), json.stringify([1,2,3]))
+mostrar("OK LISTA.inserir")
+func case5en() { va l = [1,3]; l.insert(1,2); retorne l }
+test.equal(json.stringify(case5en()), json.stringify([1,2,3]))
+mostrar("OK LISTA.insert")
+func case6pt() { va l = [1,2,1]; l.remover(1); retorne l }
+test.equal(json.stringify(case6pt()), json.stringify([2,1]))
+mostrar("OK LISTA.remover")
+func case6en() { va l = [1,2,1]; l.remove(1); retorne l }
+test.equal(json.stringify(case6en()), json.stringify([2,1]))
+mostrar("OK LISTA.remove")
+func case7pt() { va l = [1,2,3]; l.removerEm(1); retorne l }
+test.equal(json.stringify(case7pt()), json.stringify([1,3]))
+mostrar("OK LISTA.removerEm")
+func case7en() { va l = [1,2,3]; l.removeAt(1); retorne l }
+test.equal(json.stringify(case7en()), json.stringify([1,3]))
+mostrar("OK LISTA.removeAt")
+func case8pt() { va l = [1,2,3]; retorne [l.retirar(),l] }
+test.equal(json.stringify(case8pt()), json.stringify([3,[1,2]]))
+mostrar("OK LISTA.retirar")
+func case8en() { va l = [1,2,3]; retorne [l.pop(),l] }
+test.equal(json.stringify(case8en()), json.stringify([3,[1,2]]))
+mostrar("OK LISTA.pop")
+func case9pt() { va l = [1,2,3]; retorne [l.retirarInicio(),l] }
+test.equal(json.stringify(case9pt()), json.stringify([1,[2,3]]))
+mostrar("OK LISTA.retirarInicio")
+func case9en() { va l = [1,2,3]; retorne [l.shift(),l] }
+test.equal(json.stringify(case9en()), json.stringify([1,[2,3]]))
+mostrar("OK LISTA.shift")
+func case10pt() { va l = [1,2]; l.limpar(); retorne l }
+test.equal(json.stringify(case10pt()), json.stringify([]))
+mostrar("OK LISTA.limpar")
+func case10en() { va l = [1,2]; l.clear(); retorne l }
+test.equal(json.stringify(case10en()), json.stringify([]))
+mostrar("OK LISTA.clear")
+func case11pt() { va l = [1,[2]]; retorne l.contem([2]) }
+test.equal(json.stringify(case11pt()), json.stringify(true))
+mostrar("OK LISTA.contem")
+func case11en() { va l = [1,[2]]; retorne l.contains([2]) }
+test.equal(json.stringify(case11en()), json.stringify(true))
+mostrar("OK LISTA.contains")
+func case12pt() { va l = [1,2,1]; retorne l.indiceDe(1) }
+test.equal(json.stringify(case12pt()), json.stringify(0))
+mostrar("OK LISTA.indiceDe")
+func case12en() { va l = [1,2,1]; retorne l.indexOf(1) }
+test.equal(json.stringify(case12en()), json.stringify(0))
+mostrar("OK LISTA.indexOf")
+func case13pt() { va l = [1,2,1]; retorne l.ultimoIndiceDe(1) }
+test.equal(json.stringify(case13pt()), json.stringify(2))
+mostrar("OK LISTA.ultimoIndiceDe")
+func case13en() { va l = [1,2,1]; retorne l.lastIndexOf(1) }
+test.equal(json.stringify(case13en()), json.stringify(2))
+mostrar("OK LISTA.lastIndexOf")
+func case14pt() { va l = [1,2,1]; retorne l.contar(1) }
+test.equal(json.stringify(case14pt()), json.stringify(2))
+mostrar("OK LISTA.contar")
+func case14en() { va l = [1,2,1]; retorne l.count(1) }
+test.equal(json.stringify(case14en()), json.stringify(2))
+mostrar("OK LISTA.count")
+func case15pt() { va l = [1,2]; retorne l.primeiro() }
+test.equal(json.stringify(case15pt()), json.stringify(1))
+mostrar("OK LISTA.primeiro")
+func case15en() { va l = [1,2]; retorne l.first() }
+test.equal(json.stringify(case15en()), json.stringify(1))
+mostrar("OK LISTA.first")
+func case16pt() { va l = [1,2]; retorne l.ultimo() }
+test.equal(json.stringify(case16pt()), json.stringify(2))
+mostrar("OK LISTA.ultimo")
+func case16en() { va l = [1,2]; retorne l.last() }
+test.equal(json.stringify(case16en()), json.stringify(2))
+mostrar("OK LISTA.last")
+func case17pt() { va l = [1,2]; retorne l.pegar(1) }
+test.equal(json.stringify(case17pt()), json.stringify(2))
+mostrar("OK LISTA.pegar")
+func case17en() { va l = [1,2]; retorne l.get(1) }
+test.equal(json.stringify(case17en()), json.stringify(2))
+mostrar("OK LISTA.get")
+func case18pt() { va l = [1,2]; l.definir(1,5); retorne l }
+test.equal(json.stringify(case18pt()), json.stringify([1,5]))
+mostrar("OK LISTA.definir")
+func case18en() { va l = [1,2]; l.set(1,5); retorne l }
+test.equal(json.stringify(case18en()), json.stringify([1,5]))
+mostrar("OK LISTA.set")
+func case19pt() { va l = [1,2,3,4]; retorne l.fatiar(1,3) }
+test.equal(json.stringify(case19pt()), json.stringify([2,3]))
+mostrar("OK LISTA.fatiar")
+func case19en() { va l = [1,2,3,4]; retorne l.slice(1,3) }
+test.equal(json.stringify(case19en()), json.stringify([2,3]))
+mostrar("OK LISTA.slice")
+func case20pt() { va l = [1,2]; va c=l.copiar(); c.adicionar(3); retorne [l,c] }
+test.equal(json.stringify(case20pt()), json.stringify([[1,2],[1,2,3]]))
+mostrar("OK LISTA.copiar")
+func case20en() { va l = [1,2]; va c=l.copy(); c.adicionar(3); retorne [l,c] }
+test.equal(json.stringify(case20en()), json.stringify([[1,2],[1,2,3]]))
+mostrar("OK LISTA.copy")
+func case21pt() { va l = [1,2,3]; l.inverter(); retorne l }
+test.equal(json.stringify(case21pt()), json.stringify([3,2,1]))
+mostrar("OK LISTA.inverter")
+func case21en() { va l = [1,2,3]; l.reverse(); retorne l }
+test.equal(json.stringify(case21en()), json.stringify([3,2,1]))
+mostrar("OK LISTA.reverse")
+func case22pt() { va l = [3,1,2]; l.ordenar(); retorne l }
+test.equal(json.stringify(case22pt()), json.stringify([1,2,3]))
+mostrar("OK LISTA.ordenar")
+func case22en() { va l = [3,1,2]; l.sort(); retorne l }
+test.equal(json.stringify(case22en()), json.stringify([1,2,3]))
+mostrar("OK LISTA.sort")
+func case23pt() { va l = [{n:3},{n:1},{n:2}]; l.ordenarPor(func(v){retorne v.n}); retorne l }
+test.equal(json.stringify(case23pt()), json.stringify([{n:1},{n:2},{n:3}]))
+mostrar("OK LISTA.ordenarPor")
+func case23en() { va l = [{n:3},{n:1},{n:2}]; l.sortBy(func(v){retorne v.n}); retorne l }
+test.equal(json.stringify(case23en()), json.stringify([{n:1},{n:2},{n:3}]))
+mostrar("OK LISTA.sortBy")
+func case24pt() { va l = [1,2,3]; l.embaralhar(); l.ordenar(); retorne l }
+test.equal(json.stringify(case24pt()), json.stringify([1,2,3]))
+mostrar("OK LISTA.embaralhar")
+func case24en() { va l = [1,2,3]; l.shuffle(); l.ordenar(); retorne l }
+test.equal(json.stringify(case24en()), json.stringify([1,2,3]))
+mostrar("OK LISTA.shuffle")
+func case25pt() { va l = [1,2,3]; retorne l.juntar("|") }
+test.equal(json.stringify(case25pt()), json.stringify("1|2|3"))
+mostrar("OK LISTA.juntar")
+func case25en() { va l = [1,2,3]; retorne l.join("|") }
+test.equal(json.stringify(case25en()), json.stringify("1|2|3"))
+mostrar("OK LISTA.join")
+func case26pt() { va l = [1,2,3]; retorne l.mapear(func(v){retorne v*2}) }
+test.equal(json.stringify(case26pt()), json.stringify([2,4,6]))
+mostrar("OK LISTA.mapear")
+func case26en() { va l = [1,2,3]; retorne l.map(func(v){retorne v*2}) }
+test.equal(json.stringify(case26en()), json.stringify([2,4,6]))
+mostrar("OK LISTA.map")
+func case27pt() { va l = [1,2,3,4]; retorne l.filtrar(func(v){retorne v % 2 == 0}) }
+test.equal(json.stringify(case27pt()), json.stringify([2,4]))
+mostrar("OK LISTA.filtrar")
+func case27en() { va l = [1,2,3,4]; retorne l.filter(func(v){retorne v % 2 == 0}) }
+test.equal(json.stringify(case27en()), json.stringify([2,4]))
+mostrar("OK LISTA.filter")
+func case28pt() { va l = [1,2,3]; retorne l.reduzir(func(a,v){retorne a+v},10) }
+test.equal(json.stringify(case28pt()), json.stringify(16))
+mostrar("OK LISTA.reduzir")
+func case28en() { va l = [1,2,3]; retorne l.reduce(func(a,v){retorne a+v},10) }
+test.equal(json.stringify(case28en()), json.stringify(16))
+mostrar("OK LISTA.reduce")
+func case29pt() { va l = [1,2,3]; retorne l.encontrar(func(v){retorne v>1}) }
+test.equal(json.stringify(case29pt()), json.stringify(2))
+mostrar("OK LISTA.encontrar")
+func case29en() { va l = [1,2,3]; retorne l.find(func(v){retorne v>1}) }
+test.equal(json.stringify(case29en()), json.stringify(2))
+mostrar("OK LISTA.find")
+func case30pt() { va l = [1,2,3]; retorne l.encontrarIndice(func(v){retorne v>1}) }
+test.equal(json.stringify(case30pt()), json.stringify(1))
+mostrar("OK LISTA.encontrarIndice")
+func case30en() { va l = [1,2,3]; retorne l.findIndex(func(v){retorne v>1}) }
+test.equal(json.stringify(case30en()), json.stringify(1))
+mostrar("OK LISTA.findIndex")
+func case31pt() { va l = [1,2,3]; retorne l.algum(func(v){retorne v>2}) }
+test.equal(json.stringify(case31pt()), json.stringify(true))
+mostrar("OK LISTA.algum")
+func case31en() { va l = [1,2,3]; retorne l.some(func(v){retorne v>2}) }
+test.equal(json.stringify(case31en()), json.stringify(true))
+mostrar("OK LISTA.some")
+func case32pt() { va l = [1,2,3]; retorne l.todos(func(v){retorne v>0}) }
+test.equal(json.stringify(case32pt()), json.stringify(true))
+mostrar("OK LISTA.todos")
+func case32en() { va l = [1,2,3]; retorne l.every(func(v){retorne v>0}) }
+test.equal(json.stringify(case32en()), json.stringify(true))
+mostrar("OK LISTA.every")
+func case33pt() { va l = [1,2,3]; va total=0; l.paraCada(func(v){total=total+v}); retorne total }
+test.equal(json.stringify(case33pt()), json.stringify(6))
+mostrar("OK LISTA.paraCada")
+func case33en() { va l = [1,2,3]; va total=0; l.forEach(func(v){total=total+v}); retorne total }
+test.equal(json.stringify(case33en()), json.stringify(6))
+mostrar("OK LISTA.forEach")
+func case34pt() { va l = [1,1,2,3,3]; retorne l.unicos() }
+test.equal(json.stringify(case34pt()), json.stringify([1,2,3]))
+mostrar("OK LISTA.unicos")
+func case34en() { va l = [1,1,2,3,3]; retorne l.unique() }
+test.equal(json.stringify(case34en()), json.stringify([1,2,3]))
+mostrar("OK LISTA.unique")
+func case35pt() { va l = [1,1,2,3,3]; retorne l.duplicados() }
+test.equal(json.stringify(case35pt()), json.stringify([1,3]))
+mostrar("OK LISTA.duplicados")
+func case35en() { va l = [1,1,2,3,3]; retorne l.duplicates() }
+test.equal(json.stringify(case35en()), json.stringify([1,3]))
+mostrar("OK LISTA.duplicates")
+func case36pt() { va l = [1,[2,[3]]]; retorne l.achatar() }
+test.equal(json.stringify(case36pt()), json.stringify([1,2,[3]]))
+mostrar("OK LISTA.achatar")
+func case36en() { va l = [1,[2,[3]]]; retorne l.flatten() }
+test.equal(json.stringify(case36en()), json.stringify([1,2,[3]]))
+mostrar("OK LISTA.flatten")
+func case37pt() { va l = [0,false,null,"",2,"oi"]; retorne l.compactar() }
+test.equal(json.stringify(case37pt()), json.stringify([2,"oi"]))
+mostrar("OK LISTA.compactar")
+func case37en() { va l = [0,false,null,"",2,"oi"]; retorne l.compact() }
+test.equal(json.stringify(case37en()), json.stringify([2,"oi"]))
+mostrar("OK LISTA.compact")
+func case38pt() { va l = [1,2,3]; retorne l.agruparPor(func(v){retorne str(v % 2)}) }
+test.equal(json.stringify(case38pt()), json.stringify({"1":[1,3],"0":[2]}))
+mostrar("OK LISTA.agruparPor")
+func case38en() { va l = [1,2,3]; retorne l.groupBy(func(v){retorne str(v % 2)}) }
+test.equal(json.stringify(case38en()), json.stringify({"1":[1,3],"0":[2]}))
+mostrar("OK LISTA.groupBy")
+func case39pt() { va l = [1,2,3,4,5]; retorne l.particionar(2) }
+test.equal(json.stringify(case39pt()), json.stringify([[1,2],[3,4],[5]]))
+mostrar("OK LISTA.particionar")
+func case39en() { va l = [1,2,3,4,5]; retorne l.chunk(2) }
+test.equal(json.stringify(case39en()), json.stringify([[1,2],[3,4],[5]]))
+mostrar("OK LISTA.chunk")
+func case40pt() { va l = [1,2,3,2]; retorne l.intersecao([2,3,4]) }
+test.equal(json.stringify(case40pt()), json.stringify([2,3]))
+mostrar("OK LISTA.intersecao")
+func case40en() { va l = [1,2,3,2]; retorne l.intersection([2,3,4]) }
+test.equal(json.stringify(case40en()), json.stringify([2,3]))
+mostrar("OK LISTA.intersection")
+func case41pt() { va l = [1,2,2]; retorne l.uniao([2,3]) }
+test.equal(json.stringify(case41pt()), json.stringify([1,2,3]))
+mostrar("OK LISTA.uniao")
+func case41en() { va l = [1,2,2]; retorne l.union([2,3]) }
+test.equal(json.stringify(case41en()), json.stringify([1,2,3]))
+mostrar("OK LISTA.union")
+func case42pt() { va l = [1,2,3,1]; retorne l.diferenca([2]) }
+test.equal(json.stringify(case42pt()), json.stringify([1,3]))
+mostrar("OK LISTA.diferenca")
+func case42en() { va l = [1,2,3,1]; retorne l.difference([2]) }
+test.equal(json.stringify(case42en()), json.stringify([1,3]))
+mostrar("OK LISTA.difference")
+func case43pt() { va l = [1,2,3]; retorne l.soma() }
+test.equal(json.stringify(case43pt()), json.stringify(6))
+mostrar("OK LISTA.soma")
+func case43en() { va l = [1,2,3]; retorne l.sum() }
+test.equal(json.stringify(case43en()), json.stringify(6))
+mostrar("OK LISTA.sum")
+func case44pt() { va l = [1,2,3]; retorne l.media() }
+test.equal(json.stringify(case44pt()), json.stringify(2))
+mostrar("OK LISTA.media")
+func case44en() { va l = [1,2,3]; retorne l.average() }
+test.equal(json.stringify(case44en()), json.stringify(2))
+mostrar("OK LISTA.average")
+func case45pt() { va l = [3,1,2]; retorne l.minimo() }
+test.equal(json.stringify(case45pt()), json.stringify(1))
+mostrar("OK LISTA.minimo")
+func case45en() { va l = [3,1,2]; retorne l.min() }
+test.equal(json.stringify(case45en()), json.stringify(1))
+mostrar("OK LISTA.min")
+func case46pt() { va l = [3,1,2]; retorne l.maximo() }
+test.equal(json.stringify(case46pt()), json.stringify(3))
+mostrar("OK LISTA.maximo")
+func case46en() { va l = [3,1,2]; retorne l.max() }
+test.equal(json.stringify(case46en()), json.stringify(3))
+mostrar("OK LISTA.max")
+func case47pt() { va l = [7]; retorne l.aleatorio() }
+test.equal(json.stringify(case47pt()), json.stringify(7))
+mostrar("OK LISTA.aleatorio")
+func case47en() { va l = [7]; retorne l.random() }
+test.equal(json.stringify(case47en()), json.stringify(7))
+mostrar("OK LISTA.random")
+func case48pt() { va l = [1,2,3]; l.trocar(0,2); retorne l }
+test.equal(json.stringify(case48pt()), json.stringify([3,2,1]))
+mostrar("OK LISTA.trocar")
+func case48en() { va l = [1,2,3]; l.swap(0,2); retorne l }
+test.equal(json.stringify(case48en()), json.stringify([3,2,1]))
+mostrar("OK LISTA.swap")
+func case49pt() { va l = [1,2,3]; l.preencher(9,1,3); retorne l }
+test.equal(json.stringify(case49pt()), json.stringify([1,9,9]))
+mostrar("OK LISTA.preencher")
+func case49en() { va l = [1,2,3]; l.fill(9,1,3); retorne l }
+test.equal(json.stringify(case49en()), json.stringify([1,9,9]))
+mostrar("OK LISTA.fill")
+func case50pt() { va l = [1,{a:2}]; retorne l.igual([1,{a:2}]) }
+test.equal(json.stringify(case50pt()), json.stringify(true))
+mostrar("OK LISTA.igual")
+func case50en() { va l = [1,{a:2}]; retorne l.equals([1,{a:2}]) }
+test.equal(json.stringify(case50en()), json.stringify(true))
+mostrar("OK LISTA.equals")
+func case51pt() { va l = [["a",1],["b",2]]; retorne l.paraObjeto() }
+test.equal(json.stringify(case51pt()), json.stringify({a:1,b:2}))
+mostrar("OK LISTA.paraObjeto")
+func case51en() { va l = [["a",1],["b",2]]; retorne l.toObject() }
+test.equal(json.stringify(case51en()), json.stringify({a:1,b:2}))
+mostrar("OK LISTA.toObject")
+func case52pt() { va l = [1,2,3]; retorne l.paraTexto("-") }
+test.equal(json.stringify(case52pt()), json.stringify("1-2-3"))
+mostrar("OK LISTA.paraTexto")
+func case52en() { va l = [1,2,3]; retorne l.toString("-") }
+test.equal(json.stringify(case52en()), json.stringify("1-2-3"))
+mostrar("OK LISTA.toString")
+va original=[{n:1}]
+va clone=original.clonar()
+clone.append(2)
+clone[0].n=3
+test.equal(original.length(),1)
+test.equal(original[0].n,3)
+mostrar("OK LISTA.clonar")
+va other=original.clone()
+other.append(4)
+test.equal(original.length(),1)
+test.equal(other.length(),2)
+mostrar("OK LISTA.clone")
+test.equal([1,2].tem(2),true)
+test.equal([1,2].tem(3),false)
+mostrar("OK LISTA.tem")
+test.equal([1,2].has(2),true)
+test.equal([1,2].has(3),false)
+mostrar("OK LISTA.has")
+mostrar("COLLECTIONS_LISTS_OK")
+
+func spliceCase(){va a=[1,2,3];va removed=a.substituirEm(1,1,8,9);test.equal(removed,[2]);test.equal(a,[1,8,9,3]);a.splice(0,0,7);test.equal(a,[7,1,8,9,3])}
+spliceCase();mostrar("OK LISTA.substituirEm");mostrar("OK LISTA.splice")
+va batch=[1,2,3];batch.atualizarEm([[0,10],[2,30]]);batch.updateAt([[1,20]]);test.equal(batch,[10,20,30]);mostrar("OK LISTA.atualizarEm");mostrar("OK LISTA.updateAt")
+va repeated=[1,1,2,1];test.equal(repeated.removerTodos(1),3);test.equal(repeated.removeAll(1),0);mostrar("OK LISTA.removerTodos");mostrar("OK LISTA.removeAll")
+test.equal([1].concatenar([2],[3]),[1,2,3]);test.equal([1].concat([2]),[1,2]);mostrar("OK LISTA.concatenar");mostrar("OK LISTA.concat")
+test.equal([1,2].mapearAchatar(func(n){return [n,n]}),[1,1,2,2]);test.equal([1,2].flatMap(func(n){return n+1}),[2,3]);mostrar("OK LISTA.mapearAchatar");mostrar("OK LISTA.flatMap")

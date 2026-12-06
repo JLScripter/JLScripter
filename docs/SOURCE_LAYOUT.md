@@ -32,7 +32,7 @@ src/
 │   ├── console/              funções nativas de console
 │   ├── time/                 adaptador público tempo/time
 │   ├── common/               validação compartilhada dos módulos
-│   └── ...                   api, áudio, database, file, UI, style etc.
+│   └── ...                   api, database, fs, UI, style, JSON etc.
 ├── network/http/
 │   ├── client/               cliente HTTP compartilhado
 │   └── server/               servidor, protocolo, multipart, request/response

@@ -3,7 +3,8 @@ param(
     [string]$InstallerRoot,
     [string]$AssetDirectory,
     [switch]$RequireWindowsInstaller,
-    [switch]$IncrementBuild
+    [switch]$IncrementBuild,
+    [switch]$PrepareOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -14,7 +15,15 @@ if ([string]::IsNullOrWhiteSpace($InstallerRoot)) {
 
 function Get-HashValue {
     param([Parameter(Mandatory)][string]$Path, [Parameter(Mandatory)][string]$Algorithm)
-    (Get-FileHash -LiteralPath $Path -Algorithm $Algorithm).Hash.ToLowerInvariant()
+    # .NET also works when a parent process mixes PowerShell 7/5 module paths.
+    $hasher = [Security.Cryptography.HashAlgorithm]::Create($Algorithm)
+    $stream = [IO.File]::OpenRead([IO.Path]::GetFullPath($Path))
+    try {
+        [BitConverter]::ToString($hasher.ComputeHash($stream)).Replace('-', '').ToLowerInvariant()
+    } finally {
+        $stream.Dispose()
+        $hasher.Dispose()
+    }
 }
 
 function Read-VersionMetadata {
@@ -32,6 +41,7 @@ function Read-VersionMetadata {
     if ([string]$raw.version -notmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') {
         throw 'version.json exige uma versao estavel MAJOR.MINOR.PATCH.'
     }
+    if ([string]$raw.repository -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') { throw 'Repositorio invalido.' }
     if ([string]$raw.releaseTag -ne "v$($raw.version)") {
         throw 'releaseTag diverge de version.json: deve ser v<version>.'
     }
@@ -80,6 +90,7 @@ function Write-VersionMetadata {
         windows = $Metadata.Raw.windows
     }
     if ($Metadata.Raw.platforms) { $payload.platforms = $Metadata.Raw.platforms }
+    if ($Metadata.Raw.distribution) { $payload.distribution = $Metadata.Raw.distribution }
     ($payload | ConvertTo-Json -Depth 8) + "`n" | Set-Content -LiteralPath $Path -Encoding UTF8
 }
 
@@ -90,6 +101,7 @@ function Update-VersionHistory {
     )
     $historyPath = Join-Path $InstallerRoot 'versions/history.json'
     if (-not (Test-Path -LiteralPath $historyPath)) {
+        New-Item -ItemType Directory -Path (Split-Path -Parent $historyPath) -Force | Out-Null
         @{ entries = @() } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $historyPath -Encoding UTF8
     }
     $history = Get-Content -LiteralPath $historyPath -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -134,6 +146,21 @@ $include = @"
 "@
 Set-Content -LiteralPath $includePath -Value $include -Encoding UTF8
 
+$runtimeList = Join-Path $installerRoot 'windows/runtime-dlls.txt'
+if (Test-Path -LiteralPath $runtimeList -PathType Leaf) {
+    $runtimeFiles = foreach ($dll in (Get-Content -LiteralPath $runtimeList)) {
+        if ($dll -notmatch '^[A-Za-z0-9_+.-]+\.dll$') {
+            throw "Nome invalido na lista de DLLs do runtime: $dll"
+        }
+        'Source: "{{#JlsBuildDir}}\{0}"; DestDir: "{{app}}\bin"; Flags: ignoreversion' -f $dll
+    }
+    if (-not $runtimeFiles) { throw 'Lista de DLLs do runtime vazia.' }
+    $runtimeFiles += 'Source: "{#JlsBuildDir}\WebView2Loader.dll"; DestDir: "{app}\bin"; Flags: ignoreversion skipifsourcedoesntexist'
+    Set-Content -LiteralPath (Join-Path $installerRoot 'generated-runtime-files.iss') -Value $runtimeFiles -Encoding UTF8
+}
+
+if ($PrepareOnly) { return }
+
 if ([string]::IsNullOrWhiteSpace($AssetDirectory)) {
     $AssetDirectory = Join-Path $installerRoot 'output'
 }
@@ -151,7 +178,11 @@ $allowedAssets = @(
     'jls-linux-arm64.tar.gz',
     'jls-macos-x64.tar.gz',
     'jls-macos-arm64.tar.gz',
-    'jls-termux-arm64.tar.gz'
+    'jls-termux-arm64.tar.gz',
+    'install_runtime.py',
+    'install.sh',
+    'install-termux.sh',
+    'install-windows.ps1'
 )
 $files = Get-ChildItem -LiteralPath $assetDirectory -File | Where-Object {
     $allowedAssets -contains $_.Name
@@ -186,6 +217,7 @@ $platformManifest = @()
 foreach ($entry in $assetEntries) {
     $platform = switch -Regex ($entry.name) {
         '^SBOM\.cdx\.json$' { 'metadata'; break }
+        '^install(?:_runtime\.py|\.sh|-termux\.sh|-windows\.ps1)$' { 'installer-client'; break }
         '^JLScript-.+-windows-x64\.zip$' { 'windows-x64-portable'; break }
         '^JLScript-.+-windows-x64-setup' { 'windows-x64'; break }
         '^JLScript-Setup-win-arm64' { 'windows-arm64'; break }
@@ -196,6 +228,7 @@ foreach ($entry in $assetEntries) {
         '^jls-termux-arm64' { 'termux-arm64'; break }
         default { 'unknown' }
     }
+    if ($platform -eq 'installer-client') { continue }
     $platformManifest += [ordered]@{
         installer = $entry.name
         platform = $platform
@@ -219,6 +252,7 @@ $siteManifest = [ordered]@{
     releaseDate = $metadata.ReleaseDate
     releaseTag = $metadata.ReleaseTag
     repository = $metadata.Repository
+    access = 'private'
     generatedAt = (Get-Date).ToUniversalTime().ToString('o')
     platforms = $platformManifest
 }
@@ -259,6 +293,7 @@ $releaseAssets = [ordered]@{
     releaseDate = $metadata.ReleaseDate
     releaseTag = $metadata.ReleaseTag
     repository = $metadata.Repository
+    access = 'private'
     authenticodeRequired = $true
     manifest = 'manifest.json'
     assets = $assetEntries

@@ -1,5 +1,6 @@
 # Integração e auditoria da biblioteca padrão — 07/10/2026
 
+> Registro histórico. Atualização de 02/11/2026: `chat()` lê imediatamente e retorna String; os módulos públicos `#image` e `#audio` foram removidos. Consulte `reports/stabilization-2026-11-02.md` para o estado atual.
 Registro histórico da integração. A instalação atual usa **3.2.0**; a
 [validação da atualização](RELEASE_3_2_0.md) inclui CLI, JLS AI e extensão.
 
@@ -31,7 +32,7 @@ O pacote emite um aviso de LICENSE ausente; nenhuma licença foi inventada.
 Logs reproduzíveis: `artifacts/organization/src/build-library-final.log`,
 `ctest-library-installed-corrected.log`, `library-focused-tests.log`, `ai-library-installed-final.log`
 e `extension-library-final.log`. O relatório atual do editor está em
-`vscode-extension/tests/artifacts/extension-host.json`; o log da rodada
+`tests/editor/artifacts/extension-host.json`; o log da rodada
 instalada está em `extension-host-installed-final.log`. Esses arquivos são
 saídas locais ignoradas pelo Git.
 
@@ -49,7 +50,7 @@ saídas locais ignoradas pelo Git.
 | `src/std/image/image_object.cpp` | Validação de crop por subtração impede overflow de `x + largura`. |
 | `src/std/thread/thread_task.cpp` | Timeout não finito, fora de int64 ou do relógio é rejeitado antes de conversão/espera. |
 | `CMakeLists.txt`, `tests/` | Novas regressões registradas; fontes novas descobertas por `CONFIGURE_DEPENDS`. |
-| `tests/modules/whatsapp/whatsapp_cloud_api_real.jls`, `examples/whatsapp_sessoes.jls` | Teste legado apontava ao site externo em vez do servidor local; endereço corrigido e validado antes da requisição. Exemplo público usava `adicionar` inexistente e `conectar` sem configuração: agora usa clique-para-conversa real. |
+| `tests/modules/whatsapp/whatsapp_cloud_api_real.jls`, `examples/libraries/whatsapp_link.jls` | Teste legado apontava ao site externo em vez do servidor local; endereço corrigido e validado antes da requisição. Exemplo público usava `adicionar` inexistente e `conectar` sem configuração: agora usa clique-para-conversa real. |
 | `JLS_AI/`, `vscode-extension/` | Catálogo, detector de código, imports múltiplos, snippets, semântica, completion e contratos gerados sincronizados. |
 
 `return` não imprime sozinho: `mostrar(soma(1, 2))`/`show(sum(1, 2))` exibem o

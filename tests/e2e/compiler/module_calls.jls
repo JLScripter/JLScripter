@@ -1,0 +1,3 @@
+import #fs
+fs.escrever(caminho: "tests/build/compiler-module/data.txt", conteudo: "JLScript")
+mostrar(fs.ler(caminho: "tests/build/compiler-module/data.txt"))

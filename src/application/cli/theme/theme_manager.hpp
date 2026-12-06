@@ -6,7 +6,8 @@ enum class ThemeStyle
 {
     Dark,
     Light,
-    Mono
+    Mono,
+    Jls
 };
 
 enum class ColorToken
@@ -22,7 +23,9 @@ enum class ColorToken
     Prompt,
     Title,
     AI,
-    Dim
+    Dim,
+    Keyword, String, Number, Identifier, Module, Path, Muted,
+    Border, Suggestion, Selection, Status, Registry
 };
 
 class ThemeManager
@@ -32,6 +35,7 @@ public:
     static void setTema(ThemeStyle tema);
     static ThemeStyle getTema();
     static void setNoColor(bool noColor);
+    static void setConfiguredNoColor(bool noColor);
     static bool isNoColor();
 
     static std::string cor(ColorToken token);

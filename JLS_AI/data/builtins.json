@@ -17,13 +17,13 @@
     {
       "name": "chat",
       "signature": "chat([mensagem])",
-      "description": "Cria e guarda um prompt de entrada adiado; a leitura abre quando o valor e passado para mostrar().",
+      "description": "Exibe o prompt exato, lê imediatamente uma linha e retorna uma String, preservando espaços. EOF gera diagnóstico de entrada.",
       "status": "implemented"
     },
     {
       "name": "ler",
       "signature": "ler([mensagem])",
-      "description": "Mostra um prompt opcional, le imediatamente uma linha e retorna a resposta.",
+      "description": "Exibe o prompt exato, lê imediatamente uma linha e retorna uma String, preservando espaços. EOF gera diagnóstico de entrada.",
       "status": "implemented"
     },
     {

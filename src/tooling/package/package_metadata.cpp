@@ -21,24 +21,6 @@ namespace jls::packages
     namespace
     {
         [[noreturn]] void invalid(const std::string &message) { throw JLRuntimeError(JLErrorCode::PACKAGE_MANIFEST, message, "packages", {}, {}, {}, {}, "Confira o manifesto e a origem do pacote."); }
-        void destroy(Value &v)
-        {
-            if (v.tipo == ValueType::OBJECT && v.objeto)
-            {
-                for (const auto &item : v.objeto->itens())
-                {
-                    Value child = item.second;
-                    destroy(child);
-                }
-                delete v.objeto;
-            }
-            if (v.tipo == ValueType::LISTA && v.lista)
-            {
-                for (auto &child : v.lista->valores)
-                    destroy(child);
-                delete v.lista;
-            }
-        }
         std::string stringsJson(const std::vector<std::string> &values)
         {
             std::string out = "[";
@@ -90,7 +72,7 @@ namespace jls::packages
             invalid(std::string("JSON de pacote invalido: ") + e.what());
         }
     }
-    JsonDocument::~JsonDocument() { destroy(value); }
+    JsonDocument::~JsonDocument() = default;
     Value field(const Value &value, const std::string &key)
     {
         if (value.tipo != ValueType::OBJECT || !value.objeto)

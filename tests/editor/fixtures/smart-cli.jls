@@ -1,0 +1,5 @@
+import [#cli as commands, #file]
+let app = commands.create("smart-cli")
+app.version("1.0")
+app.run()
+file.escrever("smart-cli-result.txt", "CLI_REAL_OK")

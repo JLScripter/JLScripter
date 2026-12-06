@@ -1,0 +1,8 @@
+func cabecalho(titulo) {
+    app.uiAppend({
+        header(class="flex items-center gap-4 p-4 bg-zinc-900") {
+            icon(name="brain", color="#a855f7")
+            h1(titulo)
+        }
+    })
+}

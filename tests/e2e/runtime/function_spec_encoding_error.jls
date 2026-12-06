@@ -1,2 +1,2 @@
-import #file
+import #fs como file
 file.read({path: "tests/build/function-spec-real.txt", encoding: "fake-codec"})

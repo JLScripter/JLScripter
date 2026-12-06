@@ -15,7 +15,8 @@ struct Package {
     std::vector<Provider> provides;
     std::map<std::string, std::string> dependencies, files;
 };
-// Owns the JSON Value tree returned by the runtime's existing JSON parser.
+// Holds the shared JSON Value tree returned by the runtime parser. Values
+// selected from a document retain their children after the document is gone.
 class JsonDocument {
 public:
     Value value;

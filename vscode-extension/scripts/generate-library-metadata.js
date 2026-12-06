@@ -183,7 +183,7 @@ function resolveLambda(stream, expression = "", before) {
   return expression;
 }
 function inferReturn(body, helpers = new Map(), seen = new Set()) {
-  const native = body.match(/make_shared<(\w+)>/);
+  const native = body.match(/make_shared\s*<\s*(\w+)\s*>/);
   if (native && /Value::fromNative/.test(body)) return native[1];
   const factories = [...body.matchAll(/return\s+([A-Za-z_]\w*)\s*\(/g)];
   for (const m of factories) {
@@ -194,7 +194,7 @@ function inferReturn(body, helpers = new Map(), seen = new Set()) {
   }
   const converted = [
     ...body.matchAll(
-      /return\s+Value::(fromString|fromNumber|fromBoolean|fromLista|fromObject|fromBytes|null|semRetorno)\s*\(/g,
+      /return\s+Value::(fromString|fromNumber|fromBoolean|fromOwnedLista|fromLista|fromOwnedObject|fromObject|fromBytes|null|semRetorno)\s*\(/g,
     ),
   ].map(
     (m) =>
@@ -203,7 +203,9 @@ function inferReturn(body, helpers = new Map(), seen = new Set()) {
         fromNumber: "number",
         fromBoolean: "boolean",
         fromLista: "list",
+        fromOwnedLista: "list",
         fromObject: "object",
+        fromOwnedObject: "object",
         fromBytes: "ByteBuffer",
         null: "null",
         semRetorno: "void",
@@ -279,9 +281,13 @@ function specNode(stream, spec, before, relative, offset, loop) {
   let names = strings(nameExpr);
   if (!names.length && /\.first/.test(nameExpr))
     names = [...loop.matchAll(/\{\s*"([^"]+)"\s*,/g)].map((m) => m[1]);
-  const aliases = strings(
+  let aliases = strings(
     text.match(new RegExp(`${spec}\\.aliases\\s*=\\s*\\{([^}]+)`))?.[1] || "",
   );
+  if (/\.first/.test(nameExpr)) {
+    const pairs = [...loop.matchAll(/\{\s*"([^"]+)"\s*,\s*"([^"]+)"\s*\}/g)];
+    aliases = pairs.map(m => m[2]);
+  }
   const parametersExpr =
     text.match(new RegExp(`${spec}\\.parameters\\s*=\\s*\\{([^;]+)`))?.[1] ||
     "";
@@ -335,11 +341,12 @@ function specNode(stream, spec, before, relative, offset, loop) {
     name,
     {
       ...publicNode("method", relative, stream.text, offset),
-      parameters,
+      parameters: parameters.map(parameter => ({...parameter})),
       minArgs: parameters.filter((p) => !p.optional).length,
       maxArgs: parameters.length,
       acceptsNamed: true,
-      ...(returns.length === 1 ? { returnType: returns[0] } : {}),
+      ...(names.length && !names.includes(name) ? { aliasOf: names[aliases.indexOf(name)] || names[0] } : {}),
+      ...(returns.length ? { returnType: returns.join("|") } : {}),
       ...(documentation ? { documentation } : {}),
     },
   ]);
@@ -406,6 +413,11 @@ function extractModule(relative, externalModules = {}) {
       children: {},
       runtimeName: m[2],
     });
+  // Owned namespaces keep the same public contract as legacy raw factories.
+  for (const m of text.matchAll(/auto\s+(\w+)\s*=\s*std::make_unique\s*<\s*Module\s*>\s*\(\s*"([^"]+)"\s*\)/g))
+    modules.set(m[1], {...publicNode("module", relative, text, m.index), children: {}, runtimeName: m[2]});
+  for (const m of text.matchAll(/auto\s*\*\s*(\w+)\s*=\s*(\w+)\.get\s*\(\s*\)/g))
+    if (modules.has(m[2])) modules.set(m[1], modules.get(m[2]));
   const ts = stream.tokens;
   const aliases = [];
   for (let i = 0; i < ts.length - 3; i++) {
@@ -424,6 +436,7 @@ function extractModule(relative, externalModules = {}) {
         "definirNativoNomeado",
         "definirAliasNativo",
         "definir",
+        "definirSubmodulo",
       ].includes(method)
     )
       continue;
@@ -437,8 +450,8 @@ function extractModule(relative, externalModules = {}) {
           aliases.push([owner, m[1], m[2]]);
       continue;
     }
-    if (method === "definir") {
-      const child = (callArgs[1] || "").match(/Value::fromModule\((\w+)\)/);
+    if (method === "definir" || method === "definirSubmodulo") {
+      const child = (callArgs[1] || "").match(method === "definir" ? /Value::fromModule\((\w+)\)/ : /std::move\((\w+)\)/);
       for (const name of names) {
         if (child && modules.has(child[1])) {
           const node = modules.get(child[1]);
@@ -458,7 +471,8 @@ function extractModule(relative, externalModules = {}) {
       continue;
     }
     const body = resolveLambda(stream, callArgs.at(-1), ts[i].start);
-    const spec = callArgs[0]?.match(/std::move\((\w+)\)/)?.[1];
+    const spec = callArgs[0]?.match(/std::move\((\w+)\)/)?.[1]
+      || (/^\w+$/.test(callArgs[0]?.trim()) && new RegExp(`FunctionSpec\\s+${callArgs[0].trim()}\\s*;`).test(text) ? callArgs[0].trim() : null);
     let entries;
     if (spec)
       entries = specNode(
@@ -493,7 +507,7 @@ function extractModule(relative, externalModules = {}) {
       const returnType = inferReturn(body, helpers);
       if (returnType && (!node.returnType || node.returnType === "native"))
         node.returnType = returnType;
-      const object = body.match(/return\s+Value::fromObject\((\w+)\)/)?.[1];
+      const object = body.match(/return\s+Value::from(?:Owned)?Object\((\w+)\)/)?.[1];
       if (object) {
         const shape = {
           kind: "type",
@@ -515,16 +529,29 @@ function extractModule(relative, externalModules = {}) {
           node.returnType = typeName;
         }
       }
+      if (relative === "runtime/math/native_math.cpp") {
+        for (const [index,parameter] of (node.parameters || []).entries()) {
+          const arg = `a\\[${index}\\]`;
+          const numeric = new RegExp(`numero\\(\\s*${arg}\\s*\\)`).test(body);
+          const list = new RegExp(`(?:numeros|matriz)\\(\\s*${arg}\\s*\\)`).test(body);
+          parameter.type = numeric && list ? "number|list" : numeric ? "number" : list ? "list" : "any";
+          parameter.name = index === 0 ? "entrada" : `valor${index+1}`;
+        }
+        if (name === "vetor") {
+          node.parameters=[{name:"valores",type:"any",optional:true}];node.variadic=true;node.minArgs=0;node.maxArgs=65536;node.returnType="list";
+        }
+      }
       if (name === "__call") owner.call = node;
       else owner.children[name] = { ...owner.children[name], ...node };
     }
   }
   for (const [owner, alias, target] of aliases) {
-    if (!owner.children[target])
+    const targetNode = target === "__call" ? owner.call : owner.children[target];
+    if (!targetNode)
       warnings.push(
         `${relative}: alias ${alias} -> ${target} sem contrato extraído`,
       );
-    else owner.children[alias] = { ...owner.children[target], aliasOf: target };
+    else owner.children[alias] = { ...targetNode, aliasOf: target };
   }
   // Watch registers its public functions through a helper taking both names.
   for (const m of text.matchAll(/adicionar\((\w+),\s*"([^"]+)",\s*"([^"]+)"/g))
@@ -539,7 +566,7 @@ function extractModule(relative, externalModules = {}) {
           maxArgs: 1,
           returnType: "object",
         };
-  const rootReturn = [...text.matchAll(/return\s+(\w+)\s*;/g)]
+  const rootReturn = [...text.matchAll(/return\s+(\w+)(?:\.release\s*\(\s*\))?\s*;/g)]
     .filter((m) => modules.has(m[1]))
     .at(-1);
   const root = rootReturn
@@ -572,7 +599,7 @@ function factoryContract(
       `${spec}.name = ${JSON.stringify(name)};`,
     )
     .replace(
-      new RegExp(`${spec}\\.aliases\\s*=\\s*\\{alias\\}`),
+      new RegExp(`${spec}\\.aliases\\s*=\\s*\\{\\s*alias\\s*\\}`),
       `${spec}.aliases = {${JSON.stringify(alias)}}`,
     );
   const node = specNode(
@@ -591,7 +618,7 @@ function factoryContract(
   // a second list of method names or a guessed legacy signature.
   if (extra) {
     if (
-      !/ParameterSpec\s+parameter\(extraName,\s*\{ValueType::STRING\}\)/.test(
+      !/ParameterSpec\s+parameter\(extraName,\s*\{\s*ValueType::STRING\s*\}\)/.test(
         body,
       ) ||
       !/parameter\.optional\(/.test(body)
@@ -615,7 +642,7 @@ function factoryContract(
 function extractWhatsAppHelpers(root, client) {
   const linkFile = "std/whatsapp/whatsapp_link.cpp",
     linkText = read(linkFile);
-  extractModule(linkFile, { module: root });
+  // This file registers FunctionSpecs through linkSpec; extract those before aliases.
   for (const call of linkText.matchAll(/linkSpec\("([^"]+)",\s*"([^"]+)"\)/g)) {
     const node = factoryContract(
       linkFile,
@@ -625,7 +652,29 @@ function extractWhatsAppHelpers(root, client) {
       null,
       call.index,
     );
+    const local = linkText
+      .slice(0, call.index)
+      .match(/auto\s+(\w+)\s*=\s*$/)?.[1];
+    const doc =
+      local &&
+      linkText
+        .slice(call.index)
+        .match(new RegExp(`${local}\\.documentation\\s*=\\s*"([^"]+)"`));
+    if (doc) node.documentation = doc[1];
     for (const name of [call[1], call[2]]) root.children[name] = { ...node };
+  }
+  // Resolve explicit aliases after their helper-based contracts are complete.
+  for (const match of linkText.matchAll(
+    /definirAliasNativo\("([^"]+)",\s*"([^"]+)"\)/g,
+  )) {
+    const original = root.children[match[2]];
+    if (!original)
+      throw new Error(`Unknown WhatsApp alias target: ${match[2]}`);
+    root.children[match[1]] = {
+      ...original,
+      aliasOf: match[2],
+      source: source(linkFile, linkText, match.index),
+    };
   }
   const message = client.children.message;
   if (!message) throw new Error("WhatsApp message namespace missing");
@@ -633,7 +682,7 @@ function extractWhatsAppHelpers(root, client) {
     mediaText = read(mediaFile);
   extractModule(mediaFile, { client, messages: message });
   const table = mediaText.match(
-    /const\s+Registration\s+registrations\[\]\s*=\s*\{([\s\S]*?)\n\s*\};/,
+    /const\s+Registration\s+registrations\[\]\s*=\s*\{([\s\S]*?)\};/,
   )?.[1];
   if (!table) throw new Error("WhatsApp media registrations missing");
   const optionalNames = mediaText.match(
@@ -642,7 +691,7 @@ function extractWhatsAppHelpers(root, client) {
   if (!optionalNames)
     throw new Error("WhatsApp media optional argument contract missing");
   for (const row of table.matchAll(
-    /\{"([^"]+)",\s*"([^"]+)",\s*"([^"]+)",\s*(true|false)\}/g,
+    /\{\s*"([^"]+)",\s*"([^"]+)",\s*"([^"]+)",\s*(true|false)\s*\}/g,
   )) {
     const document = row[3] === "document";
     const extra =
@@ -823,6 +872,8 @@ function generate() {
     keywords: {},
     types: {},
     globals: [],
+    globalRoots: {},
+    deprecatedModules: {},
     provenance: {
       algorithm: "public-cpp-registrations-v1",
       sourceHash: "",
@@ -859,7 +910,7 @@ function generate() {
   const includeMap = new Map(
     [
       ...official.matchAll(
-        /#include\s+"(?:\.\.\/)*(std\/[^\"]+)_module\.hpp"/g,
+        /#include\s+"(?:\.\.\/)*((?:std|runtime\/files)\/[^\"]+)_module\.hpp"/g,
       ),
     ].map((m) => [
       path.basename(m[1]).replace(/_/g, "").toLowerCase(),
@@ -872,11 +923,83 @@ function generate() {
     if (!relative)
       throw new Error(`No source interface for ${reg.name} (${reg.className})`);
     const extracted = extractModule(relative);
+    if (reg.name === "calc") {
+      // The facade registers the existing mathematical service into its own
+      // Module. Extract contracts from that same Core registration, not a copy.
+      extractModule("runtime/math/native_math.cpp", {math: extracted.root});
+    }
+    if (reg.name === "build") {
+      for (const name of ["detectar", "detect"]) {
+        Object.assign(extracted.root.children[name], {
+          returnType: "BuildProject",
+          parameters: [{name: name === "detect" ? "path" : "caminho"}],
+          minArgs: 1,
+          maxArgs: 1,
+          signatureKnown: true,
+          documentation: "Localiza a receita independente na raiz do checkout do JLScript.",
+        });
+      }
+      const source = read(relative);
+      const children = {};
+      for (const [names, parameters, returnType, documentation] of [
+        [["configurar", "configure"], ["opcoes"], "void", "Define alvo, perfil, paralelismo e cache."],
+        [["ao", "on"], ["evento", "callback"], "void", "Recebe atualizações do evento progresso ou progress."],
+        [["compilar", "compile"], [], "object", "Executa o build e retorna sucesso e código de saída."],
+      ]) {
+        for (const name of names) {
+          children[name] = {
+            ...publicNode("method", relative, source, source.indexOf(`method == "${name}"`)),
+            parameters: parameters.map((parameter) => ({name: parameter})),
+            minArgs: parameters.length,
+            maxArgs: parameters.length,
+            signatureKnown: true,
+            returnType,
+            documentation,
+          };
+        }
+      }
+      extracted.objectTypes.BuildProject = {kind: "type", children};
+    }
+    if (reg.name === "ia" || reg.name === "audio") {
+      const file = reg.name === "ia" ? "std/ia/ia_methods.def" : "std/audio/audio_methods.def";
+      const definitions = read(file);
+      const type = reg.name === "ia" ? "IaSession" : "WavAudio";
+      const owner = extracted.objectTypes[type] ||= {kind: "type", children: {}};
+      const rows = definitions.matchAll(/^(?:IA|AUDIO)_METHOD\(\w+, "([^"]+)", "([^"]+)", (\d+), (\d+), "([^"]+)", "([^"]*)", "([^"]+)"\)/gm);
+      for (const row of rows) {
+        const [, pt, en, min, max, returnType, parameter, description] = row;
+        const method = {...publicNode("method", file, definitions, row.index),
+          minArgs: Number(min), maxArgs: Number(max), returnType, documentation: description, signatureKnown: true,
+          parameters: parameter ? [{name: parameter, optional: Number(min) === 0}] : []};
+        if (reg.name === "audio" && returnType === "null") {
+          method.pipelineReturnsReceiver = true;
+          method.pipelineRequires = ["fl"];
+        }
+        owner.children[pt] = method;
+        if (pt !== en) owner.children[en] = {...method, aliasOf: pt};
+      }
+      if (reg.name === "ia") {
+        for (const name of ["criar", "create", "sessao", "session"])
+          extracted.root.children[name].returnType = type;
+      }
+    }
     Object.assign(metadata.types, extracted.objectTypes);
     metadata.roots[reg.name] = extracted.root;
     for (const alias of reg.aliases)
       metadata.roots[alias] = { ...extracted.root, aliasOf: reg.name };
     if (reg.importable) metadata.imports.push(reg.name, ...reg.aliases);
+    if (reg.name === "time") {
+      const text = read(relative);
+      for (const match of text.matchAll(/nowSpec\("([^"]+)"\)/g))
+        extracted.root.children[match[1]] = factoryContract(
+          relative,
+          "nowSpec",
+          match[1],
+          null,
+          null,
+          match.index,
+        );
+    }
     if (reg.name === "whatsapp") {
       const client = [...extracted.modules.values()].find(
         (node) => node.runtimeName === "whatsapp.client",
@@ -920,6 +1043,34 @@ function generate() {
   ])
     if (/possuiMetodo|possuiPropriedade/.test(read(relative)))
       extractTypes(relative, metadata.types);
+  // Explicit overload contracts must follow generic native type extraction.
+  {
+        for (const name of ["equalizar","equalize"]) {
+          const implementation = "std/audio/wav_audio.cpp";
+          const source = read(implementation);
+          const offset = source.indexOf('if (nome == "equalizar" || nome == "equalize")', source.indexOf('Value WavAudio::executarMetodo('));
+          if (offset < 0) throw new Error("Missing WavAudio equalizer implementation");
+          const method = metadata.types.WavAudio.children[name] = {
+            ...metadata.types.WavAudio.children[name],
+            ...publicNode("method", implementation, source, offset),
+            returnType: "null", signatureKnown: true,
+            documentation: "Equaliza por lista de bandas ou frequência e ganho.",
+            ...(name === "equalize" ? {aliasOf: "equalizar"} : {})
+          };
+          Object.assign(method,{minArgs:1,maxArgs:2,pipelineRequires:["fl"],pipelineReturnsReceiver:true,
+            parameters:[{name:"frequenciaOuBandas"},{name:"ganho",optional:true,type:"number"}]});
+        }
+  }
+  {
+      for (const type of ["FlProject","FlPattern"]) {
+        for (const name of ["render","renderizar"]) {
+          Object.assign(metadata.types[type].children[name], {returnType:"WavAudio",requires:["audio"]});
+        }
+      }
+      for (const name of ["play","tocar"]) metadata.types.FlProject.children[name].requires = ["audio"];
+      for (const name of ["add","adicionar","pattern"]) metadata.types.FlProject.children[name].returnType = "FlPattern";
+      for (const name of ["note","nota"]) metadata.types.FlPattern.children[name].returnType = "FlNote";
+    }
   const keywordSource = read("frontend/lexer/keywords.cpp");
   for (const m of keywordSource.matchAll(
     /\{\s*"([^"]+)"\s*,\s*TokenType::(\w+)\s*\}/g,
@@ -957,14 +1108,107 @@ function generate() {
     };
   }
   enrich(metadata);
+  metadata.nativeConstants = {};
+  for (const [name,node] of Object.entries(metadata.roots.calc?.children || {})) {
+    if (node.kind === "constant") { metadata.nativeConstants[name] = node; continue; }
+    if (["info","informacoes"].includes(name)) continue;
+    metadata.builtins[name] = {...node,kind:"function",documentation:`Matemática nativa do Core. ${node.documentation || ""}`};
+  }
+  // Exact same bounded registration table is compiled by CalcEngine.
+  const calcFile = "std/calc/calc_functions.def", calcSource=read(calcFile);
+  const calcVersion=read("std/calc/core/calc_engine.hpp").match(/version\s*=\s*"([^"]+)"/)[1];
+  const calcReference=require("./calc-reference");
+  // Include the reference data in provenance, so documentation edits invalidate
+  // the snapshot just like public runtime contract edits.
+  read("../vscode-extension/scripts/calc-reference.js");
+  const calcRoots={root:metadata.roots.calc};
+  for(const [key,pt,en] of [["stats","estatistica","statistics"],["probability","probabilidade","probability"],["units","unidades","units"],["finance","financeiro","finance"],["linear","algebraLinear","linearAlgebra"],["optimization","otimizar","optimize"]]){
+    const node={kind:"module",runtimeName:`calc.${pt}`,children:{}};
+    calcRoots[key]=node;metadata.roots.calc.children[pt]=node;metadata.roots.calc.children[en]=node;
+  }
+  for(const m of calcSource.matchAll(/JLS_CALC\((\w+),\s*(\w+),\s*"([^"]+)",\s*"([^"]+)",\s*(\d+),\s*(\d+),\s*"([^"]*)",\s*"([^"]*)",\s*"([^"]*)"\)/g)){
+    const [,scope,id,pt,en,min,max,params,returns,doc]=m;
+    const parameters=params?params.split(",").map((name,i)=>({name,optional:i>=+min,type:"any"})):[];
+    const details=calcReference.describe(scope,id,doc,parameters,calcVersion);
+    for(const name of new Set([pt,en]))calcRoots[scope].children[name]={...publicNode("function",calcFile,calcSource,m.index),...details,module:"calc",parameters,minArgs:+min,maxArgs:+max,signatureKnown:true,returnType:returns,documentation:doc,aliases:[...new Set([pt,en])].filter(n=>n!==name)};
+  }
+  metadata.types.CalcNumber={kind:"type",children:Object.fromEntries(["exato","exact","real","imaginario","imaginary","texto","text"].map(name=>[name,{kind:"property",valueType:["exato","exact"].includes(name)?"boolean":["text","texto"].includes(name)?"string":"number",source:{file:"src/std/calc/core/calc_number.cpp",line:1}}]))};
+  metadata.types.CalcExpression={kind:"type",children:Object.fromEntries(["variaveis","variables","constante","constant","texto","text","dominio","domain"].map(name=>[name,{kind:"property",valueType:["variables","variaveis","dominio","domain"].includes(name)?"list":["text","texto"].includes(name)?"string":"boolean",source:{file:"src/std/calc/core/calc_expression.cpp",line:1}}]))};
+  const flowSource = read("runtime/interpreter/flow.cpp");
+  metadata.flow = {pipeline:">>", extract:"<<", adapterAliases:Object.fromEntries(
+    [...(flowSource.match(/adapterAliases\s*=\s*\{([\s\S]*?)\};/)?.[1] || "").matchAll(/\{\s*"([^"]+)"\s*,\s*"([^"]+)"\s*\}/g)].map(m=>[m[1],m[2]]))};
+  for (const match of official.matchAll(
+    /registry\.deprecar\("([^"]+)",\s*"([^"]+)"\)/g,
+  )) {
+    const [, name, canonicalName] = match;
+    const warning = `#${name} foi renomeado para #${canonicalName}. Use import #${canonicalName}.`;
+    metadata.deprecatedModules[name] = {
+      deprecated: true,
+      canonicalName,
+      warning,
+    };
+    if (metadata.roots[name])
+      Object.assign(metadata.roots[name], {
+        deprecated: true,
+        canonicalName,
+        documentation: warning,
+      });
+  }
+  require("./extract-ui-schema")({ metadata, read, source });
   for (const relative of implementationFiles("runtime/interpreter")) {
     const interpreter = read(relative);
+    const modules = new Map(
+      [
+        ...interpreter.matchAll(
+          /Module\s*\*\s*(\w+)\s*=\s*moduleRegistry\.resolver\("([^"]+)"\)/g,
+        ),
+      ].map((match) => [match[1], match[2]]),
+    );
     for (const m of interpreter.matchAll(
-      /(?:globalScope|global)\.definir\("([^"]+)"\s*,\s*Value::fromModule/g,
+      /(?:globalScope|global)\.definir\("([^"]+)"\s*,\s*Value::fromModule\((\w+)/g,
     ))
-      if (metadata.roots[m[1]]) metadata.globals.push(m[1]);
+      if (metadata.roots[modules.get(m[2]) || m[1]]) {
+        metadata.globals.push(m[1]);
+        metadata.globalRoots[m[1]] = modules.get(m[2]) || m[1];
+      }
   }
   metadata.globals = [...new Set(metadata.globals)];
+  const selectorFile = "runtime/time/time_selector.hpp";
+  const selectorText = read(selectorFile);
+  for (const match of selectorText.matchAll(/\{"([^"]+)",\s*Field::(\w+)\}/g)) {
+    const name = match[1];
+    metadata.roots[name] = {
+      kind: "constant",
+      returnType: "TimeSelector",
+      children: {},
+      documentation:
+        "Seletor nativo de hora para tempo.agora(hr) / time.now(hr).",
+      source: source(selectorFile, selectorText, match.index),
+    };
+    metadata.globals.push(name);
+    metadata.globalRoots[name] = name;
+  }
+  require("./extract-official-contracts")({metadata, read, tokenize, args, strings, source, extractModule, inferReturn, collectHelpers, specNode, extractTypes});
+  const universal = read("std/universal/metadata.hpp").match(/R"JLSMETA\(([\s\S]+)\)JLSMETA"/);
+  if (!universal) throw new Error("O catálogo público do Universal V3 está ausente.");
+  const contract = JSON.parse(universal[1]);
+  const universalRegistrations = read("runtime/modules/official_modules.cpp");
+  for (const name of contract.imports) {
+    if (!universalRegistrations.includes(`registrar("${name}"`))
+      throw new Error(`O módulo #${name} deixou de constar no registro oficial.`);
+    if (!metadata.imports.includes(name)) metadata.imports.push(name);
+  }
+  for (const section of ["roots", "types"]) {
+    for (const [name, entry] of Object.entries(contract[section])) {
+      const previous = metadata[section][name];
+      if (!previous && section === "roots" && !metadata.imports.includes(name)) continue;
+      metadata[section][name] = {
+        ...previous, ...entry, children: { ...previous?.children, ...entry.children }
+      };
+    }
+  }
+  Object.assign(metadata.builtins, contract.builtins);
+  metadata.wasm = require("./extract-wasm-contracts")(read, metadata.types.UIWindow);
   metadata.imports.sort();
   metadata.provenance.files = [...files.keys()].sort();
   const hash = crypto.createHash("sha256");
@@ -977,15 +1221,269 @@ function generate() {
 // Interface refinements below are checked against their source expressions.
 // They connect interfaces across C++ helper boundaries; no invented members.
 function enrich(metadata) {
+  const fileMethods = read("runtime/files/file_methods.def");
+  const fileSource = read("runtime/files/file_core_module.cpp");
+  const civilSource = read("runtime/time/civil_time.cpp");
+  for (const [method, language, type] of [
+    ["agora", 1, "LocalDatePT"],
+    ["now", 2, "LocalDateEN"],
+  ]) {
+    const children = {};
+    for (const field of civilSource.matchAll(
+      /field\(\s*"([^"]+)"\s*,\s*"([^"]+)"/g,
+    ))
+      children[field[language]] = {
+        kind: "property",
+        valueType: "number",
+        type: "number",
+      };
+    metadata.types[type] = { kind: "type", children };
+    metadata.roots.time.children[method].returnByArity = { 0: type };
+  }
+  const fileParameterAliases = new Map(
+    [...fileSource.matchAll(/\{\s*"([^"]+)"\s*,\s*"([^"]+)"\s*\}/g)].map(
+      (match) => [match[1], match[2]],
+    ),
+  );
+  const listParameterExpression =
+    fileSource.match(/const bool isList\s*=\s*([^;]+);/)?.[1] || "";
+  const listParameters = new Set(
+    [...listParameterExpression.matchAll(/parameter\s*==\s*"([^"]+)"/g)].map(
+      (match) => match[1],
+    ),
+  );
+  const fileTypes = {
+    FileInfo: { kind: "type", children: {} },
+    FilePermissions: { kind: "type", children: {} },
+    FileOccurrence: { kind: "type", children: {} },
+    FileDate: { kind: "type", children: {} },
+  };
+  const fields = (type, body, variable) => {
+    const pattern = new RegExp(
+      `field\\(\\s*\\*${variable}\\s*,\\s*"([^"]+)"\\s*,\\s*"([^"]+)"\\s*,\\s*([^;]+)\\);`,
+      "g",
+    );
+    for (const match of body.matchAll(pattern)) {
+      const expression = match[3].trim();
+      const valueType = expression.includes("fromString")
+        ? "string"
+        : expression.includes("fromBoolean")
+          ? "boolean"
+          : expression.startsWith("date(")
+            ? "FileDate"
+            : expression.startsWith("permissions(")
+              ? "FilePermissions"
+              : "number";
+      for (const name of new Set([match[1], match[2]]))
+        type.children[name] = { kind: "property", valueType, type: valueType };
+    }
+  };
+  fields(
+    fileTypes.FileInfo,
+    fileSource.slice(
+      fileSource.indexOf("Value metadataValue"),
+      fileSource.indexOf("void registerMethods"),
+    ),
+    "result",
+  );
+  fields(
+    fileTypes.FilePermissions,
+    fileSource.slice(
+      fileSource.indexOf("Value permissions"),
+      fileSource.indexOf("const std::string& text"),
+    ),
+    "result",
+  );
+  fields(fileTypes.FileOccurrence, fileSource, "position");
+  for (const match of civilSource.matchAll(
+    /field\(\s*"([^"]+)"\s*,\s*"([^"]+)"/g,
+  ))
+    for (const name of new Set([match[1], match[2]]))
+      fileTypes.FileDate.children[name] = {
+        kind: "property",
+        valueType: "number",
+        type: "number",
+      };
+  if (civilSource.includes('definir("epochMs"'))
+    fileTypes.FileDate.children.epochMs = {
+      kind: "property",
+      valueType: "number",
+      type: "number",
+    };
+  Object.assign(metadata.types, fileTypes);
+  const core = metadata.roots.arquivo;
+  if (!core) throw new Error("Core file namespace was not registered");
+  for (const match of fileMethods.matchAll(
+    /JLS_FILE\((\w+),"([^"]+)","([^"]+)","([^"]+)","([^"]+)","([^"]+)","([^"]+)"\)/g,
+  )) {
+    const [
+      ,
+      operation,
+      pt,
+      en,
+      parameters,
+      returns,
+      capability,
+      documentation,
+    ] = match;
+    const element = returns.match(/^list<(.+)>$/)?.[1];
+    const params = parameters.split(",").map((name) => ({
+      name,
+      type: listParameters.has(name) ? "list" : "string",
+      ...(fileParameterAliases.has(name)
+        ? { aliases: [fileParameterAliases.get(name)] }
+        : {}),
+    }));
+    for (const name of new Set([pt, en])) {
+      const node = {
+        ...publicNode(
+          "method",
+          "runtime/files/file_methods.def",
+          fileMethods,
+          match.index,
+        ),
+        parameters: params,
+        minArgs: params.length,
+        maxArgs: params.length,
+        signatureKnown: true,
+        returnType: element ? "list" : returns.replace(/\|null$/, ""),
+        ...(element ? { returnElementType: element } : {}),
+        operation,
+        securityCapability: capability,
+        documentation,
+        aliases: pt === en ? [] : [name === pt ? en : pt],
+      };
+      core.children[name] = node;
+      if (metadata.roots.fs && !Object.hasOwn(metadata.roots.fs.children, name))
+        metadata.roots.fs.children[name] = node;
+    }
+  }
+  if (metadata.roots.fs?.children.info)
+    metadata.roots.fs.children.info.returnType = "FileInfo";
+  // The executable contract tables are the only source for native value methods.
+  for (const name of ["List", "Object", "String"])
+    metadata.types[name] = {
+      ...(metadata.types[name] || { kind: "type" }),
+      children: {},
+    };
+  for (const collectionFile of [
+    "runtime/collections/collection_methods.def",
+    "runtime/text/string_methods.def",
+  ]) {
+    const collectionSource = read(collectionFile);
+    for (const match of collectionSource.matchAll(
+      /JLS_METHOD\((LISTA|OBJECT|STRING),\s*(\w+),\s*"([^"]+)",\s*"([^"]+)",\s*(\d+),\s*(\d+),\s*(true|false),\s*"([^"]*)",\s*"([^"]*)",\s*"([^"]*)"\)/g,
+    )) {
+      const [
+        ,
+        receiver,
+        operation,
+        pt,
+        en,
+        min,
+        max,
+        mutates,
+        returns,
+        params,
+        doc,
+      ] = match;
+      const typeName = { LISTA: "List", OBJECT: "Object", STRING: "String" }[
+        receiver
+      ];
+      const type = (metadata.types[typeName] ||= {
+        kind: "type",
+        children: {},
+      });
+      const element = returns.match(/^list<(.+)>$/)?.[1];
+      for (const name of new Set([pt, en])) {
+        if (Object.hasOwn(type.children, name))
+          throw new Error(`Duplicate native value method ${typeName}.${name}`);
+        type.children[name] = {
+          ...publicNode(
+            "method",
+            collectionFile,
+            collectionSource,
+            match.index,
+          ),
+          parameters: params
+            ? params.split(",").map((name, index) => ({
+                name,
+                optional: index >= +min,
+                ...(name === "func" ? { type: "function" } : {}),
+              }))
+            : [],
+          minArgs: +min,
+          maxArgs: +max,
+          signatureKnown: true,
+          returnType: element ? "list" : returns,
+          ...(element ? { returnElementType: element } : {}),
+          ...(+max > (params ? params.split(",").length : 0) || params.includes("...")
+            ? { variadic: true }
+            : {}),
+          mutates: mutates === "true",
+          aliases: pt === en ? [] : name === pt ? [en] : [pt],
+          documentation:
+            doc +
+            (receiver === "STRING"
+              ? " String imutavel; retorna valor novo."
+              : mutates === "true"
+                ? " Altera a instancia."
+                : " Nao altera a instancia diretamente.") +
+            (receiver === "LISTA" || receiver === "STRING"
+              ? " Posicoes comecam em 0; o fim exclusivo e o tamanho."
+              : ""),
+        };
+      }
+    }
+  }
   const setReturn = (module, names, type, evidence) => {
-    if (evidence && !read(evidence.file).includes(evidence.expression))
+    if (evidence && !tokenize(read(evidence.file)).tokens.map(t => t.value).join(" ").includes(tokenize(evidence.expression).tokens.map(t => t.value).join(" ")))
       throw new Error(
         `Interface evidence changed: ${evidence.file}: ${evidence.expression}`,
       );
-    for (const name of names)
-      if (metadata.roots[module]?.children[name])
-        metadata.roots[module].children[name].returnType = type;
+    const collectionAliasesFile="runtime/collections/collection_aliases.def";
+    for(const m of read(collectionAliasesFile).matchAll(/JLS_COLLECTION_ALIAS\((LISTA|OBJECT),\s*"([^"]+)",\s*"([^"]+)"\)/g)){
+      const [,receiver,alias,original]=m;
+      const owner=metadata.types[receiver==="LISTA"?"List":"Object"].children;
+      if(!owner[original])throw new Error(`Missing collection alias target: ${original}`);
+      owner[alias]={...owner[original],aliasOf:original,aliases:[original],source:source(collectionAliasesFile,read(collectionAliasesFile),m.index)};
+      owner[original].aliases=[...new Set([...(owner[original].aliases||[]),alias])];
+    }
+    for(const [name,example] of Object.entries({
+      adicionar:'va valores=[1,2]\nvalores.adicionar(3,4)',
+      adicionarInicio:'va valores=[3,4]\nvalores.adicionarInicio(1,2)',
+      remover:'va valores=[1,2,1,3]\nmostrar(valores.remover(1,3))',
+      inserir:'va valores=[10,40]\nvalores.inserir(1,20,30)',
+      substituirEm:'va valores=[10,20,30]\nva removidos=valores.substituirEm(1,1,90,91)',
+      atualizarEm:'va valores=[10,20,30]\nvalores.atualizarEm([[0,100],[2,300]])',
+      removerEm:'va valores=[10,20,30]\nvalores.removerEm(0,2)',
+      removerTodos:'va valores=[1,2,1]\nmostrar(valores.removerTodos(1))',
+      mapearAchatar:'mostrar([1,2].mapearAchatar(func(n){retorne [n,n*2]}))'
+    })) {
+      const node=metadata.types.List.children[name];
+      const errors = ["adicionar","adicionarInicio"].includes(name)
+        ? "Exige ao menos um argumento, ate 65536; referencias ciclicas e profundidade excessiva sao rejeitadas."
+        : ["remover","removerTodos"].includes(name)
+          ? "Aridade invalida ou comparacao estrutural alem do limite de profundidade. Valores ausentes nao sao erro."
+          : "Indices devem ser inteiros nao negativos validos. Lotes sao validados antes da mutacao; ciclos sao rejeitados.";
+      for(const alias of [name,...(node.aliases||[])])Object.assign(metadata.types.List.children[alias],{example,errors});
+    }
+    // FunctionSpec aliases inherit the refined native return type automatically.
+    // Adding a runtime alias must not require another manual runner name list.
+    for (const [name, node] of Object.entries(
+      metadata.roots[module]?.children || {},
+    ))
+      if (names.includes(name) || names.includes(node.aliasOf))
+        node.returnType = type;
   };
+  // Arithmetic overloads return a scalar or a list (vectors and matrices).
+  // Keep the public union when numeric helpers are shared with list branches.
+  setReturn("math", ["subtrair", "somar", "multiplicar"], "number|list", {
+    file: "runtime/math/native_math.cpp", expression: "return criarMatriz(resultado)",
+  });
+  setReturn("process", ["iniciar"], "ProcessHandle", {
+    file: "std/process/process_module.cpp", expression: "std::make_shared<ProcessHandle>",
+  });
   setReturn(
     "database",
     ["sqlite", "connect", "conectar"],
@@ -1171,13 +1669,36 @@ function enrich(metadata) {
         documentation:
           "Registra rota HTTP; callback recebe requisição e resposta. Aceita middlewares antes do callback final.",
       });
-  for (const name of ["iniciar", "listen", "parar", "stop"])
+  for (const name of ["parar", "stop"])
     if (server?.children[name])
       Object.assign(server.children[name], {
         parameters: [],
         minArgs: 0,
         maxArgs: 0,
         returnType: "null",
+        signatureKnown: true,
+      });
+  for (const name of ["listen", "iniciar"])
+    if (server?.children[name])
+      Object.assign(server.children[name], {
+        parameters: [
+          { name: "port", type: "number|function", optional: true },
+          { name: "callback", type: "function", optional: true },
+        ],
+        minArgs: 0,
+        maxArgs: 2,
+        returnType: "null",
+        signatureKnown: true,
+        documentation:
+          "Inicia HTTP real e mantém o event loop até Ctrl+C/stop. Porta e callback opcionais.",
+      });
+  for (const name of ["url", "endereco", "openBrowser", "abrirNavegador"])
+    if (server?.children[name])
+      Object.assign(server.children[name], {
+        parameters: [],
+        minArgs: 0,
+        maxArgs: 0,
+        returnType: "string",
         signatureKnown: true,
       });
   for (const name of ["usar", "use"])
@@ -1301,6 +1822,23 @@ function enrich(metadata) {
     "requisitar",
   ])
     delete metadata.builtins[name].maxArgs;
+  // inputFunc validates 0..1 arguments and reads an immediate string.
+  contract(metadata.builtins, ["chat", "ler"], optionalPrompt, {
+    maxArgs: 1,
+    returnType: "string",
+    documentation:
+      "Lê imediatamente uma linha do terminal e retorna texto; preserva o prompt e os espaços digitados.",
+  });
+  for (const [names, documentation, example] of [
+    [["mostrar", "show"], "Exibe os valores recebidos na saída do programa.", 'mostrar("Olá, JLScript!")'],
+    [["int"], "Converte texto, número ou booleano em um número inteiro. Descarta a parte decimal; sem argumento retorna zero.", 'mostrar(int("42"))'],
+    [["float"], "Converte texto, número ou booleano em um número decimal; sem argumento retorna zero.", 'mostrar(float("3.5"))'],
+    [["str"], "Converte o valor para texto; sem argumento retorna texto vazio.", 'va texto = str(42)'],
+    [["bool"], "Converte o valor para booleano usando as regras de verdade da linguagem.", 'mostrar(bool(1))'],
+    [["esperar", "wait"], "Pausa a execução por uma duração. Valores numéricos representam milissegundos.", 'esperar(200 ms)'],
+    [["limpar"], "Limpa a tela do terminal.", 'limpar()'],
+    [["chat", "ler"], metadata.builtins.chat.documentation, 'va nome = chat("Nome: ")\nmostrar(nome)'],
+  ]) for (const name of names) Object.assign(metadata.builtins[name], { documentation, example });
   contract(
     metadata.roots.connector.children,
     ["ip"],
@@ -1349,26 +1887,143 @@ function enrich(metadata) {
   for (const node of Object.values(metadata.types.ByteBuffer?.children || {}))
     if (node.kind === "property")
       Object.assign(node, { valueType: "number", returnType: "number" });
+  // Native HTTP values use the same executable contract as the runtime.
+  const apiContractFile = "runtime/http/api_contract.def";
+  const apiContractText = read(apiContractFile);
+  for (const match of apiContractText.matchAll(/JLS_API_MEMBER\((\w+),\s*(\w+),\s*(\w+),\s*(\w+),\s*(\d+),\s*(\d+),\s*"([^"]*)",\s*"([^"]*)"\)/g)) {
+    const [, owner, name, kind, result, min, max, parameters, documentation] = match;
+    const type = metadata.types[owner] ||= {kind: "type", children: {}};
+    type.children[name] = {kind, documentation, source: source(apiContractFile, apiContractText, match.index),
+      ...(kind === "property" ? {valueType: result} : {returnType: result, minArgs: Number(min), maxArgs: Number(max),
+        parameters: parameters ? parameters.split(",").map((name,i)=>({name,optional:i>=Number(min)})) : []})};
+  }
+  const asyncType = metadata.types.AsyncValue ||= {kind: "type",children:{}};
+  for(const name of ["carregando","loading","feito","done","falhou","failed","cancelado","cancelled"])
+    asyncType.children[name]={kind:"property",valueType:"boolean",documentation:"Estado do mesmo valor assincrono."};
+  asyncType.children.res={kind:"property",valueType:"dynamic"};
+  for(const name of ["erro","error"])asyncType.children[name]={kind:"property",valueType:"ErrorValue"};
+  for(const name of ["then","entao","catch","pegar","finally","fim"])
+    asyncType.children[name]={kind:"method",returnType:"AsyncValue",minArgs:1,maxArgs:1,parameters:[{name:"callback",type:"function",callbackParameters:/catch|pegar/.test(name)?["ErrorValue"]:[]}],documentation:"Encadeia resultado, erro ou limpeza no contexto do runtime."};
+  for(const name of ["cancel","cancelar"])asyncType.children[name]={kind:"method",returnType:"boolean",minArgs:0,maxArgs:0,parameters:[]};
+  const request=metadata.types.ApiRequest;
+  request.children={...asyncType.children,...request.children};request.awaitType="ApiResponse";
+  request.children.res={kind:"property",valueType:"ApiResponse"};
+  for(const name of ["then","entao"])request.children[name]={...request.children[name],parameters:[{name:"callback",type:"function",callbackParameters:["ApiResponse"]}]};
+  const errorType=metadata.types.ErrorValue ||= {kind:"type",children:{}};
+  for(const name of ["tipo","type","mensagem","message","url","metodo","method","code","codigo"])
+    errorType.children[name]={kind:"property",valueType:"string"};
+  for(const name of ["timeout","cancelled","cancelado"])errorType.children[name]={kind:"property",valueType:"boolean"};
+  errorType.children.status={kind:"property",valueType:"number"};
+  const apiRoot=metadata.roots.api;
+  apiRoot.call={kind:"function",returnType:"ApiClient",minArgs:1,maxArgs:1,parameters:[{name:"url",type:"string"}],documentation:"Cria um cliente HTTP nativo. Nenhum import necessario."};
+  for(const name of ["get","post","put","patch","delete","req"]) {
+    const sendsBody=["post","put","patch"].includes(name);
+    apiRoot.children[name]={...metadata.types.ApiClient.children[name],
+      parameters:name==="req"?[{name:"config",type:"object"}]:[
+        {name:"url",type:"string"},...(sendsBody?[{name:"data"}]:[]),{name:"config",type:"object",optional:true}],
+      minArgs:name==="req"?1:sendsBody?2:1,maxArgs:name==="req"?1:sendsBody?3:2};
+  }
+  metadata.globals.push("api");metadata.globals=[...new Set(metadata.globals)];metadata.globalRoots.api="api";
+  metadata.builtins.api={...apiRoot.call};
+  for(const name of ["erro","error"])metadata.builtins[name]={kind:"function",returnType:"ErrorValue",minArgs:1,maxArgs:1,parameters:[{name:"message",type:"string"}],documentation:"Constroi um erro estruturado para lanca/throw."};
   // Freeze public maps at runtime, not here, so deterministic JSON stays simple.
 }
 
+function runtimeHeader(metadata) {
+  const compact = (node) => {
+    if(!node || typeof node!=="object")return node;
+    const result={};
+    for(const key of ["kind","returnType","valueType","signatureKnown","minArgs","maxArgs","variadic","call","parameters","callbackParameters","aliasOf","documentation","mutates","requires","pipelineRequires","pipelineReturnsReceiver"])
+      if(node[key]!==undefined)result[key]=node[key];
+    if(node.children)result.children=Object.fromEntries(Object.entries(node.children).map(([name,child])=>[name,compact(child)]));
+    return result;
+  };
+  const inspection={schemaVersion:1,imports:metadata.imports,roots:Object.fromEntries(Object.entries(metadata.roots).map(([name,node])=>[name,compact(node)])),types:Object.fromEntries(Object.entries(metadata.types).map(([name,node])=>[name,compact(node)])),builtins:Object.fromEntries(Object.entries(metadata.builtins).map(([name,node])=>[name,compact(node)])),globals:metadata.globals,globalRoots:metadata.globalRoots};
+  const lines = [
+    "// Generated from the same public catalog as VS Code. Do not edit.",
+    "#pragma once",
+    "#include <string>",
+    "#include <vector>",
+    "namespace jls::metadata::generated {",
+    `inline constexpr const char* sourceHash = ${JSON.stringify(metadata.provenance.sourceHash)};`,
+    `inline constexpr const char inspectionCatalog[] = ${JSON.stringify(JSON.stringify(inspection))};`,
+    "inline std::vector<std::string> members(const std::string& type) {",
+  ];
+  for (const type of Object.keys(metadata.types).sort()) {
+    if (!/^[A-Za-z_]\w*$/.test(type)) continue;
+    const names = Object.keys(metadata.types[type].children || {})
+      .filter((name) => /^[A-Za-z_]\w*$/.test(name))
+      .sort();
+    if (names.length)
+      lines.push(
+        `    if (type == ${JSON.stringify(type)}) return {${names.map((name) => JSON.stringify(name)).join(",")}};`,
+      );
+  }
+  lines.push("    return {};", "}", "}", "");
+  return lines.join("\n");
+}
+
+function catalogChanges(previous, current) {
+  const names = metadata => new Map([
+    ...metadata.imports.map(name => ["#" + name, null]),
+    ...Object.entries(metadata.builtins).map(([name, node]) => [name, node]),
+    ...["roots", "types"].flatMap(section => Object.entries(metadata[section]).flatMap(([name, node]) =>
+      Object.entries(node.children || {}).map(([member, child]) => [section + "." + name + "." + member, child]))),
+    ...Object.entries(metadata.wasm?.windowMembers || {}).map(([name, node]) => ["wasm.UIWindow." + name, node]),
+  ]);
+  const before = names(previous);
+  const after = names(current);
+  const shape = node => JSON.stringify(node && [node.kind, node.parameters, node.minArgs, node.maxArgs, node.returnType, node.compatibility]);
+  return {
+    added: [...after.keys()].filter(name => !before.has(name)).sort(),
+    removed: [...before.keys()].filter(name => !after.has(name)).sort(),
+    changed: [...after.keys()].filter(name => before.has(name) && shape(before.get(name)) !== shape(after.get(name))).sort(),
+  };
+}
+
 if (require.main === module) {
-  const text = JSON.stringify(generate(), null, 2) + "\n";
+  const metadata = generate();
+  const runtimeOutputFlag = process.argv.indexOf("--runtime-header");
+  if (runtimeOutputFlag !== -1) {
+    const destination = process.argv[runtimeOutputFlag + 1];
+    if (!destination)
+      throw new Error("--runtime-header requires a local output path");
+    const header = runtimeHeader(metadata);
+    fs.mkdirSync(path.dirname(destination), { recursive: true });
+    if (!fs.existsSync(destination) || fs.readFileSync(destination, "utf8") !== header)
+      fs.writeFileSync(destination, header);
+    console.log(
+      "Native completion metadata generated from the public runtime catalog.",
+    );
+    return;
+  }
+  const text = JSON.stringify(metadata, null, 2) + "\n";
+  if (process.argv.includes("--report")) {
+    const previous = JSON.parse(fs.readFileSync(output, "utf8"));
+    console.log(JSON.stringify(catalogChanges(previous, metadata), null, 2));
+    return;
+  }
+  require("./generate-grammar")(metadata, process.argv.includes("--check"));
   if (process.argv.includes("--check")) {
     if (!fs.existsSync(output) || fs.readFileSync(output, "utf8") !== text) {
       console.error(
-        "Public library metadata is stale. Run npm run metadata:generate.",
+        "Public library metadata is stale. Run npm run generate:metadata.",
       );
       process.exitCode = 1;
     } else console.log("Public JLScript library metadata is current.");
   } else {
     fs.mkdirSync(path.dirname(output), { recursive: true });
-    fs.writeFileSync(output, text);
-    const metadata = JSON.parse(text);
+    const previous = fs.existsSync(output) ? fs.readFileSync(output, "utf8") : null;
+    if (previous && previous !== text) {
+      const changes = catalogChanges(JSON.parse(previous), metadata);
+      console.log(`Contrato público: +${changes.added.length}, -${changes.removed.length}, ${changes.changed.length} assinaturas alteradas.`);
+    }
+    if (previous !== text)
+      fs.writeFileSync(output, text);
     console.log(
       `Public metadata: ${metadata.imports.length} imports, ${Object.keys(metadata.types).length} object types, ${Object.keys(metadata.builtins).length} builtins.`,
     );
     for (const warning of warnings) console.warn(warning);
   }
 }
-module.exports = { generate, tokenize, args, extractModule };
+module.exports = { generate, tokenize, args, extractModule, runtimeHeader };

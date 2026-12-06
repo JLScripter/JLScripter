@@ -1,0 +1,4 @@
+va mensagem = "falha"
+mensagem.style {
+    coor: #fff
+}

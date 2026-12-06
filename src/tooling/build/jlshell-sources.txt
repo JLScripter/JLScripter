@@ -1,0 +1,16 @@
+src/application/cli/terminal/background_process.cpp
+src/application/cli/terminal/package_adapters.cpp
+src/application/cli/command_router.cpp
+src/application/cli/console_win32.cpp
+src/application/cli/repl/bracket_matcher.cpp
+src/application/cli/repl/line_buffer.cpp
+src/application/cli/repl/line_editor.cpp
+src/application/cli/repl/line_renderer.cpp
+src/application/cli/repl/prompt_renderer.cpp
+src/application/cli/repl_history.cpp
+src/application/cli/terminal/terminal_backend.cpp
+src/application/cli/terminal/terminal_output.cpp
+src/application/cli/terminal/vt_input.cpp
+src/application/cli/theme/theme_manager.cpp
+src/application/cli/user_paths.cpp
+src/platform/external_process.cpp

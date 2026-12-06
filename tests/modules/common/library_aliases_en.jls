@@ -8,7 +8,7 @@ let csvPath = root + "/items.csv"
 let dbPath = root + "/items.db"
 
 if(file.folder.exists(root)) {
-    file.folder.delete(root)
+    file.folder.delete(root, {recursive: true})
 }
 file.folder.create(root)
 file.write(textPath, "A")
@@ -26,7 +26,7 @@ env.remove("JLS_ALIAS_E2E")
 
 csv.write(csvPath, [{ name: "Ana", age: 20 }], { separator: ";" })
 let rows = csv.read(csvPath, { separator: ";" })
-test.equal(rows[1].name, "Ana")
+test.equal(rows[0].name, "Ana")
 
 let db = database.sqlite(dbPath)
 db.execute("CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT)")
@@ -57,5 +57,5 @@ file.delete(textPath)
 file.delete(movedPath)
 file.delete(csvPath)
 file.delete(dbPath)
-file.folder.delete(root)
+file.folder.delete(root, {recursive: true})
 show("ALIASES_EN_OK")

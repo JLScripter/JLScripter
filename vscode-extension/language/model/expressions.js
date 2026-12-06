@@ -18,6 +18,11 @@ const continuing = new Set([
   ".",
   ",",
   ":",
+  ">>",
+  "<<",
+  "<<<",
+  ">>>",
+  "->",
 ]);
 function expressionEnd(
   model,
@@ -54,8 +59,23 @@ function parseExpression(model, start, end, depth = 0) {
   const { code, pairs } = model,
     first = code[start];
   if (!first) return null;
+  const pipes = [];
+  for (let i = start; i < end; i++) {
+    if (["(", "[", "{"].includes(code[i].value) && pairs.has(i)) i = pairs.get(i);
+    else if (code[i].value === ">>") pipes.push(i);
+  }
+  if (pipes.length) {
+    const boundaries = [...pipes, end];
+    return {kind:"pipeline", input:parseExpression(model,start,pipes[0],depth+1),
+      stages:pipes.map((at,index)=>parseExpression(model,at+1,boundaries[index+1],depth+1)),
+      start:first.offset,end:code[end-1]?.end};
+  }
   let node,
     cursor = start + 1;
+  if (["aguarda","await"].includes(first.value))
+    return {kind:"await",operand:parseExpression(model,start+1,end,depth+1)};
+  if (["fluxo","async"].includes(first.value) && code[start+1]?.value === "func")
+    return parseExpression(model,start+1,end,depth+1);
   if (first.kind === "string")
     node = { kind: "literal", type: "string", value: first.literal };
   else if (first.kind === "number")
@@ -76,6 +96,8 @@ function parseExpression(model, start, end, depth = 0) {
   } else if (first.value === "(") {
     const close = pairs.get(start);
     if (close !== undefined) {
+      if (code[close + 1]?.value === "->")
+        return { kind: "function", paren: start };
       node = parseExpression(model, start + 1, close, depth + 1);
       cursor = close + 1;
     }
@@ -103,8 +125,16 @@ function parseExpression(model, start, end, depth = 0) {
     cursor = close + 1;
   } else if (first.value === "[") {
     const close = pairs.get(start) ?? end;
+    const elements=[];
+    for (let i=start+1;i<close;) {
+      const finish=expressionEnd(model,i,close,true);
+      elements.push(parseExpression(model,i,finish,depth+1));
+      if (finish<=i || code[finish]?.value!==",") break;
+      i=finish+1;
+    }
     node = {
       kind: "list",
+      elements,
       element: parseExpression(
         model,
         start + 1,
@@ -132,7 +162,14 @@ function parseExpression(model, start, end, depth = 0) {
     } else if (token.value === "(") {
       const close = pairs.get(cursor);
       if (close === undefined) break;
-      node = { kind: "call", callee: node };
+      let argumentCount = 0;
+      for (let argument = cursor + 1; argument < close;) {
+        argumentCount++;
+        const finish = expressionEnd(model, argument, close, true);
+        if (finish <= argument || code[finish]?.value !== ",") break;
+        argument = finish + 1;
+      }
+      node = { kind: "call", callee: node, argumentCount };
       cursor = close + 1;
     } else if (token.value === "[") {
       const close = pairs.get(cursor);

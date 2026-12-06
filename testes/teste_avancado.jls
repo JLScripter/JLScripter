@@ -1,0 +1,20 @@
+import [#ui, #style];
+va app = ui.janela();
+va total = 0;
+func aumentar() { total = total + 1; }
+app.ui({
+    main(classe="painel") {
+        h1 = "JLScript V3"
+        p(id="total") = total * 2
+        button(click=aumentar) = "Aumentar"
+    }
+});
+app.style({
+    .painel {
+        display = "grid";
+        gap = 16px;
+        raio = 12px;
+        gridTemplateColumns = "1fr";
+    }
+});
+app.abrir();

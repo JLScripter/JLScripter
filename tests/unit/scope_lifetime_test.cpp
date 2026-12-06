@@ -2,6 +2,7 @@
 #include "runtime/core/function.hpp"
 #include "runtime/core/native_object.hpp"
 #include "runtime/core/byte_buffer.hpp"
+#include "runtime/core/list.hpp"
 #include <iostream>
 #include <stdexcept>
 
@@ -26,6 +27,18 @@ int main()
 {
     try
     {
+        std::weak_ptr<List> textList;
+        Value alias;
+        {
+            auto storage = std::make_shared<List>();
+            storage->adicionar(Value::fromString("owned String result"));
+            textList = storage;
+            const auto result = Value::fromOwnedLista(storage);
+            alias = result;
+        }
+        check(!textList.expired() && alias.lista->tamanho() == 1, "String list lost its owner during Value copy");
+        alias = Value::null();
+        check(textList.expired(), "String list ownership leaked after the final Value was released");
         Scope root;
         {
             Scope child(&root);

@@ -1,6 +1,11 @@
 #include "runtime/interpreter/interpreter.hpp"
 #include "std/style/style_object.hpp"
 #include "std/ui/ui_element.hpp"
+#include "std/ui/ui_schema.hpp"
+#include "std/style/style_sheet.hpp"
+#include "std/style/style_module.hpp"
+#include "runtime/core/function.hpp"
+#include "runtime/concurrency/async_value.hpp"
 #include <algorithm>
 #include <cmath>
 #include <initializer_list>
@@ -11,137 +16,118 @@ Value Interpreter::visitarStyleLength(StyleLengthNode *node)
     const Value amount = visitar(node->quantidade);
     if (amount.tipo != ValueType::NUMBER || !std::isfinite(amount.numero))
         throw std::runtime_error("StyleUnitError: a medida exige um número finito.");
-    static const std::unordered_map<std::string, StyleUnit> units = {
-        {"px", StyleUnit::PX}, {"%", StyleUnit::PERCENT}, {"vh", StyleUnit::VH}, {"vw", StyleUnit::VW}, {"rem", StyleUnit::REM}, {"em", StyleUnit::EM}};
-    const auto found = units.find(node->unidade);
-    if (found == units.end())
+    StyleUnit unit;
+    if (!styleUnit(node->unidade, unit))
         throw std::runtime_error("StyleUnitError: unidade desconhecida '" + node->unidade + "'.");
-    return Value::fromStyleLength(amount.numero, found->second);
+    return Value::fromStyleLength(amount.numero, unit);
 }
 
 Value Interpreter::visitarUIElement(UIElementNode *node)
 {
+    const auto &definition = UIElements::require(node->elementType);
     std::vector<std::shared_ptr<UIElement>> children;
-    for (UIElementNode *child : node->children)
-    {
-        const Value item = visitarUIElement(child);
-        children.push_back(std::static_pointer_cast<UIElement>(item.nativo));
-    }
+    for (auto *child : node->children)
+        children.push_back(std::static_pointer_cast<UIElement>(visitarUIElement(child).nativo));
     std::string content;
+    std::shared_ptr<const StyleMetadata> contentStyle;
     if (node->value)
     {
-        const Value value = visitar(node->value);
+        const auto value = visitar(node->value);
         if (value.tipo != ValueType::STRING)
-            throw std::runtime_error("UIElementError: text e button exigem texto.");
+            throw std::runtime_error("UIElementError: conteudo de '" + node->elementType + "' exige texto.");
         content = value.texto;
+        contentStyle = value.style;
     }
-    static const std::unordered_set<std::string> textLeafTypes = {
-        "button", "h1", "h2", "h3", "h4", "h5", "h6", "p", "span", "label",
-        "small", "strong", "b", "em", "i", "u", "mark", "del", "ins", "sub", "sup",
-        "blockquote", "pre", "code", "kbd", "samp", "link", "a", "figcaption", "li",
-        "dt", "dd", "legend", "output", "summary", "caption", "th", "td", "badge"};
-    if (textLeafTypes.count(node->elementType) && content.empty())
+    std::unordered_map<std::string, Value> attributes;
+    std::unordered_map<std::string, std::function<void(const Value &)>> events;
+    for (const auto &item : node->attributes)
+    {
+        const auto name = UIElements::attributeName(item.name);
+        const auto kind = UIElements::attribute(node->elementType, name);
+        Value value = visitar(item.value);
+        const bool valid = UIElements::validAttributeValue(kind, value);
+        if (kind == UIElements::AttributeKind::Event && valid)
+        {
+            if (value.funcao->getParametros().size() > 1)
+                throw std::runtime_error("UIAttributeError: handler '" + name + "' recebe zero ou um evento.");
+            // Retain the closure and invoke it on this interpreter's owner thread.
+            events[name] = [this, handler = value](const Value &event)
+            {
+                const auto result = handler.funcao->getParametros().empty()
+                    ? executarFunctionValue(handler.funcao, std::vector<Value>{})
+                    : executarFunctionValue(handler.funcao, std::vector<Value>{event});
+                if (result.tipo == ValueType::NATIVE_OBJECT)
+                    if (const auto pending = std::dynamic_pointer_cast<AsyncValue>(result.nativo))
+                        asyncContext->await(pending);
+            };
+        }
+        if (!valid)
+            throw std::runtime_error("UIAttributeError: valor de tipo invalido em '" + name + "' de " + node->elementType + ".");
+        if (name == "id" && value.texto.empty())
+            throw std::runtime_error("UIIdError: id nao pode ser vazio.");
+        if (name == "type" && node->elementType == "input")
+            value = Value::fromString(UIElements::inputType(value.texto));
+        if (name == "src" && (node->elementType == "img" || node->elementType == "image") && !sourceStack.empty())
+        {
+            const auto path = std::filesystem::u8path(value.texto);
+            if (path.is_relative())
+                value = Value::fromString((sourceStack.back().parent_path() / path).lexically_normal().u8string());
+        }
+        if (kind != UIElements::AttributeKind::Event)
+            attributes.emplace(name, value);
+    }
+    if (content.empty() && definition.allowsText)
     {
         const auto label = std::find_if(children.begin(), children.end(), [](const auto &child)
-                                        { return child && child->elementType == "text"; });
-        if (label != children.end())
+                                        { return child->elementType == "text" && child->attributes.empty() && child->events.empty() && child->children.empty(); });
+        if (label != children.end() && definition.renderer != UIElements::Renderer::Container)
         {
             content = (*label)->text;
             children.erase(label);
         }
     }
-    static const std::unordered_map<std::string, std::string> aliases = {
-        {"classe", "class"}, {"desabilitado", "disabled"}, {"obrigatorio", "required"}, {"somenteLeitura", "readonly"}, {"selecionado", "selected"}, {"oculto", "hidden"}, {"multiplo", "multiple"}, {"focoAutomatico", "autofocus"}, {"tipo", "type"}, {"marcado", "checked"}, {"espacoReservado", "placeholder"}, {"estilo", "style"}, {"aberto", "open"}, {"valor", "value"}, {"minimo", "min"}, {"maximo", "max"}, {"rotuloAcessivel", "ariaLabel"}, {"descricaoAcessivel", "ariaDescription"}, {"indiceTab", "tabIndex"}};
-    static const std::unordered_set<std::string> booleanAttributes = {
-        "disabled", "required", "readonly", "selected", "hidden", "multiple", "autofocus", "checked", "open"};
-    const auto attributeAllowed = [&](const std::string &name)
+    if (!content.empty() && definition.renderer == UIElements::Renderer::Container)
     {
-        const std::string &type = node->elementType;
-        if (name == "class" || name == "id" || name == "style" || name == "hidden" || name == "role" ||
-            name == "ariaLabel" || name == "ariaDescription" || name == "tabIndex" || name == "title")
-            return true;
-        if (name == "disabled")
-            return type == "input" || type == "textarea" || type == "select" || type == "button" || type == "checkbox" || type == "radio" || type == "switch";
-        if (name == "required" || name == "readonly")
-            return type == "input" || type == "textarea" || type == "select";
-        if (name == "selected")
-            return type == "option";
-        if (name == "checked")
-            return type == "checkbox" || type == "radio" || type == "switch";
-        if (name == "multiple")
-            return type == "input" || type == "select";
-        if (name == "autofocus")
-            return type == "input" || type == "textarea" || type == "select" || type == "button" || type == "checkbox" || type == "radio" || type == "switch";
-        if (name == "type")
-            return type == "input" || type == "button";
-        if (name == "placeholder")
-            return type == "input" || type == "textarea";
-        if (name == "open")
-            return type == "details" || type == "dialog";
-        if (name == "href" || name == "target" || name == "rel")
-            return type == "link" || type == "a";
-        if (name == "value" || name == "min" || name == "max")
-            return type == "input" || type == "option" || type == "progress" || type == "meter";
-        return false;
-    };
-    std::unordered_map<std::string, Value> attributes;
-    for (const auto &attribute : node->attributes)
-    {
-        const auto alias = aliases.find(attribute.name);
-        const std::string name = alias == aliases.end() ? attribute.name : alias->second;
-        if (name != "class" && name != "id" && name != "style" && name != "type" && name != "placeholder" &&
-            name != "role" && name != "ariaLabel" && name != "ariaDescription" && name != "tabIndex" && name != "title" &&
-            name != "href" && name != "target" && name != "rel" && name != "value" && name != "min" && name != "max" &&
-            !booleanAttributes.count(name))
-            throw std::runtime_error("UIAttributeError: atributo desconhecido '" + attribute.name + "'.");
-        if (!attributeAllowed(name))
-            throw std::runtime_error("UIAttributeError: o atributo '" + name + "' não é compatível com " + node->elementType + ".");
-        const Value value = visitar(attribute.value);
-        if (booleanAttributes.count(name) && value.tipo != ValueType::BOOLEAN)
-            throw std::runtime_error("UIAttributeError: '" + name + "' exige booleano.");
-        if ((name == "class" || name == "id" || name == "type" || name == "placeholder" || name == "role" ||
-             name == "ariaLabel" || name == "ariaDescription" || name == "title" || name == "href" || name == "target" || name == "rel") &&
-            value.tipo != ValueType::STRING)
-            throw std::runtime_error("UIAttributeError: '" + name + "' exige texto.");
-        if ((name == "tabIndex" || name == "value" || name == "min" || name == "max") && value.tipo != ValueType::NUMBER && value.tipo != ValueType::STRING)
-            throw std::runtime_error("UIAttributeError: '" + name + "' exige número ou texto.");
-        if (name == "style" &&
-            (value.tipo != ValueType::NATIVE_OBJECT ||
-             !std::dynamic_pointer_cast<StyleObject>(value.nativo)))
-            throw std::runtime_error("UIAttributeError: 'style/estilo' exige um objeto criado por style({...}).");
-        attributes[name] = value;
+        children.insert(children.begin(), std::make_shared<UIElement>("text", content,
+                                                                      std::unordered_map<std::string, Value>{}, std::vector<std::shared_ptr<UIElement>>{}));
+        content.clear();
     }
-    const auto onlyChildren = [&](std::initializer_list<const char *> allowed)
+    auto element = std::make_shared<UIElement>(node->elementType, content, std::move(attributes), std::move(children), std::move(contentStyle));
+    element->events = std::move(events);
+    if (node->elementType == "root")
     {
-        for (const auto &child : children)
+        element->service = [this] {
+            asyncContext->pump();
+            tempoRuntime.esperar(0);
+        };
+        if (!sourceStack.empty())
+            element->sourceDirectory = sourceStack.back().parent_path().u8string();
+        std::unordered_set<std::string> ids;
+        const auto validate = [&](const auto &self, const std::shared_ptr<UIElement> &current) -> void
         {
-            bool valid = false;
-            for (const char *type : allowed)
-                if (child->elementType == type)
-                {
-                    valid = true;
-                    break;
-                }
-            if (!valid)
-                throw std::runtime_error("UIElementError: '" + child->elementType + "' não pode ser filho de " + node->elementType + ".");
-        }
-    };
-    if (node->elementType == "table")
-        onlyChildren({"caption", "colgroup", "thead", "tbody", "tfoot", "tr"});
-    else if (node->elementType == "thead" || node->elementType == "tbody" || node->elementType == "tfoot")
-        onlyChildren({"tr"});
-    else if (node->elementType == "tr")
-        onlyChildren({"th", "td"});
-    else if (node->elementType == "ul" || node->elementType == "ol")
-        onlyChildren({"li"});
-    else if (node->elementType == "select")
-        onlyChildren({"option", "optgroup"});
-    else if (node->elementType == "optgroup")
-        onlyChildren({"option"});
-    if ((node->elementType == "input" || node->elementType == "textarea" || node->elementType == "checkbox" || node->elementType == "radio" ||
-         node->elementType == "switch" || node->elementType == "br" || node->elementType == "hr" || node->elementType == "separator" ||
-         node->elementType == "progress" || node->elementType == "meter") &&
-        !children.empty())
-        throw std::runtime_error("UIElementError: '" + node->elementType + "' não aceita elementos filhos.");
-    return Value::fromNative(std::make_shared<UIElement>(node->elementType, std::move(content), std::move(attributes), std::move(children)));
+            const auto id = current->attributes.find("id");
+            if (id != current->attributes.end() && !ids.insert(id->second.texto).second)
+                throw std::runtime_error("UIIdError: o id '" + id->second.texto + "' ja esta sendo usado por outro elemento.");
+            for (const auto &child : current->children)
+                self(self, child);
+        };
+        validate(validate, element);
+    }
+    return Value::fromNative(element);
+}
+
+Value Interpreter::visitarStyleSheet(StyleSheetNode *node)
+{
+    std::vector<StyleSheet::Rule> rules;
+    for (const auto &rule : node->rules)
+    {
+        const auto value = visitarObject(rule.declarations);
+        auto kind = StyleSheet::Selector::Element;
+        if (rule.kind == StyleSheetNode::SelectorKind::Class)
+            kind = StyleSheet::Selector::Class;
+        if (rule.kind == StyleSheetNode::SelectorKind::Id)
+            kind = StyleSheet::Selector::Id;
+        rules.push_back({kind, rule.name, StyleModule::criarEstilo(value.objeto), rule.pseudo});
+    }
+    return Value::fromNative(std::make_shared<StyleSheet>(std::move(rules)));
 }

@@ -30,10 +30,21 @@ struct ExecutionResult
 class ExecutionEngine
 {
 public:
-    ExecutionResult executeFile(const std::filesystem::path& path, const ExecutionOptions& options = {});
-    ExecutionResult executeSource(const std::string& source, const std::string& sourceName,
-                                  const ExecutionOptions& options = {});
+    explicit ExecutionEngine(bool restricted = false)
+        : restrictedExecution(restricted), interpreter(std::make_unique<Interpreter>(restricted)) {}
+    void resetSession();
+    void setSessionLimits(std::size_t sourceBytes, std::size_t astNodes);
+    std::vector<SessionBinding> sessionBindings() { return interpreter->sessionBindings(); }
+    Value sessionValue(const std::string &name) { return interpreter->sessionValue(name); }
+    std::vector<std::string> completionCandidates(const std::string &receiver = "") { return interpreter->candidatosCompletamento(receiver); }
+    ExecutionResult executeFile(const std::filesystem::path &path, const ExecutionOptions &options = {});
+    ExecutionResult executeFileInSession(const std::filesystem::path &path, const ExecutionOptions &options = {});
+    ExecutionResult executeSource(const std::string &source, const std::string &sourceName,
+                                  const ExecutionOptions &options = {});
 
 private:
-    Interpreter interpreter;
+    ExecutionResult executeFileInContext(const std::filesystem::path &path, const ExecutionOptions &options);
+    std::size_t sourceLimit = 0, nodeLimit = 0, adoptedSourceBytes = 0, adoptedNodes = 0;
+    bool restrictedExecution = false;
+    std::unique_ptr<Interpreter> interpreter;
 };

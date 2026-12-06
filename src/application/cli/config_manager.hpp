@@ -3,9 +3,11 @@
 #include <string>
 #include <vector>
 #include "application/cli/theme/theme_manager.hpp"
+#include "application/cli/repl/terminal_settings.hpp"
 
 struct JlsConfig
 {
+    jls::repl::TerminalSettings terminal;
     std::string tema = "dark";
     bool noColor = false;
     bool updateCheck = true;
@@ -16,7 +18,6 @@ struct JlsConfig
     std::string aiTypingSpeed = "normal";
     bool aiSpinner = true;
     bool aiEmoji = true;
-    std::string aiProfile = "assisted";
     std::string aiLanguage = "auto";
     std::string aiDiagnostics = "both";
     bool aiAgentEnabled = true;
@@ -34,12 +35,6 @@ struct JlsConfig
     bool aiSuggestions = true;
     bool aiAutoExplain = true;
     bool aiAutoFix = false;
-    bool aiContextMemory = true;
-    bool aiEntityMemory = true;
-    bool aiAvoidRepetition = true;
-    bool aiAcknowledge = true;
-    bool aiFollowUp = true;
-    bool aiRuleInspector = false;
     bool aiVerbose = false;
 };
 

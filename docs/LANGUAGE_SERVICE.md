@@ -165,7 +165,7 @@ build/jls.exe lint; Extension Host real do VS Code 1.140.0 PASS, 17 cenários,
 incluindo namespaces separados, troca/remoção de imports, alias, declaração e
 prévia formatada, SQLite, hover/signature/definition/references/rename, imports
 locais, workspace symbols, diagnósticos/semantic tokens e configurações.
-Relatório: vscode-extension/tests/artifacts/extension-host.json.
+Relatório: tests/editor/artifacts/extension-host.json.
 
 O runner usa perfil isolado, normaliza CRLF nos assertions e aguarda a atualização
 TextDocument via RPC. MarkdownString deve ser verificado por `.value`, não por

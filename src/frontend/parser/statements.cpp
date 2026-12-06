@@ -9,7 +9,10 @@
 
 ASTNode *Parser::statement()
 {
-    if (verificar(TokenType::TRY))
+    RecursionGuard guard(profundidadeEstrutural);
+    if(contextual(TokenType::THROW))
+    {avancar();auto *value=expressao();aceitar(TokenType::PONTO_VIRGULA);return criarNo<ThrowNode>(value);}
+    if (verificar(TokenType::TRY) || (contextual(TokenType::TRY)&&proximo(TokenType::CHAVE_ABRE)))
         return tryStatement();
 
     if (verificar(TokenType::IF))
@@ -41,24 +44,25 @@ ASTNode *Parser::statement()
 
 ASTNode *Parser::tryStatement()
 {
-    const Token start = consumir(TokenType::TRY);
+    const Token start = atual(); avancar();
     const bool portuguese = start.lexema == "tente";
+    const bool modern = start.lexema == "tenta";
     ASTNode *body = bloco();
     ASTNode *handler = nullptr;
     ASTNode *finalizer = nullptr;
     std::string name;
-    if (verificar(TokenType::CATCH))
+    if (verificar(TokenType::CATCH) || contextual(TokenType::CATCH))
     {
-        validarIdioma(portuguese, atual(), "catch", "capture");
+        if(!modern && !contextual(TokenType::CATCH))validarIdioma(portuguese, atual(), "catch", "capture");
         avancar();
         consumir(TokenType::PARENTESE_ABRE, "Esperado '(' no catch/capture.");
         name = consumir(TokenType::IDENTIFICADOR, "Esperado nome do erro.").lexema;
         consumir(TokenType::PARENTESE_FECHA, "Esperado ')' no catch/capture.");
         handler = bloco();
     }
-    if (verificar(TokenType::FINALLY))
+    if (verificar(TokenType::FINALLY) || contextual(TokenType::FINALLY))
     {
-        validarIdioma(portuguese, atual(), "finally", "finalmente");
+        if(!modern && !contextual(TokenType::FINALLY))validarIdioma(portuguese, atual(), "finally", "finalmente");
         avancar();
         finalizer = bloco();
     }
@@ -74,7 +78,7 @@ ASTNode *Parser::tryStatement()
 
 ASTNode *Parser::bloco()
 {
-
+    RecursionGuard guard(profundidadeEstrutural);
     consumir(
         TokenType::CHAVE_ABRE,
         "Esperado '{'.");
@@ -101,6 +105,13 @@ ASTNode *Parser::bloco()
 // IF
 //=====================================
 
+ASTNode *Parser::expressaoCondicional()
+{
+    struct Restore { bool &state; bool value; ~Restore() { state = value; } } restore{contextoCondicional, contextoCondicional};
+    contextoCondicional = true;
+    return expressao();
+}
+
 ASTNode *Parser::condicional()
 {
 
@@ -109,7 +120,7 @@ ASTNode *Parser::condicional()
         TokenType::PARENTESE_ABRE,
         "Esperado '(' após if.");
 
-    ASTNode *condicao = expressao();
+    ASTNode *condicao = expressaoCondicional();
 
     consumir(
         TokenType::PARENTESE_FECHA,
@@ -157,12 +168,13 @@ ASTNode *Parser::enquanto()
         TokenType::PARENTESE_ABRE,
         "Esperado '(' após while.");
 
-    ASTNode *condicao = expressao();
+    ASTNode *condicao = expressaoCondicional();
 
     consumir(
         TokenType::PARENTESE_FECHA,
         "Esperado ')'.");
 
+    ControlContext context(*this, ControlContext::Loop);
     ASTNode *corpo = statement();
 
     return criarNo<WhileNode>(
@@ -206,7 +218,7 @@ ASTNode *Parser::para()
 
     if (!verificar(TokenType::PONTO_VIRGULA))
     {
-        condicao = expressao();
+        condicao = expressaoCondicional();
     }
 
     consumir(TokenType::PONTO_VIRGULA);
@@ -219,6 +231,7 @@ ASTNode *Parser::para()
         TokenType::PARENTESE_FECHA,
         "Esperado ')' após o for.");
 
+    ControlContext context(*this, ControlContext::Loop);
     ASTNode *corpo = statement();
 
     return criarNo<ForNode>(
@@ -235,13 +248,16 @@ ASTNode *Parser::para()
 ASTNode *Parser::retornar()
 {
 
-    consumir(TokenType::RETORNE);
+    const auto token = consumir(TokenType::RETORNE);
+    if (!contextoFuncao)
+        throw JLRuntimeError(JLErrorCode::SYNTAX, "Linha " + std::to_string(token.linha) +
+            " Coluna " + std::to_string(token.coluna) + ": return/retorne exige uma funcao.", "return");
 
     ASTNode *valor = nullptr;
 
     if (
         !verificar(TokenType::PONTO_VIRGULA) &&
-        !verificar(TokenType::CHAVE_FECHA))
+        !verificar(TokenType::CHAVE_FECHA) && !terminou())
     {
         valor = expressao();
     }
@@ -278,7 +294,9 @@ ASTNode *Parser::switchStatement()
         TokenType::CHAVE_ABRE,
         "Esperado '{'.");
 
+    ControlContext context(*this, ControlContext::Switch);
     std::vector<CaseNode *> casos;
+    bool possuiPadrao = false;
 
     while (!verificar(TokenType::CHAVE_FECHA) && !terminou())
     {
@@ -291,6 +309,10 @@ ASTNode *Parser::switchStatement()
 
         if (aceitar(TokenType::DEFAULT))
         {
+            if (possuiPadrao)
+                throw JLRuntimeError(JLErrorCode::SYNTAX, "Linha " + std::to_string(anterior().linha) +
+                    " Coluna " + std::to_string(anterior().coluna) + ": switch/escolha aceita apenas um default/padrao.", "switch");
+            possuiPadrao = true;
             padrao = true;
         }
 
@@ -343,7 +365,10 @@ ASTNode *Parser::switchStatement()
 
 ASTNode *Parser::breakStatement()
 {
-    consumir(TokenType::BREAK);
+    const auto token = consumir(TokenType::BREAK);
+    if (!contextoLoop && !contextoSwitch)
+        throw JLRuntimeError(JLErrorCode::SYNTAX, "Linha " + std::to_string(token.linha) +
+            " Coluna " + std::to_string(token.coluna) + ": break/pare exige um loop ou switch/escolha na mesma funcao.", "break");
 
     aceitar(TokenType::PONTO_VIRGULA);
 
@@ -352,7 +377,10 @@ ASTNode *Parser::breakStatement()
 
 ASTNode *Parser::continueStatement()
 {
-    consumir(TokenType::CONTINUE);
+    const auto token = consumir(TokenType::CONTINUE);
+    if (!contextoLoop)
+        throw JLRuntimeError(JLErrorCode::SYNTAX, "Linha " + std::to_string(token.linha) +
+            " Coluna " + std::to_string(token.coluna) + ": continue/continuar exige um loop na mesma funcao.", "continue");
 
     aceitar(TokenType::PONTO_VIRGULA);
 

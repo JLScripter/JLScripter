@@ -95,6 +95,13 @@ public:
         while (processarUma()) {}
     }
 
+    void descartarPendentes()
+    {
+        std::deque<Task> discarded;
+        { std::lock_guard<std::mutex> lock(mutex_); discarded.swap(fila_); }
+        // Release captured resources outside the mutex, without running callbacks.
+    }
+
     void parar()
     {
         {

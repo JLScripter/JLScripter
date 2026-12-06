@@ -13,8 +13,8 @@ mostrar(banco.alterados())
 
 va usuarios = banco.buscar("SELECT id, nome, idade FROM usuarios")
 mostrar(usuarios.tamanho())
-mostrar(usuarios[1].nome)
-mostrar(usuarios[1].idade)
+mostrar(usuarios[0].nome)
+mostrar(usuarios[0].idade)
 
 banco.iniciar()
 banco.executar("INSERT INTO usuarios (nome, idade) VALUES (?, ?)", ["Cancelar", 99])

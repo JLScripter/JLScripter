@@ -1,4 +1,5 @@
 #pragma once
+#include "diagnostics/runtime_error.hpp"
 
 #include <functional>
 #include <string>
@@ -8,12 +9,15 @@ class Function;
 class Module;
 class Value;
 
-class CliModule
-{
+inline JLRuntimeError cliArgumentError(const std::string &message) {
+  return JLRuntimeError(JLErrorCode::ARGUMENT, message, "cli");
+}
+
+class CliModule {
 public:
-    using Callback = std::function<Value(const std::vector<Value> &)>;
-    using CallbackFactory = std::function<Callback(Function *)>;
-    static Module *criar(CallbackFactory criarCallback);
-    static void definirArgumentos(const std::vector<std::string> &argumentos);
-    static std::vector<std::string> argumentos();
+  using Callback = std::function<Value(const std::vector<Value> &)>;
+  using CallbackFactory = std::function<Callback(Function *)>;
+  static Module *criar(CallbackFactory criarCallback);
+  static void definirArgumentos(const std::vector<std::string> &argumentos);
+  static std::vector<std::string> argumentos();
 };

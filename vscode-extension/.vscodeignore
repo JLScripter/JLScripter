@@ -7,5 +7,10 @@ tests/**
 scripts/**
 dist/**
 *.tmp
+**/*.bak
+images/brand-wordmark.png
 .jls-cache/**
 .pytest_cache/**
+**/.env
+**/.env.*
+**/*.gguf

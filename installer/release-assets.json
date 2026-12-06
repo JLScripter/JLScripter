@@ -1,72 +1,54 @@
-{
-  "product": "JLScript",
-  "version": "3.2.0",
-  "build": 146,
-  "channel": "stable",
-  "releaseDate": "2026-10-07",
-  "releaseTag": "v3.2.0",
-  "repository": "eohlczinn/JLScript",
-  "authenticodeRequired": true,
-  "manifest": "manifest.json",
-  "assets": [
-    {
-      "name": "JLScript-3.2.0-windows-x64-setup.exe",
-      "bytes": 9892116,
-      "sha256": "261d249d6e653a0308ccba6385bb0522c2146d2623febf6c92be0720c16d804b",
-      "sha512": "6e0c92b521ff862cb4387e2610ab40ce61b92510f520fbfdc8b41fecfa90dca46fa284dfb84ecf9ddc69537586f5b5c0e144baed708e0c6bb636b442ac5d8ebd"
-    },
-    {
-      "name": "JLScript-3.2.0-windows-x64.zip",
-      "bytes": 11324297,
-      "sha256": "f7a0a776de143aff69e3260d6593344f59bf4cb73657887c9567a27b8a7a5912",
-      "sha512": "203c386d5b13bfa9979c381e7af38f8ded61ffb41eaccf8a29377f02aca855ead87a467d95b0b442e22faaeaffc59ea3bde942157a8bea85a27656d5243ceb6c"
-    },
-    {
-      "name": "SBOM.cdx.json",
-      "bytes": 278250,
-      "sha256": "060fb15fbb0e1e15b83a755bc361eacea25a2d24d804ec904034cf608930d649",
-      "sha512": "b9de276c5edb70b3b3311788f1afd9e013ef9dfe2d63225cf13f5bb70a5ce0375260e2f1e7fc04c0195d2618f9a90d24eadafa7a7d1a3d97e0791b575bb5e19a"
-    }
-  ],
-  "platforms": [
-    {
-      "installer": "JLScript-3.2.0-windows-x64-setup.exe",
-      "platform": "windows-x64",
-      "runtime": "cpp",
-      "size": 9892116,
-      "sha256": "261d249d6e653a0308ccba6385bb0522c2146d2623febf6c92be0720c16d804b",
-      "sha512": "6e0c92b521ff862cb4387e2610ab40ce61b92510f520fbfdc8b41fecfa90dca46fa284dfb84ecf9ddc69537586f5b5c0e144baed708e0c6bb636b442ac5d8ebd",
-      "url": "https://github.com/eohlczinn/JLScript/releases/download/v3.2.0/JLScript-3.2.0-windows-x64-setup.exe",
-      "minWindows": "10",
-      "channel": "stable",
-      "version": "3.2.0",
-      "build": 146
-    },
-    {
-      "installer": "JLScript-3.2.0-windows-x64.zip",
-      "platform": "windows-x64-portable",
-      "runtime": "cpp",
-      "size": 11324297,
-      "sha256": "f7a0a776de143aff69e3260d6593344f59bf4cb73657887c9567a27b8a7a5912",
-      "sha512": "203c386d5b13bfa9979c381e7af38f8ded61ffb41eaccf8a29377f02aca855ead87a467d95b0b442e22faaeaffc59ea3bde942157a8bea85a27656d5243ceb6c",
-      "url": "https://github.com/eohlczinn/JLScript/releases/download/v3.2.0/JLScript-3.2.0-windows-x64.zip",
-      "minWindows": "10",
-      "channel": "stable",
-      "version": "3.2.0",
-      "build": 146
-    },
-    {
-      "installer": "SBOM.cdx.json",
-      "platform": "metadata",
-      "runtime": "cpp",
-      "size": 278250,
-      "sha256": "060fb15fbb0e1e15b83a755bc361eacea25a2d24d804ec904034cf608930d649",
-      "sha512": "b9de276c5edb70b3b3311788f1afd9e013ef9dfe2d63225cf13f5bb70a5ce0375260e2f1e7fc04c0195d2618f9a90d24eadafa7a7d1a3d97e0791b575bb5e19a",
-      "url": "https://github.com/eohlczinn/JLScript/releases/download/v3.2.0/SBOM.cdx.json",
-      "minWindows": null,
-      "channel": "stable",
-      "version": "3.2.0",
-      "build": 146
-    }
-  ]
+﻿{
+    "product":  "JLScript",
+    "version":  "4.2.0",
+    "build":  146,
+    "channel":  "stable",
+    "releaseDate":  "2026-10-07",
+    "releaseTag":  "v4.2.0",
+    "repository":  "JLScripter/JLScripter",
+    "access":  "private",
+    "authenticodeRequired":  true,
+    "manifest":  "manifest.json",
+    "assets":  [
+                   {
+                       "name":  "JLScript-4.2.0-windows-x64-setup.exe",
+                       "bytes":  11770858,
+                       "sha256":  "9e6dd23e698e40242953f515b15818a3da9664c633fbd60161c20403d3eb47a0",
+                       "sha512":  "14fc8a3add911f3063ae38a73e86406a7cddf20d456f7d7f771d5bafdd410ea4aa8f828cba8b11015bc1a12d0a74a89bf1ac15b9e2e05ea399ca42df07ad87bc"
+                   },
+                   {
+                       "name":  "SBOM.cdx.json",
+                       "bytes":  1024851,
+                       "sha256":  "eb20c784764b22e1ac4bee99662bf518b7a0f92699baf9dbdc3b6420c628f6a0",
+                       "sha512":  "5fd5dd5a6e485525983f034007308966507db24b160a52e4a7481fe97eb00befc75f096a43c135adbe269b731720e42fc452aeb5ff768f0259702cfcf174942c"
+                   }
+               ],
+    "platforms":  [
+                      {
+                          "installer":  "JLScript-4.2.0-windows-x64-setup.exe",
+                          "platform":  "windows-x64",
+                          "runtime":  "cpp",
+                          "size":  11770858,
+                          "sha256":  "9e6dd23e698e40242953f515b15818a3da9664c633fbd60161c20403d3eb47a0",
+                          "sha512":  "14fc8a3add911f3063ae38a73e86406a7cddf20d456f7d7f771d5bafdd410ea4aa8f828cba8b11015bc1a12d0a74a89bf1ac15b9e2e05ea399ca42df07ad87bc",
+                          "url":  "https://github.com/JLScripter/JLScripter/releases/download/v4.2.0/JLScript-4.2.0-windows-x64-setup.exe",
+                          "minWindows":  "10",
+                          "channel":  "stable",
+                          "version":  "4.2.0",
+                          "build":  146
+                      },
+                      {
+                          "installer":  "SBOM.cdx.json",
+                          "platform":  "metadata",
+                          "runtime":  "cpp",
+                          "size":  1024851,
+                          "sha256":  "eb20c784764b22e1ac4bee99662bf518b7a0f92699baf9dbdc3b6420c628f6a0",
+                          "sha512":  "5fd5dd5a6e485525983f034007308966507db24b160a52e4a7481fe97eb00befc75f096a43c135adbe269b731720e42fc452aeb5ff768f0259702cfcf174942c",
+                          "url":  "https://github.com/JLScripter/JLScripter/releases/download/v4.2.0/SBOM.cdx.json",
+                          "minWindows":  null,
+                          "channel":  "stable",
+                          "version":  "4.2.0",
+                          "build":  146
+                      }
+                  ]
 }

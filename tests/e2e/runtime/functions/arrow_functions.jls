@@ -1,0 +1,14 @@
+va dobrar = (n) -> n * 2
+va somar = (a, b) -> a + b
+va fixo = () -> 100
+va criar = (x) -> (n) -> x + n
+va somaCinco = criar(5)
+mostrar(dobrar(10))
+mostrar(somar(10, 5))
+mostrar(fixo())
+mostrar(somaCinco(7))
+mostrar([1, 2, 3].mapear((n) -> n * 2))
+mostrar([1, 2, 3].filtrar((n) -> n >= 2))
+mostrar(10
+  >> dobrar
+  >> somar(5))
