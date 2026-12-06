@@ -1,0 +1,194 @@
+[
+  {
+    "id": "api",
+    "name": "#api",
+    "description": "Do primeiro endpoint à sua próxima aplicação. Crie servidores HTTP com rotas, JSON e middleware.",
+    "category": "Web & rede",
+    "icon": "Globe",
+    "color": "mint",
+    "version": "3.2.0",
+    "tags": [
+      "http",
+      "servidor",
+      "rotas"
+    ],
+    "code": "import #api\nlet app = api.servidor()\napp.get(\"/\", func(req, res) {\n    res.json({mensagem: \"Olá, mundo!\"})\n})\napp.listen(3000)\napp.abrirNavegador()",
+    "details": "Servidor HTTP nativo com métodos PT/EN, parâmetros de rota, middleware e respostas JSON. O processo permanece ativo até Ctrl+C ou app.stop(). O runtime não fornece TLS de entrada; use um proxy HTTPS em produção."
+  },
+  {
+    "id": "json",
+    "name": "#json",
+    "description": "Dados que fazem sentido. Converta objetos e texto JSON com uma API simples e nativa.",
+    "category": "Dados",
+    "icon": "Braces",
+    "color": "orange",
+    "version": "3.2.0",
+    "tags": [
+      "json",
+      "serialização",
+      "dados"
+    ],
+    "code": "import #json\nva dados = json.parse(\"{\\\"ativo\\\": true}\")\nmostrar(dados.ativo)",
+    "details": "Parser e serializador JSON do runtime. Trabalhe com valores JLScript reais, sem transformar todo resultado de biblioteca em texto JSON."
+  },
+  {
+    "id": "database",
+    "name": "#database",
+    "description": "Um lugar para os seus dados. SQLite nativo, consultas parametrizadas e transações reais.",
+    "category": "Dados",
+    "icon": "Database",
+    "color": "blue",
+    "version": "3.2.0",
+    "tags": [
+      "sqlite",
+      "sql",
+      "persistência"
+    ],
+    "code": "import #database como db\nva banco = db.sqlite(\":memory:\")\nbanco.executar(\"CREATE TABLE notas (texto TEXT)\")\nbanco.executar(\"INSERT INTO notas VALUES (?)\", [\"Olá!\"])\nmostrar(banco.buscar(\"SELECT * FROM notas\"))\nbanco.fechar()",
+    "details": "SQLite é embutido e não precisa de serviço externo. Use parâmetros em vez de concatenar SQL. PostgreSQL exige um provider compatível instalado; não é incluído pelo simples import."
+  },
+  {
+    "id": "file",
+    "name": "#file",
+    "description": "Arquivos de verdade, sem complicação. Leia, escreva, copie e organize conteúdo no disco.",
+    "category": "Sistema",
+    "icon": "FileCode2",
+    "color": "yellow",
+    "version": "3.2.0",
+    "tags": [
+      "arquivos",
+      "texto",
+      "bytes"
+    ],
+    "code": "import #file\nfile.escrever(\"dados.txt\", \"Olá, JLScript!\")\nmostrar(file.ler(\"dados.txt\"))",
+    "details": "Leitura e escrita de texto e bytes, cópia, movimento, metadados e pastas. ler/read exige um arquivo existente. Caminhos relativos partem do diretório de execução. #audio e #image abrem os próprios arquivos sem depender deste import."
+  },
+  {
+    "id": "audio",
+    "name": "#audio",
+    "description": "Dê forma ao som. Reprodução WAV, recorte, volume e equalização paramétrica.",
+    "category": "Mídia",
+    "icon": "Music2",
+    "color": "pink",
+    "version": "3.2.0",
+    "tags": [
+      "wav",
+      "pcm",
+      "equalizador"
+    ],
+    "code": "import #audio\nva som = audio.abrir(\"som.wav\")\nsom.cortar(100 ms, 400 ms)\nsom.equalizar([{frequencia: 1000, ganho: 3}])\nsom.salvar(\"editado.wav\")\nsom.tocar()",
+    "details": "Manipulação real de WAV PCM de 8/16/24/32 bits. Equalizador de até 32 bandas independentes por canal. Playback nativo Windows; MP3/AAC e saída Android não estão implementados. Não precisa importar #file."
+  },
+  {
+    "id": "image",
+    "name": "#image",
+    "description": "Uma nova perspectiva para suas imagens. Abra, redimensione, recorte e exporte.",
+    "category": "Mídia",
+    "icon": "Image",
+    "color": "violet",
+    "version": "3.2.0",
+    "tags": [
+      "png",
+      "jpeg",
+      "imagem"
+    ],
+    "code": "import #image\nva foto = image.abrir(\"foto.png\")\nfoto.redimensionar(800, 600)\nfoto.cortar(0, 0, 400, 300)\nfoto.salvar(\"recorte.png\")\nfoto.exibir()",
+    "details": "PNG, JPEG e BMP reais. A visualização solicita o aplicativo de imagens do sistema; um visualizador instalado é necessário. Os pixels editados podem ser exportados em arquivo ou bytes. Não precisa importar #file."
+  },
+  {
+    "id": "math",
+    "name": "#math",
+    "description": "Do cálculo simples a matrizes. Ferramentas matemáticas integradas à sua linguagem.",
+    "category": "Essenciais",
+    "icon": "Sigma",
+    "color": "blue",
+    "version": "3.2.0",
+    "tags": [
+      "matemática",
+      "vetores",
+      "matrizes"
+    ],
+    "code": "import #math\nmostrar(math.raiz(81))\nmostrar(math.PI)",
+    "details": "Cálculos escalares, vetores, matrizes, determinante e inversa. Nomes PT/EN convergem para o mesmo backend nativo."
+  },
+  {
+    "id": "crypto",
+    "name": "#crypto",
+    "description": "Integridade desde o primeiro byte. Hashes, HMAC, aleatoriedade e AES-GCM autenticado.",
+    "category": "Sistema",
+    "icon": "ShieldCheck",
+    "color": "mint",
+    "version": "3.2.0",
+    "tags": [
+      "sha256",
+      "aes",
+      "segurança"
+    ],
+    "code": "import #crypto\nmostrar(crypto.sha256(\"JLScript\"))",
+    "details": "Primitivas criptográficas reais. Gestão de chaves e política de segredos são responsabilidade da aplicação; o módulo não substitui uma revisão de segurança."
+  },
+  {
+    "id": "ui",
+    "name": "#ui",
+    "description": "Interfaces que ganham vida. Janelas e componentes nativos com sintaxe declarativa.",
+    "category": "Interface",
+    "icon": "PanelsTopLeft",
+    "color": "violet",
+    "version": "3.2.0",
+    "tags": [
+      "janelas",
+      "componentes",
+      "desktop"
+    ],
+    "code": "import #ui\nva app = ui.window()\napp.title(\"Minha aplicação\")\napp.ui({ main { p(\"Olá, JLScript!\") } })\napp.open()",
+    "details": "Interface nativa Windows. Componentes, layouts e eventos possuem uma matriz de compatibilidade; o módulo não promete todo o HTML/CSS nem backend Android."
+  },
+  {
+    "id": "style",
+    "name": "#style",
+    "description": "O detalhe faz a interface. Cores, dimensões, espaçamento e estilos reutilizáveis.",
+    "category": "Interface",
+    "icon": "Palette",
+    "color": "pink",
+    "version": "3.2.0",
+    "tags": [
+      "estilo",
+      "layout",
+      "tema"
+    ],
+    "code": "import [#ui, #style]\nva app = ui.window()\napp.ui({ main { p(\"Com a sua identidade.\") } })\napp.style({width: 640px, height: 480px, padding: 24px})\napp.open()",
+    "details": "Modelo visual nativo validado e aliases PT/EN. O backend Win32 implementa o subconjunto documentado, não um navegador CSS completo."
+  },
+  {
+    "id": "cli",
+    "name": "#cli",
+    "description": "Suas ferramentas, no terminal. Organize comandos, argumentos, flags e ajuda.",
+    "category": "Sistema",
+    "icon": "Terminal",
+    "color": "orange",
+    "version": "3.2.0",
+    "tags": [
+      "terminal",
+      "comandos",
+      "ferramentas"
+    ],
+    "code": "import #cli\nva app = cli.criar(\"minha-ferramenta\")\napp.versao(\"1.0.0\")\napp.executar()",
+    "details": "CLI nativa com ajuda e versão. Argumentos chegam depois do arquivo em jls run. Use o terminal interativo para ferramentas que recebem entrada."
+  },
+  {
+    "id": "xml",
+    "name": "#xml",
+    "description": "Estruture e troque informações. Leitura e criação de documentos XML.",
+    "category": "Dados",
+    "icon": "Code2",
+    "color": "yellow",
+    "version": "3.2.0",
+    "tags": [
+      "xml",
+      "documentos",
+      "dados"
+    ],
+    "code": "import #xml\nva dados = xml.parse(\"<nota>Olá!</nota>\")\nmostrar(dados)",
+    "details": "Parser XML com entidades externas e DTD bloqueados. Elementos, atributos e texto são representados por valores JLScript. XPath/XSLT não são expostos."
+  }
+]

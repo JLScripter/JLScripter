@@ -1,0 +1,50 @@
+# Dependências
+node_modules/
+
+# Compilação e distribuição
+dist/
+build/
+artifacts/
+.sites-runtime/
+.jls-cache/
+
+# Banco de dados
+data/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Segurança e credenciais
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+*.pem
+*.key
+*.pfx
+*.p12
+credentials.json
+secrets.json
+
+# Cloudflare
+.wrangler/
+
+# Logs e caches
+*.log
+.cache/
+.temp/
+tmp/
+coverage/
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Backups
+*.bak
+*.backup

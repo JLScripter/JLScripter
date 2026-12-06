@@ -1,0 +1,38 @@
+{
+  "name": "jls-registrer",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "bin": {
+    "jls-reg": "cli/index.mjs",
+    "jlsr": "cli/index.mjs",
+    "jls-registry": "cli/index.mjs"
+  },
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env scripts/dev.mjs",
+    "server": "node --env-file-if-exists=.env server/index.mjs",
+    "start": "node --env-file-if-exists=.env server/index.mjs",
+    "build": "node scripts/build-hosted.mjs",
+    "build:client": "vite build",
+    "db:generate": "drizzle-kit generate --config=drizzle.config.mjs",
+    "dev:cloud": "wrangler dev --local --ip 127.0.0.1 --port 5179",
+    "preview": "vite preview --host 127.0.0.1 --port 5178 --strictPort",
+    "test": "node --test ../tests/registry/*.test.mjs"
+  },
+  "dependencies": {
+    "drizzle-orm": "0.45.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "lucide-react": "1.58.0"
+  },
+  "devDependencies": {
+    "drizzle-kit": "0.31.10",
+    "rolldown": "1.2.14",
+    "wrangler": "4.92.0",
+    "@vitejs/plugin-react": "6.1.2",
+    "vite": "8.3.4"
+  }
+}

@@ -1,0 +1,5 @@
+func saudacao(nome) {
+    retorne "Olá, " + nome + "!"
+}
+
+mostrar(saudacao("JLS Registrer"))

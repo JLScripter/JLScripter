@@ -1,0 +1,8 @@
+import #api
+
+va app = api.servidor()
+app.get("/", func(req, res) {
+    res.json({mensagem: "Olá do JLS Registrer!", status: "local"})
+})
+app.listen(3078)
+mostrar("API local: http://127.0.0.1:3078")
