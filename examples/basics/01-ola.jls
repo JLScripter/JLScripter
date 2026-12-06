@@ -1,0 +1,12 @@
+# 01-ola.jls — Fase 1, JLScript v4.2.0
+# Suporte: SO INTERPRETADOR (jls run) — evidencia: examples/basics/ola_mundo.jls
+# no repo (let i = 'ola mundo ' / mostrar(i)) e README (va nome = "JLScript";
+# mostrar("Ola, " + nome + "!")).
+# Sem ponto-e-virgula obrigatorio: os exemplos do repo misturam com/sem ";".
+# Nao testado nesta entrega — nada aqui foi executado.
+
+va nome = "JLScript"
+mostrar("Ola, " + nome + "!")
+
+let saudacao = 'Ola, mundo'
+mostrar(saudacao)

@@ -1,0 +1,25 @@
+# 03-pipeline.jls — Fase 1, JLScript v4.2.0
+# Suporte: SO INTERPRETADOR (jls run) — evidencia:
+# - README: va simples = 10 >> dobrar(); e cadeia com 2+ etapas, cada ">>" na sua
+#   propria linha, com indentacao. Regra do README, nao invencao.
+# - src/runtime/interpreter/flow.cpp: pipeline >> / extracao << com erros FLOW_*
+# PRECISA IMPLEMENTAR / NAO FUNCIONA EM: backend .jlb e backend C++.
+# Evidencia: src/compiler/bytecode_compiler.cpp:38 e src/compiler/cpp_generator.cpp:36
+# ("ainda nao implementa pipeline/extracao" / "use jls run").
+# Nao testado nesta entrega — nada aqui foi executado.
+
+func dobrar(n) {
+    retorne n * 2
+}
+
+func incrementar(n) {
+    retorne n + 1
+}
+
+va simples = 10 >> dobrar()
+mostrar(simples)
+
+va composto = 10
+    >> dobrar()
+    >> incrementar()
+mostrar(composto)

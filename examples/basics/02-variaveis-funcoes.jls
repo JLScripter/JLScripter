@@ -1,0 +1,34 @@
+# 02-variaveis-funcoes.jls — Fase 1, JLScript v4.2.0
+# Suporte: SO INTERPRETADOR (jls run) — evidencia:
+# - examples/basics/funcoes.jls: func soma(a,b){ retorne a + b; } mostrar(soma(10+10))
+# - examples/basics/funcao_curta.jls: soma(a, b) { retorne a + b } (sem ";")
+# - examples/basics/nativos_basicos.jls: int("42"), float("3.14"), str(inteiro), bool(texto)
+# - README: va quadrado = (n) -> n * n; mostrar(quadrado(5))
+# - docs/language/core-semantics.md: va/let/ins sao aliases mutaveis, exigem nome = expressao
+# Preenche uma lacuna real: examples/basics/variaveis.jls existe no repo mas esta VAZIO (0 bytes).
+# Nao testado nesta entrega — nada aqui foi executado.
+
+va nome = "Lucas"
+va idade = 19
+va ativo = true
+
+mostrar(nome)
+mostrar(idade)
+mostrar(ativo)
+
+func soma(a, b) {
+    retorne a + b
+}
+
+mostrar(soma(10, 20))
+
+va dobro = (n) -> n * 2
+mostrar(dobro(21))
+
+va inteiro = int("42")
+va decimal = float("3.14")
+va texto = str(inteiro)
+
+mostrar(inteiro)
+mostrar(decimal)
+mostrar(texto)

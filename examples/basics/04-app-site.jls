@@ -1,0 +1,48 @@
+# 04-app-site.jls — Fase 1, JLScript v4.2.0
+# Suporte: SO INTERPRETADOR / DESKTOP (jls run) — evidencia:
+# - testes/teste_ui.jls e README (secao Interfaces e estilos):
+#   import [#ui, #style]; va app = ui.janela(); app.ui({ main(classe="pagina") {
+#   h1 = ...; p(id="resultado") = ...; button(click=alterar) = "Testar" } });
+#   app.style({ .pagina { fundo = "#101010"; cor = "#FFFFFF"; padding = 30px } });
+#   app.abrir(); e app.texto("total", total) no exemplo do README.
+# PRECISA VERIFICAR / NAO AFIRMAR: alvo web / Chrome / WASM.
+# Evidencia: README diz que "nem todo comando do runtime desktop esta disponivel
+# no backend web" e o gerador WASM so aceita um escopo validado. Este exemplo e
+# de app desktop com #ui; a versao web e trabalho da Fase 5, nao desta entrega.
+# Nao testado nesta entrega — nada aqui foi executado.
+
+import [#ui, #style]
+
+va app = ui.janela()
+va total = 0
+
+func aumentar() {
+    total = total + 1
+    app.texto("total", total)
+}
+
+app.ui({
+    main(classe="pagina") {
+        h1 = "Ola, JLScript"
+        p(id="total") = total
+        button(click=aumentar) = "Aumentar"
+    }
+})
+
+app.style({
+    .pagina {
+        fundo = "#101010"
+        cor = "#FFFFFF"
+        padding = 24px
+    }
+    button {
+        fundo = "#7C3AED"
+        cor = "#FFFFFF"
+        padding = 15px
+        hover {
+            fundo = "#9333EA"
+        }
+    }
+})
+
+app.abrir()
